@@ -41,4 +41,4 @@ ENV PYTHON_EXECUTABLE=/opt/ocr-venv/bin/python
 
 EXPOSE 5001
 
-CMD ["sh", "-c", "npx prisma migrate deploy && npm start"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npm start"]
