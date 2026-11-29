@@ -42,11 +42,6 @@ uploadMenu: async (file) => {
     const response = await api.post(`/menu/imports/${id}/approve`);
     return response.data;
   },
-
-  retryImport: async (id) => {
-    const response = await api.post(`/menu/imports/${id}/retry`);
-    return response.data;
-  },
 };
 
 export default menuImportService;

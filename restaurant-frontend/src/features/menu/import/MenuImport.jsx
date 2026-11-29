@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Upload,
@@ -53,7 +52,6 @@ function MenuImport() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(emptyPagination);
 
-  const [retryingId, setRetryingId] = useState(null);
   const [reviewingId, setReviewingId] = useState(null);
 
   // Review editor state
@@ -79,10 +77,7 @@ function MenuImport() {
       setImports(result.imports || []);
       setPagination(result.pagination || emptyPagination);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to fetch menu imports."
-      );
+      setError(err.response?.data?.message || "Unable to fetch menu imports.");
     } finally {
       setLoading(false);
     }
@@ -98,7 +93,7 @@ function MenuImport() {
 
   useEffect(() => {
     const hasProcessingImport = imports.some((item) =>
-      ["UPLOADED", "PROCESSING"].includes(item.status)
+      ["UPLOADED", "PROCESSING"].includes(item.status),
     );
 
     if (hasProcessingImport) {
@@ -124,11 +119,7 @@ function MenuImport() {
       return "Please select a file.";
     }
 
-    const allowedTypes = [
-      "application/pdf",
-      "image/jpeg",
-      "image/png",
-    ];
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png"];
 
     if (!allowedTypes.includes(selectedFile.type)) {
       return "Only PDF, JPG and PNG files are supported.";
@@ -183,9 +174,7 @@ function MenuImport() {
       setPage(1);
       setStatusFilter("");
 
-      setSuccess(
-        "Menu uploaded successfully. OCR processing has started."
-      );
+      setSuccess("Menu uploaded successfully. OCR processing has started.");
 
       const response = await menuImportService.getImports({
         page: 1,
@@ -196,8 +185,7 @@ function MenuImport() {
       setPagination(response.data.pagination || emptyPagination);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Menu upload failed. Please try again."
+        err.response?.data?.message || "Menu upload failed. Please try again.",
       );
     } finally {
       setUploading(false);
@@ -225,23 +213,21 @@ function MenuImport() {
         throw new Error("Unable to load extracted menu data.");
       }
 
-      const pages = (importRecord.extractedData?.pages || []).map(
-        (page) => ({
-          page: page.page,
-          categories: (page.categories || []).map((category) => ({
-            id: category.id,
-            name: category.name || "",
-            items: (category.items || []).map((item) => ({
-              id: item.id,
-              name: item.name || "",
-              description: item.description || "",
-              price: item.price ?? "",
-              currency: item.currency || "₹",
-              foodType: item.foodType || "VEG",
-            })),
+      const pages = (importRecord.extractedData?.pages || []).map((page) => ({
+        page: page.page,
+        categories: (page.categories || []).map((category) => ({
+          id: category.id,
+          name: category.name || "",
+          items: (category.items || []).map((item) => ({
+            id: item.id,
+            name: item.name || "",
+            description: item.description || "",
+            price: item.price ?? "",
+            currency: item.currency || "₹",
+            foodType: item.foodType || "VEG",
           })),
-        })
-      );
+        })),
+      }));
 
       setSelectedImport(importRecord);
       setReviewPages(pages);
@@ -249,7 +235,7 @@ function MenuImport() {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to fetch menu import details."
+          "Unable to fetch menu import details.",
       );
     } finally {
       setReviewingId(null);
@@ -260,25 +246,20 @@ function MenuImport() {
   // UPDATE CATEGORY NAME
   // --------------------------------------------------
 
-  const updateCategoryName = (
-    pageIndex,
-    categoryIndex,
-    value
-  ) => {
+  const updateCategoryName = (pageIndex, categoryIndex, value) => {
     setReviewPages((current) =>
       current.map((page, pIndex) =>
         pIndex !== pageIndex
           ? page
           : {
               ...page,
-              categories: page.categories.map(
-                (category, cIndex) =>
-                  cIndex !== categoryIndex
-                    ? category
-                    : { ...category, name: value }
+              categories: page.categories.map((category, cIndex) =>
+                cIndex !== categoryIndex
+                  ? category
+                  : { ...category, name: value },
               ),
-            }
-      )
+            },
+      ),
     );
   };
 
@@ -291,7 +272,7 @@ function MenuImport() {
     categoryIndex,
     itemIndex,
     field,
-    value
+    value,
   ) => {
     setReviewPages((current) =>
       current.map((page, pIndex) =>
@@ -299,25 +280,23 @@ function MenuImport() {
           ? page
           : {
               ...page,
-              categories: page.categories.map(
-                (category, cIndex) =>
-                  cIndex !== categoryIndex
-                    ? category
-                    : {
-                        ...category,
-                        items: category.items.map(
-                          (item, iIndex) =>
-                            iIndex !== itemIndex
-                              ? item
-                              : {
-                                  ...item,
-                                  [field]: value,
-                                }
-                        ),
-                      }
+              categories: page.categories.map((category, cIndex) =>
+                cIndex !== categoryIndex
+                  ? category
+                  : {
+                      ...category,
+                      items: category.items.map((item, iIndex) =>
+                        iIndex !== itemIndex
+                          ? item
+                          : {
+                              ...item,
+                              [field]: value,
+                            },
+                      ),
+                    },
               ),
-            }
-      )
+            },
+      ),
     );
   };
 
@@ -345,19 +324,13 @@ function MenuImport() {
     setSuccess("");
 
     try {
-      await menuImportService.reviewImport(
-        selectedImport.id,
-        reviewPages
-      );
+      await menuImportService.reviewImport(selectedImport.id, reviewPages);
 
       setSuccess("Menu review saved successfully.");
 
       await fetchImports();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to save menu review."
-      );
+      setError(err.response?.data?.message || "Unable to save menu review.");
     } finally {
       setSavingReview(false);
     }
@@ -370,16 +343,12 @@ function MenuImport() {
   const handleApproveImport = async () => {
     if (!selectedImport || approvingImport) return;
 
-    const allCategories = reviewPages.flatMap(
-      (page) => page.categories
-    );
+    const allCategories = reviewPages.flatMap((page) => page.categories);
 
-    const allItems = allCategories.flatMap(
-      (category) => category.items
-    );
+    const allItems = allCategories.flatMap((category) => category.items);
 
     const hasInvalidCategory = allCategories.some(
-      (category) => !category.name.trim()
+      (category) => !category.name.trim(),
     );
 
     if (hasInvalidCategory) {
@@ -398,12 +367,12 @@ function MenuImport() {
         !Number.isFinite(Number(item.price)) ||
         Number(item.price) <= 0 ||
         !["VEG", "NON_VEG"].includes(item.foodType) ||
-        item.currency !== "₹"
+        item.currency !== "₹",
     );
 
     if (hasInvalidItem) {
       setError(
-        "Please check all item names, positive prices, food types, and currencies. Approval currently requires INR (₹)."
+        "Please check all item names, positive prices, food types, and currencies. Approval currently requires INR (₹).",
       );
       return;
     }
@@ -414,26 +383,18 @@ function MenuImport() {
 
     try {
       // Save latest edits before approval.
-      await menuImportService.reviewImport(
-        selectedImport.id,
-        reviewPages
-      );
+      await menuImportService.reviewImport(selectedImport.id, reviewPages);
 
       await menuImportService.approveImport(selectedImport.id);
 
       setSelectedImport(null);
       setReviewPages([]);
 
-      setSuccess(
-        "Menu approved and items added successfully."
-      );
+      setSuccess("Menu approved and items added successfully.");
 
       await fetchImports();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to approve the menu."
-      );
+      setError(err.response?.data?.message || "Unable to approve the menu.");
     } finally {
       setApprovingImport(false);
     }
@@ -456,8 +417,7 @@ function MenuImport() {
       await fetchImports();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to retry menu processing."
+        err.response?.data?.message || "Unable to retry menu processing.",
       );
     } finally {
       setRetryingId(null);
@@ -549,8 +509,8 @@ function MenuImport() {
         <div>
           <h1>Menu Import</h1>
           <p>
-            Upload your restaurant menu and let OCR extract
-            categories and menu items.
+            Upload your restaurant menu and let OCR extract categories and menu
+            items.
           </p>
         </div>
       </div>
@@ -577,9 +537,7 @@ function MenuImport() {
         <div className="import-section-heading">
           <div>
             <h3>Upload Menu</h3>
-            <p>
-              Upload a digital menu or a scanned menu image.
-            </p>
+            <p>Upload a digital menu or a scanned menu image.</p>
           </div>
         </div>
 
@@ -613,10 +571,7 @@ function MenuImport() {
           role="button"
           tabIndex={0}
           onKeyDown={(event) => {
-            if (
-              (event.key === "Enter" || event.key === " ") &&
-              !uploading
-            ) {
+            if ((event.key === "Enter" || event.key === " ") && !uploading) {
               event.preventDefault();
               fileInputRef.current?.click();
             }
@@ -640,9 +595,7 @@ function MenuImport() {
 
               <h3>{file.name}</h3>
 
-              <p>
-                {formatFileSize(file.size)} · Ready to upload
-              </p>
+              <p>{formatFileSize(file.size)} · Ready to upload</p>
             </>
           ) : (
             <>
@@ -656,9 +609,7 @@ function MenuImport() {
                 or <span>browse files</span> from your device
               </p>
 
-              <small>
-                PDF, JPG or PNG · Maximum file size 10 MB
-              </small>
+              <small>PDF, JPG or PNG · Maximum file size 10 MB</small>
             </>
           )}
         </div>
@@ -689,10 +640,7 @@ function MenuImport() {
           >
             {uploading ? (
               <>
-                <LoaderCircle
-                  size={15}
-                  className="import-spin"
-                />
+                <LoaderCircle size={15} className="import-spin" />
                 Uploading...
               </>
             ) : (
@@ -712,25 +660,19 @@ function MenuImport() {
           <div>
             <h3>Import History</h3>
 
-            <span>
-              Track uploaded menus and their processing status.
-            </span>
+            <span>Track uploaded menus and their processing status.</span>
           </div>
 
           <div className="import-history-actions">
             <select
               value={statusFilter}
-              onChange={(event) =>
-                handleStatusChange(event.target.value)
-              }
+              onChange={(event) => handleStatusChange(event.target.value)}
               aria-label="Filter imports by status"
             >
               <option value="">All Statuses</option>
               <option value="UPLOADED">Uploaded</option>
               <option value="PROCESSING">Processing</option>
-              <option value="REVIEW_REQUIRED">
-                Review Required
-              </option>
+              <option value="REVIEW_REQUIRED">Review Required</option>
               <option value="APPROVED">Approved</option>
               <option value="FAILED">Failed</option>
             </select>
@@ -749,10 +691,7 @@ function MenuImport() {
 
         {loading ? (
           <div className="import-message">
-            <LoaderCircle
-              size={20}
-              className="import-spin"
-            />
+            <LoaderCircle size={20} className="import-spin" />
             Loading imports...
           </div>
         ) : imports.length === 0 ? (
@@ -763,9 +702,7 @@ function MenuImport() {
 
             <h3>No menu imports found</h3>
 
-            <p>
-              Upload your first menu to get started.
-            </p>
+            <p>Upload your first menu to get started.</p>
           </div>
         ) : (
           <div className="import-table-wrapper">
@@ -791,14 +728,11 @@ function MenuImport() {
                         </div>
 
                         <div>
-                          <strong>
-                            {item.originalFileName}
-                          </strong>
+                          <strong>{item.originalFileName}</strong>
 
                           <span>
-                            {item.mimeType
-                              ?.split("/")[1]
-                              ?.toUpperCase() || "FILE"}
+                            {item.mimeType?.split("/")[1]?.toUpperCase() ||
+                              "FILE"}
                           </span>
                         </div>
                       </div>
@@ -823,37 +757,18 @@ function MenuImport() {
                             onClick={() => handleReview(item.id)}
                           >
                             {reviewingId === item.id ? (
-                              <LoaderCircle
-                                size={14}
-                                className="import-spin"
-                              />
+                              <LoaderCircle size={14} className="import-spin" />
                             ) : (
                               <Eye size={15} />
                             )}
-
                             Review
                           </button>
                         )}
 
                         {item.status === "FAILED" && (
-                          <button
-                            type="button"
-                            className="import-action-button"
-                            disabled={retryingId === item.id}
-                            onClick={() => handleRetry(item.id)}
-                            title="Retry OCR processing"
-                          >
-                            {retryingId === item.id ? (
-                              <LoaderCircle
-                                size={14}
-                                className="import-spin"
-                              />
-                            ) : (
-                              <RotateCcw size={14} />
-                            )}
-
-                            Retry
-                          </button>
+                          <span className="import-row-error">
+                            OCR failed. Please upload the menu again.
+                          </span>
                         )}
 
                         {item.status === "APPROVED" && (
@@ -904,9 +819,7 @@ function MenuImport() {
               <button
                 type="button"
                 disabled={page <= 1}
-                onClick={() =>
-                  setPage((current) => current - 1)
-                }
+                onClick={() => setPage((current) => current - 1)}
               >
                 Previous
               </button>
@@ -914,9 +827,7 @@ function MenuImport() {
               <button
                 type="button"
                 disabled={page >= pagination.totalPages}
-                onClick={() =>
-                  setPage((current) => current + 1)
-                }
+                onClick={() => setPage((current) => current + 1)}
               >
                 Next
               </button>
@@ -946,13 +857,9 @@ function MenuImport() {
 
             <div className="menu-review-header">
               <div>
-                <h2 id="menu-review-title">
-                  Review Extracted Menu
-                </h2>
+                <h2 id="menu-review-title">Review Extracted Menu</h2>
 
-                <p>
-                  {selectedImport.originalFileName}
-                </p>
+                <p>{selectedImport.originalFileName}</p>
               </div>
 
               <button
@@ -973,10 +880,9 @@ function MenuImport() {
                 <AlertCircle size={17} />
 
                 <span>
-                  Please verify the extracted categories, item
-                  names, descriptions and prices before approving.
-                  OCR results should always be checked against
-                  your original menu.
+                  Please verify the extracted categories, item names,
+                  descriptions and prices before approving. OCR results should
+                  always be checked against your original menu.
                 </span>
               </div>
 
@@ -984,9 +890,7 @@ function MenuImport() {
                 <div className="import-empty">
                   <h3>No menu items extracted</h3>
 
-                  <p>
-                    There are no extracted items available to review.
-                  </p>
+                  <p>There are no extracted items available to review.</p>
                 </div>
               ) : (
                 reviewPages.map((page, pageIndex) => (
@@ -994,178 +898,156 @@ function MenuImport() {
                     key={page.page ?? pageIndex}
                     className="menu-review-page"
                   >
-                    {page.categories.map(
-                      (category, categoryIndex) => (
-                        <section
-                          className="menu-review-category"
-                          key={category.id}
-                        >
-                          <div className="menu-review-category-heading">
-                            <label>Category name</label>
+                    {page.categories.map((category, categoryIndex) => (
+                      <section
+                        className="menu-review-category"
+                        key={category.id}
+                      >
+                        <div className="menu-review-category-heading">
+                          <label>Category name</label>
 
-                            <input
-                              type="text"
-                              value={category.name}
-                              onChange={(event) =>
-                                updateCategoryName(
-                                  pageIndex,
-                                  categoryIndex,
-                                  event.target.value
-                                )
-                              }
-                              placeholder="Category name"
-                            />
-                          </div>
+                          <input
+                            type="text"
+                            value={category.name}
+                            onChange={(event) =>
+                              updateCategoryName(
+                                pageIndex,
+                                categoryIndex,
+                                event.target.value,
+                              )
+                            }
+                            placeholder="Category name"
+                          />
+                        </div>
 
-                          {category.items.map(
-                            (item, itemIndex) => (
-                              <div
-                                className="menu-review-item"
-                                key={item.id}
-                              >
-                                <div className="menu-review-item-heading">
-                                  <strong>
-                                    Item {itemIndex + 1}
-                                  </strong>
+                        {category.items.map((item, itemIndex) => (
+                          <div className="menu-review-item" key={item.id}>
+                            <div className="menu-review-item-heading">
+                              <strong>Item {itemIndex + 1}</strong>
 
-                                  {item.matchingConfidence && (
-                                    <span>
-                                      Match:{" "}
-                                      {item.matchingConfidence}
-                                    </span>
-                                  )}
-                                </div>
+                              {item.matchingConfidence && (
+                                <span>Match: {item.matchingConfidence}</span>
+                              )}
+                            </div>
 
-                                <div className="menu-review-grid">
-                                  <div className="menu-review-field">
-                                    <label>Item name</label>
+                            <div className="menu-review-grid">
+                              <div className="menu-review-field">
+                                <label>Item name</label>
 
-                                    <input
-                                      type="text"
-                                      value={item.name}
-                                      onChange={(event) =>
-                                        updateItemField(
-                                          pageIndex,
-                                          categoryIndex,
-                                          itemIndex,
-                                          "name",
-                                          event.target.value
-                                        )
-                                      }
-                                      placeholder="Item name"
-                                    />
-                                  </div>
-
-                                  <div className="menu-review-field">
-                                    <label>Price</label>
-
-                                    <input
-                                      type="number"
-                                      min="0.01"
-                                      step="0.01"
-                                      value={item.price}
-                                      onChange={(event) =>
-                                        updateItemField(
-                                          pageIndex,
-                                          categoryIndex,
-                                          itemIndex,
-                                          "price",
-                                          event.target.value
-                                        )
-                                      }
-                                      placeholder="Price"
-                                    />
-                                  </div>
-
-                                  <div className="menu-review-field">
-                                    <label>Currency</label>
-
-                                    <select
-                                      value={item.currency}
-                                      onChange={(event) =>
-                                        updateItemField(
-                                          pageIndex,
-                                          categoryIndex,
-                                          itemIndex,
-                                          "currency",
-                                          event.target.value
-                                        )
-                                      }
-                                    >
-                                      <option value="₹">
-                                        INR (₹)
-                                      </option>
-
-                                      <option value="$">
-                                        USD ($)
-                                      </option>
-
-                                      <option value="€">
-                                        EUR (€)
-                                      </option>
-
-                                      <option value="£">
-                                        GBP (£)
-                                      </option>
-                                    </select>
-                                  </div>
-
-                                  <div className="menu-review-field">
-                                    <label>Food type</label>
-
-                                    <select
-                                      value={item.foodType}
-                                      onChange={(event) =>
-                                        updateItemField(
-                                          pageIndex,
-                                          categoryIndex,
-                                          itemIndex,
-                                          "foodType",
-                                          event.target.value
-                                        )
-                                      }
-                                    >
-                                      <option value="VEG">
-                                        Vegetarian
-                                      </option>
-
-                                      <option value="NON_VEG">
-                                        Non-vegetarian
-                                      </option>
-                                    </select>
-                                  </div>
-                                </div>
-
-                                <div className="menu-review-field">
-                                  <label>Description</label>
-
-                                  <textarea
-                                    rows={2}
-                                    value={item.description}
-                                    onChange={(event) =>
-                                      updateItemField(
-                                        pageIndex,
-                                        categoryIndex,
-                                        itemIndex,
-                                        "description",
-                                        event.target.value
-                                      )
-                                    }
-                                    placeholder="Item description"
-                                  />
-                                </div>
+                                <input
+                                  type="text"
+                                  value={item.name}
+                                  onChange={(event) =>
+                                    updateItemField(
+                                      pageIndex,
+                                      categoryIndex,
+                                      itemIndex,
+                                      "name",
+                                      event.target.value,
+                                    )
+                                  }
+                                  placeholder="Item name"
+                                />
                               </div>
-                            )
-                          )}
 
-                          {category.items.length === 0 && (
-                            <p className="menu-review-empty-items">
-                              No items detected in this category.
-                            </p>
-                          )}
-                        </section>
-                      )
-                    )}
+                              <div className="menu-review-field">
+                                <label>Price</label>
+
+                                <input
+                                  type="number"
+                                  min="0.01"
+                                  step="0.01"
+                                  value={item.price}
+                                  onChange={(event) =>
+                                    updateItemField(
+                                      pageIndex,
+                                      categoryIndex,
+                                      itemIndex,
+                                      "price",
+                                      event.target.value,
+                                    )
+                                  }
+                                  placeholder="Price"
+                                />
+                              </div>
+
+                              <div className="menu-review-field">
+                                <label>Currency</label>
+
+                                <select
+                                  value={item.currency}
+                                  onChange={(event) =>
+                                    updateItemField(
+                                      pageIndex,
+                                      categoryIndex,
+                                      itemIndex,
+                                      "currency",
+                                      event.target.value,
+                                    )
+                                  }
+                                >
+                                  <option value="₹">INR (₹)</option>
+
+                                  <option value="$">USD ($)</option>
+
+                                  <option value="€">EUR (€)</option>
+
+                                  <option value="£">GBP (£)</option>
+                                </select>
+                              </div>
+
+                              <div className="menu-review-field">
+                                <label>Food type</label>
+
+                                <select
+                                  value={item.foodType}
+                                  onChange={(event) =>
+                                    updateItemField(
+                                      pageIndex,
+                                      categoryIndex,
+                                      itemIndex,
+                                      "foodType",
+                                      event.target.value,
+                                    )
+                                  }
+                                >
+                                  <option value="VEG">Vegetarian</option>
+
+                                  <option value="NON_VEG">
+                                    Non-vegetarian
+                                  </option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="menu-review-field">
+                              <label>Description</label>
+
+                              <textarea
+                                rows={2}
+                                value={item.description}
+                                onChange={(event) =>
+                                  updateItemField(
+                                    pageIndex,
+                                    categoryIndex,
+                                    itemIndex,
+                                    "description",
+                                    event.target.value,
+                                  )
+                                }
+                                placeholder="Item description"
+                              />
+                            </div>
+                          </div>
+                        ))}
+
+                        {category.items.length === 0 && (
+                          <p className="menu-review-empty-items">
+                            No items detected in this category.
+                          </p>
+                        )}
+                      </section>
+                    ))}
                   </div>
                 ))
               )}
@@ -1188,17 +1070,12 @@ function MenuImport() {
                 className="secondary-button"
                 onClick={handleSaveReview}
                 disabled={
-                  savingReview ||
-                  approvingImport ||
-                  reviewPages.length === 0
+                  savingReview || approvingImport || reviewPages.length === 0
                 }
               >
                 {savingReview ? (
                   <>
-                    <LoaderCircle
-                      size={14}
-                      className="import-spin"
-                    />
+                    <LoaderCircle size={14} className="import-spin" />
                     Saving...
                   </>
                 ) : (
@@ -1211,17 +1088,12 @@ function MenuImport() {
                 className="primary-button"
                 onClick={handleApproveImport}
                 disabled={
-                  savingReview ||
-                  approvingImport ||
-                  reviewPages.length === 0
+                  savingReview || approvingImport || reviewPages.length === 0
                 }
               >
                 {approvingImport ? (
                   <>
-                    <LoaderCircle
-                      size={14}
-                      className="import-spin"
-                    />
+                    <LoaderCircle size={14} className="import-spin" />
                     Approving...
                   </>
                 ) : (

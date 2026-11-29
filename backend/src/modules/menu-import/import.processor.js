@@ -1,14 +1,13 @@
+
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs/promises";
+import os from "node:os";
+import crypto from "node:crypto";
 
 import prisma from "../../config/prisma.js";
-
-import {
-  resolveMenuFilePath,
-  menuFileExists,
-} from "../../utils/privateStorage.js";
 
 import {
   normalizeOcrLines,
@@ -24,18 +23,21 @@ const __dirname = path.dirname(__filename);
 
 const backendRoot = path.resolve(__dirname, "../../..");
 
-const pythonPath = path.join(
+const pythonPath =
+  process.env.PYTHON_EXECUTABLE ||
+  path.join(
+    backendRoot,
+    "ocr-service",
+    ".venv",
+    "bin",
+    "python",
+  );
+
+const ocrScriptPath = path.join(
   backendRoot,
   "ocr-service",
-  ".venv",
-  "bin",
-  "python",
+  "ocr_service.py",
 );
-
-const ocrScriptPath = path.join(backendRoot, "ocr-service", "ocr_service.py");
-
-console.log("Backend root:", backendRoot);
-console.log("Python path:", pythonPath);
 
 const runPythonOcr = async (filePath) => {
   const { stdout } = await execFileAsync(
@@ -57,8 +59,12 @@ const runPythonOcr = async (filePath) => {
   return result;
 };
 
-export const processMenuImport = async ({ importId, restaurantId }) => {
-  // Claim the import so it cannot be processed twice.
+export const processMenuImport = async ({
+  importId,
+  restaurantId,
+  fileBuffer,
+  mimeType,
+}) => {
   const claim = await prisma.menuImport.updateMany({
     where: {
       id: importId,
@@ -72,61 +78,53 @@ export const processMenuImport = async ({ importId, restaurantId }) => {
   });
 
   if (claim.count === 0) {
-    return {
-      skipped: true,
-    };
+    return { skipped: true };
   }
 
+  let temporaryDirectory;
+
   try {
-    const menuImport = await prisma.menuImport.findFirst({
-      where: {
-        id: importId,
-        restaurantId,
-      },
-      select: {
-        storageKey: true,
-      },
-    });
-
-    if (!menuImport) {
-      throw new Error("MENU_IMPORT_NOT_FOUND");
+    if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0) {
+      throw new Error("MENU_FILE_BUFFER_REQUIRED");
     }
 
-    const filePath = resolveMenuFilePath({
-      storageKey: menuImport.storageKey,
-      restaurantId,
-    });
+    const extensions = {
+      "application/pdf": ".pdf",
+      "image/jpeg": ".jpg",
+      "image/png": ".png",
+    };
 
-    const exists = await menuFileExists(filePath);
+    const extension = extensions[mimeType];
 
-    if (!exists) {
-      throw new Error("MENU_FILE_NOT_FOUND");
+    if (!extension) {
+      throw new Error("UNSUPPORTED_FILE_TYPE");
     }
 
-    // Step 1: Run Python OCR.
+    temporaryDirectory = await fs.mkdtemp(
+      path.join(os.tmpdir(), "restora-ocr-"),
+    );
+
+    const filePath = path.join(
+      temporaryDirectory,
+      `${crypto.randomUUID()}${extension}`,
+    );
+
+    await fs.writeFile(filePath, fileBuffer, { mode: 0o600 });
+
     const ocrPages = await runPythonOcr(filePath);
 
-    // Step 2: Normalize OCR output.
     const normalizedLines = normalizeOcrLines(ocrPages);
 
     if (normalizedLines.length === 0) {
       throw new Error("OCR_NO_TEXT_DETECTED");
     }
 
-    // Step 3: Group OCR lines into columns.
     const columns = groupLinesIntoColumns(normalizedLines);
-
-    // Step 3.1: Separate prices from other OCR lines.
     const processedColumns = columns.map(extractPricesFromColumn);
-
-    // Step 4: Build structured menu data.
     const extractedData = buildMenuFromColumns(processedColumns);
 
-    // Step 5: Save results for owner review.
     await prisma.menuImport.update({
-      where: {
-        id: importId,
-      },
+      where: { id: importId },
       data: {
         status: "REVIEW_REQUIRED",
         extractedData,
@@ -143,18 +141,31 @@ export const processMenuImport = async ({ importId, restaurantId }) => {
 
     await prisma.menuImport
       .update({
-        where: {
-          id: importId,
-        },
+        where: { id: importId },
         data: {
           status: "FAILED",
           errorMessage: "MENU_PROCESSING_FAILED",
         },
       })
       .catch((updateError) => {
-        console.error("Failed to update menu import status:", updateError);
+        console.error(
+          "Failed to update menu import status:",
+          updateError,
+        );
       });
 
     throw error;
+  } finally {
+    if (temporaryDirectory) {
+      await fs.rm(temporaryDirectory, {
+        recursive: true,
+        force: true,
+      }).catch((cleanupError) => {
+        console.error(
+          "Failed to clean up temporary OCR file:",
+          cleanupError,
+        );
+      });
+    }
   }
 };

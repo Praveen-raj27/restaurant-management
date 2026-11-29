@@ -18,7 +18,6 @@ import {
     reviewMenuImport,
     approveMenuImport,
     listMenuImports,
-    retryMenuImport
 } from "./import.controller.js";
 
 const router = Router();
@@ -64,10 +63,4 @@ router.get(
     listMenuImports
 );
 
-router.post(
-    "/:id/retry",
-    authenticate,
-    authorize("menu.manage"),
-    retryMenuImport
-);
 export default router;

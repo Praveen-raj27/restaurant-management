@@ -1,56 +1,33 @@
 
 import prisma from "../../config/prisma.js";
-import { saveMenuFile } from "../../utils/privateStorage.js";
 
 export const createMenuImport = async ({
-    restaurantId,
-    uploadedById,
-    file
+  restaurantId,
+  uploadedById,
+  file,
 }) => {
-    const storedFile = await saveMenuFile({
-        buffer: file.buffer,
-        mimeType: file.detectedMimeType,
-        restaurantId
-    });
+  if (!file?.buffer || !file.detectedMimeType) {
+    throw new Error("INVALID_MENU_FILE");
+  }
 
-    try {
-        const menuImport = await prisma.menuImport.create({
-            data: {
-                restaurantId,
-                uploadedById,
-                originalFileName: file.originalname,
-                storageKey: storedFile.storageKey,
-                mimeType: storedFile.mimeType,
-                fileSize: storedFile.fileSize,
-                status: "UPLOADED"
-            },
-            select: {
-                id: true,
-                originalFileName: true,
-                mimeType: true,
-                fileSize: true,
-                status: true,
-                createdAt: true
-            }
-        });
-
-        return menuImport;
-    } catch (error) {
-        // Avoid leaving an orphaned file if the DB insert fails.
-        const fs = await import("node:fs/promises");
-        const path = await import("node:path");
-
-        const filePath = path.resolve(
-            process.cwd(),
-            "storage",
-            "menu-imports",
-            storedFile.storageKey
-        );
-
-        await fs.unlink(filePath).catch(() => {});
-
-        throw error;
-    }
+  return prisma.menuImport.create({
+    data: {
+      restaurantId,
+      uploadedById,
+      originalFileName: file.originalname,
+      mimeType: file.detectedMimeType,
+      fileSize: file.size,
+      status: "UPLOADED",
+    },
+    select: {
+      id: true,
+      originalFileName: true,
+      mimeType: true,
+      fileSize: true,
+      status: true,
+      createdAt: true,
+    },
+  });
 };
 
 export const getMenuImportById = async ({
@@ -522,43 +499,3 @@ export const listMenuImportsService = async ({
     };
 };
 
-export const retryMenuImportService = async ({
-    importId,
-    restaurantId
-}) => {
-    const result = await prisma.menuImport.updateMany({
-        where: {
-            id: importId,
-            restaurantId,
-            status: "FAILED"
-        },
-        data: {
-            status: "UPLOADED",
-            errorMessage: null,
-            extractedData: null
-        }
-    });
-
-    if (result.count === 0) {
-        const menuImport = await prisma.menuImport.findFirst({
-            where: {
-                id: importId,
-                restaurantId
-            },
-            select: {
-                id: true
-            }
-        });
-
-        if (!menuImport) {
-            throw new Error("MENU_IMPORT_NOT_FOUND");
-        }
-
-        throw new Error("MENU_IMPORT_NOT_RETRYABLE");
-    }
-
-    return {
-        importId,
-        status: "UPLOADED"
-    };
-};

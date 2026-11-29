@@ -1,11 +1,12 @@
+
 import {
   createMenuImport,
   getMenuImportById,
   saveMenuImportReview,
   approveMenuImportService,
   listMenuImportsService,
-  retryMenuImportService
 } from "./import.service.js";
+
 import { processMenuImport } from "./import.processor.js";
 
 export const uploadMenu = async (req, res, next) => {
@@ -16,10 +17,12 @@ export const uploadMenu = async (req, res, next) => {
       file: req.file,
     });
 
-    // Start OCR processing in the background.
+    // Start OCR processing using the in-memory uploaded file.
     processMenuImport({
       importId: menuImport.id,
       restaurantId: req.user.restaurantId,
+      fileBuffer: req.file.buffer,
+      mimeType: req.file.detectedMimeType,
     }).catch((error) => {
       console.error("Background menu processing error:", error);
     });
@@ -153,63 +156,15 @@ export const listMenuImports = async (req, res, next) => {
     });
   } catch (error) {
     if (
-        error.message === "INVALID_PAGINATION" ||
-        error.message === "INVALID_MENU_IMPORT_STATUS"
+      error.message === "INVALID_PAGINATION" ||
+      error.message === "INVALID_MENU_IMPORT_STATUS"
     ) {
-        return res.status(400).json({
-            success: false,
-            message: error.message
-        });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     next(error);
-}
-};
-
-
-
-export const retryMenuImport = async (req, res, next) => {
-    try {
-        const result = await retryMenuImportService({
-            importId: req.params.id,
-            restaurantId: req.user.restaurantId
-        });
-
-        // Start the existing OCR processor in the background.
-        processMenuImport({
-            importId: result.importId,
-            restaurantId: req.user.restaurantId
-        }).catch((error) => {
-            console.error("Background menu retry error:", error);
-        });
-
-        return res.status(202).json({
-            success: true,
-            message: "Menu import retry started",
-            data: {
-                importId: result.importId,
-                status: "PROCESSING"
-            }
-        });
-
-    } catch (error) {
-        if (error.message === "MENU_IMPORT_NOT_FOUND") {
-            return res.status(404).json({
-                success: false,
-                message: "Menu import not found"
-            });
-        }
-
-        if (
-            error.message === "MENU_IMPORT_NOT_RETRYABLE" ||
-            error.message === "MENU_IMPORT_CHANGED"
-        ) {
-            return res.status(409).json({
-                success: false,
-                message: "Menu import cannot be retried in its current state"
-            });
-        }
-
-        next(error);
-    }
+  }
 };

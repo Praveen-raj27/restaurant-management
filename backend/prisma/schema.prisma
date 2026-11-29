@@ -282,7 +282,6 @@ model MenuImport {
   uploadedById String @db.Uuid
 
   originalFileName String
-  storageKey       String
   mimeType         String
   fileSize         Int
 
