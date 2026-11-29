@@ -177,10 +177,14 @@ export const processMenuImport = async ({
     };
   } catch (error) {
     console.error("Menu import processing failed:", {
-      importId,
-      message: error.message,
-      stderr: error.stderr?.toString?.(),
-    });
+  importId,
+  message: error.message,
+  code: error.code,
+  signal: error.signal,
+  killed: error.killed,
+  stdout: error.stdout,
+  stderr: error.stderr,
+});
 
     await prisma.menuImport.updateMany({
       where: {
