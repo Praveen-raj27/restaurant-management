@@ -2,10 +2,14 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import fs from "node:fs/promises";
 import os from "node:os";
-import crypto from "node:crypto";
+import { randomUUID } from "node:crypto";
+import {
+  mkdtemp,
+  writeFile,
+  rm,
+} from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import prisma from "../../config/prisma.js";
 
@@ -14,7 +18,7 @@ import {
   groupLinesIntoColumns,
   extractPricesFromColumn,
   buildMenuFromColumns,
-} from "../menu-import/menu-parser.js";
+} from "./menu-parser.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -39,6 +43,12 @@ const ocrScriptPath = path.join(
   "ocr_service.py",
 );
 
+const mimeExtensions = {
+  "application/pdf": ".pdf",
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+};
+
 const runPythonOcr = async (filePath) => {
   const { stdout } = await execFileAsync(
     pythonPath,
@@ -50,7 +60,13 @@ const runPythonOcr = async (filePath) => {
     },
   );
 
-  const result = JSON.parse(stdout);
+  let result;
+
+  try {
+    result = JSON.parse(stdout);
+  } catch {
+    throw new Error("OCR_INVALID_RESPONSE");
+  }
 
   if (!Array.isArray(result) || result.length === 0) {
     throw new Error("OCR_NO_RESULTS");
@@ -65,6 +81,17 @@ export const processMenuImport = async ({
   fileBuffer,
   mimeType,
 }) => {
+  if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0) {
+    throw new Error("INVALID_MENU_FILE_BUFFER");
+  }
+
+  const extension = mimeExtensions[mimeType];
+
+  if (!extension) {
+    throw new Error("UNSUPPORTED_MENU_FILE_TYPE");
+  }
+
+  // Claim the import to prevent duplicate processing.
   const claim = await prisma.menuImport.updateMany({
     where: {
       id: importId,
@@ -78,53 +105,59 @@ export const processMenuImport = async ({
   });
 
   if (claim.count === 0) {
-    return { skipped: true };
+    return {
+      skipped: true,
+    };
   }
 
   let temporaryDirectory;
 
   try {
-    if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length === 0) {
-      throw new Error("MENU_FILE_BUFFER_REQUIRED");
-    }
-
-    const extensions = {
-      "application/pdf": ".pdf",
-      "image/jpeg": ".jpg",
-      "image/png": ".png",
-    };
-
-    const extension = extensions[mimeType];
-
-    if (!extension) {
-      throw new Error("UNSUPPORTED_FILE_TYPE");
-    }
-
-    temporaryDirectory = await fs.mkdtemp(
+    // Create a temporary directory for this OCR operation.
+    temporaryDirectory = await mkdtemp(
       path.join(os.tmpdir(), "restora-ocr-"),
     );
 
     const filePath = path.join(
       temporaryDirectory,
-      `${crypto.randomUUID()}${extension}`,
+      `${randomUUID()}${extension}`,
     );
 
-    await fs.writeFile(filePath, fileBuffer, { mode: 0o600 });
+    // Write the uploaded in-memory buffer to a temporary file.
+    await writeFile(filePath, fileBuffer);
 
+    console.log("Starting menu OCR:", {
+      importId,
+      pythonPath,
+      mimeType,
+    });
+
+    // Step 1: Run Python OCR.
     const ocrPages = await runPythonOcr(filePath);
 
+    // Step 2: Normalize OCR output.
     const normalizedLines = normalizeOcrLines(ocrPages);
 
     if (normalizedLines.length === 0) {
       throw new Error("OCR_NO_TEXT_DETECTED");
     }
 
+    // Step 3: Group OCR lines into columns.
     const columns = groupLinesIntoColumns(normalizedLines);
+
+    // Step 4: Separate prices from other OCR lines.
     const processedColumns = columns.map(extractPricesFromColumn);
+
+    // Step 5: Build structured menu data.
     const extractedData = buildMenuFromColumns(processedColumns);
 
-    await prisma.menuImport.update({
-      where: { id: importId },
+    // Step 6: Save results for owner review.
+    const updated = await prisma.menuImport.updateMany({
+      where: {
+        id: importId,
+        restaurantId,
+        status: "PROCESSING",
+      },
       data: {
         status: "REVIEW_REQUIRED",
         extractedData,
@@ -132,37 +165,50 @@ export const processMenuImport = async ({
       },
     });
 
+    if (updated.count === 0) {
+      throw new Error("MENU_IMPORT_STATE_CHANGED");
+    }
+
+    console.log("Menu OCR completed:", importId);
+
     return {
       success: true,
       status: "REVIEW_REQUIRED",
     };
   } catch (error) {
-    console.error("Menu import processing failed:", error);
+    console.error("Menu import processing failed:", {
+      importId,
+      message: error.message,
+      stderr: error.stderr?.toString?.(),
+    });
 
-    await prisma.menuImport
-      .update({
-        where: { id: importId },
-        data: {
-          status: "FAILED",
-          errorMessage: "MENU_PROCESSING_FAILED",
-        },
-      })
-      .catch((updateError) => {
-        console.error(
-          "Failed to update menu import status:",
-          updateError,
-        );
-      });
+    await prisma.menuImport.updateMany({
+      where: {
+        id: importId,
+        restaurantId,
+        status: "PROCESSING",
+      },
+      data: {
+        status: "FAILED",
+        errorMessage: "MENU_PROCESSING_FAILED",
+      },
+    }).catch((updateError) => {
+      console.error(
+        "Failed to update menu import status:",
+        updateError,
+      );
+    });
 
     throw error;
   } finally {
+    // Remove the temporary file and directory.
     if (temporaryDirectory) {
-      await fs.rm(temporaryDirectory, {
+      await rm(temporaryDirectory, {
         recursive: true,
         force: true,
       }).catch((cleanupError) => {
         console.error(
-          "Failed to clean up temporary OCR file:",
+          "Failed to clean OCR temporary directory:",
           cleanupError,
         );
       });

@@ -9,6 +9,7 @@ import {
 
 import { processMenuImport } from "./import.processor.js";
 
+// Upload menu and start OCR processing.
 export const uploadMenu = async (req, res, next) => {
   try {
     const menuImport = await createMenuImport({
@@ -17,14 +18,16 @@ export const uploadMenu = async (req, res, next) => {
       file: req.file,
     });
 
-    // Start OCR processing using the in-memory uploaded file.
     processMenuImport({
       importId: menuImport.id,
       restaurantId: req.user.restaurantId,
       fileBuffer: req.file.buffer,
       mimeType: req.file.detectedMimeType,
     }).catch((error) => {
-      console.error("Background menu processing error:", error);
+      console.error("Background menu processing error:", {
+        importId: menuImport.id,
+        message: error.message,
+      });
     });
 
     return res.status(201).json({
@@ -37,33 +40,27 @@ export const uploadMenu = async (req, res, next) => {
   }
 };
 
+// Fetch a single menu import.
 export const getMenuImport = async (req, res, next) => {
   try {
-    const menuImport = await getMenuImportById({
+    const result = await getMenuImportById({
       importId: req.params.id,
       restaurantId: req.user.restaurantId,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Menu import fetched successfully",
-      data: menuImport,
+      data: result,
     });
   } catch (error) {
-    if (error.message === "MENU_IMPORT_NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: "Menu import not found",
-      });
-    }
-
     next(error);
   }
 };
 
+// Save owner corrections to extracted menu data.
 export const reviewMenuImport = async (req, res, next) => {
   try {
-    const menuImport = await saveMenuImportReview({
+    const result = await saveMenuImportReview({
       importId: req.params.id,
       restaurantId: req.user.restaurantId,
       pages: req.body.pages,
@@ -72,27 +69,14 @@ export const reviewMenuImport = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Menu review saved successfully",
-      data: menuImport,
+      data: result,
     });
   } catch (error) {
-    if (error.message === "MENU_IMPORT_NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: "Menu import not found",
-      });
-    }
-
-    if (error.message === "MENU_IMPORT_NOT_READY") {
-      return res.status(409).json({
-        success: false,
-        message: "Menu import is not ready for review",
-      });
-    }
-
     next(error);
   }
 };
 
+// Approve extracted menu and create categories/items.
 export const approveMenuImport = async (req, res, next) => {
   try {
     const result = await approveMenuImportService({
@@ -102,52 +86,28 @@ export const approveMenuImport = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Menu imported and approved successfully",
+      message: "Menu imported successfully",
       data: result,
     });
   } catch (error) {
-    if (error.message === "MENU_IMPORT_NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: "Menu import not found",
-      });
-    }
-
-    if (
-      error.message === "MENU_IMPORT_NOT_READY" ||
-      error.message === "MENU_IMPORT_CHANGED"
-    ) {
-      return res.status(409).json({
-        success: false,
-        message: "Menu import is not ready for approval or has changed",
-      });
-    }
-
-    if (error.message === "INVALID_MENU_CURRENCY") {
-      return res.status(400).json({
-        success: false,
-        message: "All menu item prices must use INR (₹)",
-      });
-    }
-
-    if (error.message === "INVALID_EXTRACTED_MENU_DATA") {
-      return res.status(400).json({
-        success: false,
-        message: "Menu import contains invalid extracted data",
-      });
-    }
-
     next(error);
   }
 };
 
+// List menu imports with pagination and optional status filter.
 export const listMenuImports = async (req, res, next) => {
   try {
+    const page =
+      req.query.page === undefined ? 1 : Number(req.query.page);
+
+    const limit =
+      req.query.limit === undefined ? 10 : Number(req.query.limit);
+
     const result = await listMenuImportsService({
       restaurantId: req.user.restaurantId,
-      page: Number(req.query.page) || 1,
-      limit: Number(req.query.limit) || 10,
-      status: req.query.status,
+      page,
+      limit,
+      status: req.query.status || undefined,
     });
 
     return res.status(200).json({
@@ -155,16 +115,6 @@ export const listMenuImports = async (req, res, next) => {
       data: result,
     });
   } catch (error) {
-    if (
-      error.message === "INVALID_PAGINATION" ||
-      error.message === "INVALID_MENU_IMPORT_STATUS"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
     next(error);
   }
 };
