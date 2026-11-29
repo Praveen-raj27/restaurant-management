@@ -22,6 +22,10 @@ app.use(helmet());
 const allowedOrigins = [
   "http://localhost:5173",
   "http://192.168.1.24:5173",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 ];
 
 app.use(
