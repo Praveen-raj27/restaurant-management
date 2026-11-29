@@ -6,6 +6,10 @@ import prisma from "./prisma.js";
 const allowedOrigins = [
   "http://localhost:5173",
   "http://192.168.1.24:5173",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 ];
 
 let io;
@@ -93,15 +97,17 @@ export const initializeSocket = (httpServer) => {
           return callback(null, true);
         }
 
+        console.error(`Socket CORS blocked for origin: ${origin}`);
+
         return callback(
           new Error(`Socket CORS blocked for origin: ${origin}`)
         );
       },
       credentials: true,
+      methods: ["GET", "POST"],
     },
   });
 
-  // Authenticate before allowing a connection.
   io.use(authenticateSocket);
 
   io.on("connection", (socket) => {
@@ -111,10 +117,7 @@ export const initializeSocket = (httpServer) => {
       membershipId,
     } = socket.data.user;
 
-    // Restaurant-wide events.
     socket.join(`restaurant:${restaurantId}`);
-
-    // Individual waiter/manager membership events.
     socket.join(`membership:${membershipId}`);
 
     console.log(
