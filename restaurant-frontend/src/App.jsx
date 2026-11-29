@@ -35,6 +35,7 @@ const MANAGEMENT_ROLES = ["OWNER", "MANAGER"];
 const TABLE_ROLES = ["OWNER", "MANAGER", "WAITER"];
 const KITCHEN_ROLES = ["OWNER", "MANAGER", "KITCHEN_STAFF"];
 const WAITER_ROLES = ["WAITER"];
+const DASHBOARD_ROLES = ["OWNER", "MANAGER", "WAITER"];
 
 function App() {
   const dispatch = useDispatch();
@@ -66,8 +67,10 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           {/* All authenticated roles */}
-          <Route path="/dashboard" element={<Dashboard />} />
 
+          <Route element={<ProtectedRoute allowedRoles={DASHBOARD_ROLES} />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Route>
           {/* OWNER and MANAGER only */}
           <Route element={<ProtectedRoute allowedRoles={MANAGEMENT_ROLES} />}>
             <Route path="/employees" element={<Employees />} />

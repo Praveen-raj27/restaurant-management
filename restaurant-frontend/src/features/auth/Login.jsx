@@ -1,27 +1,26 @@
+import { useState } from "react";
+import { useDispatch } from "react-redux";
+import { useNavigate, Link } from "react-router-dom";
+import { Eye, EyeOff, Utensils } from "lucide-react";
 
-import { useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, Utensils } from 'lucide-react';
-
-import authService from './authService';
-import { setCredentials } from './authSlice';
-import './Login.css';
+import authService from "./authService";
+import { setCredentials } from "./authSlice";
+import "./Login.css";
 
 function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (event) => {
     event.preventDefault();
 
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
@@ -32,11 +31,21 @@ function Login() {
 
       dispatch(setCredentials(response.data));
 
-      navigate('/dashboard', { replace: true });
+      const role = response.data.membership?.role?.name;
+
+      const landingPages = {
+        OWNER: "/dashboard",
+        MANAGER: "/dashboard",
+        WAITER: "/dashboard",
+        KITCHEN_STAFF: "/kitchen",
+      };
+
+      navigate(landingPages[role] || "/login", {
+        replace: true,
+      });
     } catch (error) {
       setError(
-        error.response?.data?.message ||
-        'Unable to sign in. Please try again.'
+        error.response?.data?.message || "Unable to sign in. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -54,9 +63,7 @@ function Login() {
         </div>
 
         <div className="login-brand-content">
-          <span className="login-eyebrow">
-            RESTAURANT MANAGEMENT SUITE
-          </span>
+          <span className="login-eyebrow">RESTAURANT MANAGEMENT SUITE</span>
 
           <h1>
             Your restaurant.
@@ -67,8 +74,7 @@ function Login() {
           </h1>
 
           <p>
-            Manage your restaurant operations,
-            employees, tables and menu from
+            Manage your restaurant operations, employees, tables and menu from
             one powerful platform.
           </p>
         </div>
@@ -85,9 +91,7 @@ function Login() {
             <span>Restora</span>
           </div>
 
-          <span className="login-welcome">
-            WELCOME BACK
-          </span>
+          <span className="login-welcome">WELCOME BACK</span>
 
           <h2>Sign in to your account</h2>
 
@@ -116,7 +120,7 @@ function Login() {
               <div className="password-input-wrapper">
                 <input
                   id="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -128,13 +132,9 @@ function Login() {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? (
-                    <EyeOff size={18} />
-                  ) : (
-                    <Eye size={18} />
-                  )}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
@@ -145,12 +145,8 @@ function Login() {
               </div>
             )}
 
-            <button
-              type="submit"
-              className="login-button"
-              disabled={loading}
-            >
-              {loading ? 'Signing in...' : 'Sign in'}
+            <button type="submit" className="login-button" disabled={loading}>
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 

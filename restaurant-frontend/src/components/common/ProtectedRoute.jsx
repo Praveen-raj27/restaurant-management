@@ -6,6 +6,21 @@ import { ShieldAlert } from "lucide-react";
 import "./AccessDenied.css";
 
 function AccessDenied() {
+  const membership = useSelector(
+    (state) => state.auth.membership,
+  );
+
+  const role = membership?.role?.name;
+
+  const landingPages = {
+    OWNER: "/dashboard",
+    MANAGER: "/dashboard",
+    WAITER: "/dashboard",
+    KITCHEN_STAFF: "/kitchen",
+  };
+
+  const homePath = landingPages[role] || "/login";
+
   return (
     <div className="access-denied-page">
       <div className="access-denied-card">
@@ -23,10 +38,10 @@ function AccessDenied() {
 
         <div className="access-denied-actions">
           <Link
-            to="/dashboard"
+            to={homePath}
             className="access-denied-button"
           >
-            Back to Dashboard
+            Back to Workspace
           </Link>
         </div>
       </div>
