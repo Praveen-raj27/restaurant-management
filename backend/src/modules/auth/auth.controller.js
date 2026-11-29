@@ -1,25 +1,37 @@
 
-import { registerOwner, loginUser,logoutUser, refreshUserSession } from "./auth.service.js";
+import {
+  registerOwner,
+  loginUser,
+  logoutUser,
+  refreshUserSession,
+} from "./auth.service.js";
 
+// Shared refresh-token cookie configuration
+const refreshTokenCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite:
+    process.env.NODE_ENV === "production" ? "none" : "lax",
+  path: "/api/v1/auth",
+};
+
+// Set refresh-token cookie
 const setRefreshTokenCookie = (res, refreshToken) => {
   const refreshTokenDays = Number(
     process.env.REFRESH_TOKEN_EXPIRES_DAYS || 7
   );
 
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/api/v1/auth",
+    ...refreshTokenCookieOptions,
     maxAge: refreshTokenDays * 24 * 60 * 60 * 1000,
   });
 };
 
+// Register restaurant owner
 export const register = async (req, res, next) => {
   try {
     const result = await registerOwner(req.body);
 
-    // Set refresh token in an HttpOnly cookie
     setRefreshTokenCookie(res, result.refreshToken);
 
     return res.status(201).json({
@@ -33,7 +45,6 @@ export const register = async (req, res, next) => {
       },
     });
   } catch (error) {
-    // Handle duplicate email
     if (
       error.code === "P2002" &&
       error.meta?.target?.includes("email")
@@ -48,8 +59,7 @@ export const register = async (req, res, next) => {
   }
 };
 
-
-
+// Login user
 export const login = async (req, res, next) => {
   try {
     const result = await loginUser(req.body);
@@ -81,7 +91,7 @@ export const login = async (req, res, next) => {
   }
 };
 
-
+// Refresh user session
 export const refresh = async (req, res, next) => {
   try {
     const rawRefreshToken = req.cookies?.refreshToken;
@@ -105,16 +115,15 @@ export const refresh = async (req, res, next) => {
       error.message === "INVALID_REFRESH_TOKEN" ||
       error.message === "REFRESH_TOKEN_REUSE"
     ) {
-      res.clearCookie("refreshToken", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/api/v1/auth",
-      });
+      res.clearCookie(
+        "refreshToken",
+        refreshTokenCookieOptions
+      );
 
       return res.status(401).json({
         success: false,
-        message: "Invalid or expired refresh token. Please log in again.",
+        message:
+          "Invalid or expired refresh token. Please log in again.",
       });
     }
 
@@ -122,19 +131,17 @@ export const refresh = async (req, res, next) => {
   }
 };
 
-
+// Logout user
 export const logout = async (req, res, next) => {
   try {
     const rawRefreshToken = req.cookies?.refreshToken;
 
     await logoutUser(rawRefreshToken);
 
-    res.clearCookie("refreshToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/api/v1/auth",
-    });
+    res.clearCookie(
+      "refreshToken",
+      refreshTokenCookieOptions
+    );
 
     return res.status(200).json({
       success: true,
