@@ -47,9 +47,7 @@ const formatDate = (date) => {
 };
 
 function Cashier() {
-  const accessToken = useSelector(
-    (state) => state.auth.accessToken
-  );
+  const accessToken = useSelector((state) => state.auth.accessToken);
 
   const [requests, setRequests] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -86,8 +84,7 @@ function Cashier() {
       setRequests(response.data || []);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to load pending bill requests."
+        err.response?.data?.message || "Unable to load pending bill requests.",
       );
     } finally {
       setLoading(false);
@@ -120,17 +117,11 @@ function Cashier() {
     };
 
     const handleConnectError = (err) => {
-      console.error(
-        "Cashier socket connection error:",
-        err.message
-      );
+      console.error("Cashier socket connection error:", err.message);
     };
 
     const handleNewBillRequest = (billRequest) => {
-      console.log(
-        "New bill request received:",
-        billRequest
-      );
+      console.log("New bill request received:", billRequest);
 
       // Fetch complete request details from the backend.
       fetchRequests(true);
@@ -160,7 +151,7 @@ function Cashier() {
 
   const resetPaymentForm = (remainingAmount) => {
     setPaymentAmount(
-      remainingAmount > 0 ? Number(remainingAmount).toFixed(2) : ""
+      remainingAmount > 0 ? Number(remainingAmount).toFixed(2) : "",
     );
     setTransactionReference("");
     setPaymentNotes("");
@@ -184,16 +175,12 @@ function Cashier() {
       setError("");
       setSuccess("");
 
-      const response = await billingService.generateBill(
-        selectedRequest.id
-      );
+      const response = await billingService.generateBill(selectedRequest.id);
 
       const billId = response.data?.id;
 
       if (!billId) {
-        throw new Error(
-          "Bill was generated but its ID was not returned."
-        );
+        throw new Error("Bill was generated but its ID was not returned.");
       }
 
       const billResponse = await billingService.getBillDetails(billId);
@@ -210,7 +197,7 @@ function Cashier() {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to generate bill."
+          "Unable to generate bill.",
       );
     } finally {
       setGenerating(false);
@@ -229,8 +216,7 @@ function Cashier() {
       resetPaymentForm(response.data.remainingAmount);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to refresh bill details."
+        err.response?.data?.message || "Unable to refresh bill details.",
       );
     } finally {
       setLoadingBill(false);
@@ -249,18 +235,11 @@ function Cashier() {
 
       setUpiQr(response.data);
       setPaymentMethod("UPI");
-      setPaymentAmount(
-        Number(response.data.remainingAmount).toFixed(2)
-      );
+      setPaymentAmount(Number(response.data.remainingAmount).toFixed(2));
 
-      setSuccess(
-        "UPI QR generated. Verify payment before confirming."
-      );
+      setSuccess("UPI QR generated. Verify payment before confirming.");
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to generate UPI QR."
-      );
+      setError(err.response?.data?.message || "Unable to generate UPI QR.");
     } finally {
       setGeneratingQr(false);
     }
@@ -272,13 +251,8 @@ function Cashier() {
     if (!bill?.id) return;
 
     // Transaction reference is mandatory only for UPI.
-    if (
-      paymentMethod === "UPI" &&
-      !transactionReference.trim()
-    ) {
-      setError(
-        "Transaction reference is required for UPI payments."
-      );
+    if (paymentMethod === "UPI" && !transactionReference.trim()) {
+      setError("Transaction reference is required for UPI payments.");
       return;
     }
 
@@ -287,20 +261,14 @@ function Cashier() {
       setError("");
       setSuccess("");
 
-      const response = await billingService.confirmPayment(
-        bill.id,
-        {
-          method: paymentMethod,
-          amount: paymentAmount,
-          transactionReference:
-            transactionReference.trim() || null,
-          notes: paymentNotes.trim() || undefined,
-        }
-      );
+      const response = await billingService.confirmPayment(bill.id, {
+        method: paymentMethod,
+        amount: paymentAmount,
+        transactionReference: transactionReference.trim() || null,
+        notes: paymentNotes.trim() || undefined,
+      });
 
-      const updatedBill = await billingService.getBillDetails(
-        bill.id
-      );
+      const updatedBill = await billingService.getBillDetails(bill.id);
 
       setBill(updatedBill.data);
       setUpiQr(null);
@@ -311,13 +279,10 @@ function Cashier() {
       setSuccess(
         response.data?.bill?.status === "PAID"
           ? "Payment confirmed. Bill is fully paid."
-          : "Payment confirmed. Outstanding balance remains."
+          : "Payment confirmed. Outstanding balance remains.",
       );
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to confirm payment."
-      );
+      setError(err.response?.data?.message || "Unable to confirm payment.");
     } finally {
       setProcessingPayment(false);
     }
@@ -332,10 +297,7 @@ function Cashier() {
       const response = await billingService.getReceipt(bill.id);
       setReceipt(response.data);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to fetch receipt."
-      );
+      setError(err.response?.data?.message || "Unable to fetch receipt.");
     }
   };
 
@@ -353,13 +315,9 @@ function Cashier() {
     <div className="cashier-page">
       <div className="cashier-header">
         <div>
-          <span className="cashier-eyebrow">
-            BILLING OPERATIONS
-          </span>
+          <span className="cashier-eyebrow">BILLING OPERATIONS</span>
           <h1>Cashier</h1>
-          <p>
-            Manage bill requests, payments and customer receipts.
-          </p>
+          <p>Manage bill requests, payments and customer receipts.</p>
         </div>
 
         <button
@@ -368,10 +326,7 @@ function Cashier() {
           onClick={() => fetchRequests(true)}
           disabled={refreshing}
         >
-          <RefreshCw
-            size={16}
-            className={refreshing ? "cashier-spin" : ""}
-          />
+          <RefreshCw size={16} className={refreshing ? "cashier-spin" : ""} />
           Refresh
         </button>
       </div>
@@ -405,9 +360,7 @@ function Cashier() {
           </div>
           <div>
             <span>Selected Bill</span>
-            <strong>
-              {bill ? bill.status.replaceAll("_", " ") : "—"}
-            </strong>
+            <strong>{bill ? bill.status.replaceAll("_", " ") : "—"}</strong>
           </div>
         </div>
       </div>
@@ -440,25 +393,19 @@ function Cashier() {
 
           {loading ? (
             <div className="cashier-loading">
-              <LoaderCircle
-                size={24}
-                className="cashier-spin"
-              />
+              <LoaderCircle size={24} className="cashier-spin" />
               <span>Loading requests...</span>
             </div>
           ) : requests.length === 0 ? (
             <div className="cashier-empty">
               <Receipt size={32} />
               <h3>No pending requests</h3>
-              <p>
-                New customer bill requests will appear here.
-              </p>
+              <p>New customer bill requests will appear here.</p>
             </div>
           ) : (
             <div className="cashier-request-list">
               {requests.map((request) => {
-                const isSelected =
-                  selectedRequest?.id === request.id;
+                const isSelected = selectedRequest?.id === request.id;
 
                 return (
                   <button
@@ -471,22 +418,14 @@ function Cashier() {
                   >
                     <div className="cashier-request-top">
                       <div>
-                        <span className="cashier-table-label">
-                          TABLE
-                        </span>
-                        <h3>
-                          {request.session?.table?.tableNumber ??
-                            "—"}
-                        </h3>
+                        <span className="cashier-table-label">TABLE</span>
+                        <h3>{request.session?.table?.tableNumber ?? "—"}</h3>
                         <span className="cashier-table-name">
-                          {request.session?.table?.name ||
-                            "Dining table"}
+                          {request.session?.table?.name || "Dining table"}
                         </span>
                       </div>
 
-                      <span className="cashier-pending-badge">
-                        Pending
-                      </span>
+                      <span className="cashier-pending-badge">Pending</span>
                     </div>
 
                     <div className="cashier-request-meta">
@@ -504,9 +443,7 @@ function Cashier() {
                     <div className="cashier-request-footer">
                       <div>
                         <span>Eligible orders</span>
-                        <strong>
-                          {request.eligibleOrderCount}
-                        </strong>
+                        <strong>{request.eligibleOrderCount}</strong>
                       </div>
 
                       <div className="cashier-request-total">
@@ -516,7 +453,7 @@ function Cashier() {
                             ? "Mixed currencies"
                             : formatCurrency(
                                 request.eligibleOrderTotal,
-                                request.currency
+                                request.currency,
                               )}
                         </strong>
                       </div>
@@ -542,17 +479,13 @@ function Cashier() {
             <div className="cashier-empty cashier-details-empty">
               <FileText size={38} />
               <h3>Select a bill request</h3>
-              <p>
-                Select a pending request to review and generate a bill.
-              </p>
+              <p>Select a pending request to review and generate a bill.</p>
             </div>
           ) : bill ? (
             <div className="cashier-bill-content">
               <div className="cashier-panel-header">
                 <div>
-                  <span className="cashier-eyebrow">
-                    BILL DETAILS
-                  </span>
+                  <span className="cashier-eyebrow">BILL DETAILS</span>
                   <h2>{bill.billNumber}</h2>
                   <p>
                     Table {bill.table?.tableNumber ?? "—"} ·{" "}
@@ -591,27 +524,17 @@ function Cashier() {
                 </div>
 
                 {bill.items?.map((item) => (
-                  <div
-                    className="cashier-bill-item"
-                    key={item.id}
-                  >
+                  <div className="cashier-bill-item" key={item.id}>
                     <div>
                       <strong>{item.itemName}</strong>
-                      {item.variantName && (
-                        <span>{item.variantName}</span>
-                      )}
-                      {item.notes && (
-                        <small>{item.notes}</small>
-                      )}
+                      {item.variantName && <span>{item.variantName}</span>}
+                      {item.notes && <small>{item.notes}</small>}
                     </div>
 
                     <span>{item.quantity}</span>
 
                     <strong>
-                      {formatCurrency(
-                        item.totalPrice,
-                        bill.currency
-                      )}
+                      {formatCurrency(item.totalPrice, bill.currency)}
                     </strong>
                   </div>
                 ))}
@@ -621,61 +544,42 @@ function Cashier() {
                 <div>
                   <span>Subtotal</span>
                   <strong>
-                    {formatCurrency(
-                      bill.subtotal,
-                      bill.currency
-                    )}
+                    {formatCurrency(bill.subtotal, bill.currency)}
                   </strong>
                 </div>
 
                 <div>
                   <span>Tax</span>
                   <strong>
-                    {formatCurrency(
-                      bill.taxAmount,
-                      bill.currency
-                    )}
+                    {formatCurrency(bill.taxAmount, bill.currency)}
                   </strong>
                 </div>
 
                 <div>
                   <span>Discount</span>
                   <strong>
-                    -
-                    {formatCurrency(
-                      bill.discountAmount,
-                      bill.currency
-                    )}
+                    -{formatCurrency(bill.discountAmount, bill.currency)}
                   </strong>
                 </div>
 
                 <div className="cashier-grand-total">
                   <span>Total amount</span>
                   <strong>
-                    {formatCurrency(
-                      bill.totalAmount,
-                      bill.currency
-                    )}
+                    {formatCurrency(bill.totalAmount, bill.currency)}
                   </strong>
                 </div>
 
                 <div className="cashier-paid-total">
                   <span>Paid amount</span>
                   <strong>
-                    {formatCurrency(
-                      bill.paidAmount,
-                      bill.currency
-                    )}
+                    {formatCurrency(bill.paidAmount, bill.currency)}
                   </strong>
                 </div>
 
                 <div className="cashier-balance">
                   <span>Remaining balance</span>
                   <strong>
-                    {formatCurrency(
-                      bill.remainingAmount,
-                      bill.currency
-                    )}
+                    {formatCurrency(bill.remainingAmount, bill.currency)}
                   </strong>
                 </div>
               </div>
@@ -686,10 +590,7 @@ function Cashier() {
                   <h3>Payment History</h3>
 
                   {bill.payments.map((payment) => (
-                    <div
-                      className="cashier-payment-entry"
-                      key={payment.id}
-                    >
+                    <div className="cashier-payment-entry" key={payment.id}>
                       <div>
                         <strong>{payment.method}</strong>
                         <span>
@@ -698,17 +599,12 @@ function Cashier() {
                         </span>
 
                         {payment.transactionReference && (
-                          <small>
-                            Ref: {payment.transactionReference}
-                          </small>
+                          <small>Ref: {payment.transactionReference}</small>
                         )}
                       </div>
 
                       <strong>
-                        {formatCurrency(
-                          payment.amount,
-                          bill.currency
-                        )}
+                        {formatCurrency(payment.amount, bill.currency)}
                       </strong>
                     </div>
                   ))}
@@ -721,9 +617,7 @@ function Cashier() {
                   <div className="cashier-section-heading">
                     <div>
                       <h3>Record Payment</h3>
-                      <p>
-                        Confirm only after verifying receipt of payment.
-                      </p>
+                      <p>Confirm only after verifying receipt of payment.</p>
                     </div>
                   </div>
 
@@ -752,9 +646,7 @@ function Cashier() {
                           type="button"
                           key={method.value}
                           className={`cashier-method-button ${
-                            paymentMethod === method.value
-                              ? "active"
-                              : ""
+                            paymentMethod === method.value ? "active" : ""
                           }`}
                           onClick={() => {
                             setPaymentMethod(method.value);
@@ -779,10 +671,7 @@ function Cashier() {
                         disabled={generatingQr}
                       >
                         {generatingQr ? (
-                          <LoaderCircle
-                            size={16}
-                            className="cashier-spin"
-                          />
+                          <LoaderCircle size={16} className="cashier-spin" />
                         ) : (
                           <QrCode size={16} />
                         )}
@@ -802,13 +691,13 @@ function Cashier() {
                           <strong>
                             {formatCurrency(
                               upiQr.remainingAmount,
-                              upiQr.currency
+                              upiQr.currency,
                             )}
                           </strong>
 
                           <p>
-                            Verify the actual credit in the restaurant's
-                            UPI or bank account before confirming.
+                            Verify the actual credit in the restaurant's UPI or
+                            bank account before confirming.
                           </p>
 
                           <button
@@ -847,31 +736,28 @@ function Cashier() {
                       />
                     </div>
 
-                    {(paymentMethod === "UPI" ||
-                      paymentMethod === "CARD") && (
-                      <div className="cashier-form-field">
+                    {paymentMethod === "UPI" && (
+                      <div className="cashier-form-group">
                         <label htmlFor="transactionReference">
-                          Transaction Reference
+                          Transaction Reference{" "}
+                          <span className="required">*</span>
                         </label>
 
                         <input
                           id="transactionReference"
                           type="text"
-                          maxLength={100}
-                          placeholder="Enter transaction reference"
                           value={transactionReference}
-                          onChange={(event) =>
-                            setTransactionReference(event.target.value)
+                          onChange={(e) =>
+                            setTransactionReference(e.target.value)
                           }
-                          required={paymentMethod === "UPI"}
+                          placeholder="Enter UPI transaction reference"
+                          required
                         />
                       </div>
                     )}
 
                     <div className="cashier-form-field">
-                      <label htmlFor="paymentNotes">
-                        Notes (Optional)
-                      </label>
+                      <label htmlFor="paymentNotes">Notes (Optional)</label>
 
                       <textarea
                         id="paymentNotes"
@@ -892,10 +778,7 @@ function Cashier() {
                     >
                       {processingPayment ? (
                         <>
-                          <LoaderCircle
-                            size={17}
-                            className="cashier-spin"
-                          />
+                          <LoaderCircle size={17} className="cashier-spin" />
                           Confirming...
                         </>
                       ) : (
@@ -947,19 +830,14 @@ function Cashier() {
             <div className="cashier-selected-request">
               <div className="cashier-panel-header">
                 <div>
-                  <span className="cashier-eyebrow">
-                    SELECTED REQUEST
-                  </span>
+                  <span className="cashier-eyebrow">SELECTED REQUEST</span>
 
                   <h2>
-                    Table{" "}
-                    {selectedRequest.session?.table?.tableNumber ??
-                      "—"}
+                    Table {selectedRequest.session?.table?.tableNumber ?? "—"}
                   </h2>
 
                   <p>
-                    {selectedRequest.session?.table?.name ||
-                      "Dining table"}
+                    {selectedRequest.session?.table?.name || "Dining table"}
                   </p>
                 </div>
               </div>
@@ -974,16 +852,12 @@ function Cashier() {
 
                 <div>
                   <span>Request time</span>
-                  <strong>
-                    {formatDate(selectedRequest.requestedAt)}
-                  </strong>
+                  <strong>{formatDate(selectedRequest.requestedAt)}</strong>
                 </div>
 
                 <div>
                   <span>Eligible orders</span>
-                  <strong>
-                    {selectedRequest.eligibleOrderCount}
-                  </strong>
+                  <strong>{selectedRequest.eligibleOrderCount}</strong>
                 </div>
 
                 <div>
@@ -993,7 +867,7 @@ function Cashier() {
                       ? "Mixed currencies"
                       : formatCurrency(
                           selectedRequest.eligibleOrderTotal,
-                          selectedRequest.currency
+                          selectedRequest.currency,
                         )}
                   </strong>
                 </div>
@@ -1015,16 +889,11 @@ function Cashier() {
                   type="button"
                   className="cashier-primary-button"
                   onClick={handleGenerateBill}
-                  disabled={
-                    generating || !selectedRequest.canGenerateBill
-                  }
+                  disabled={generating || !selectedRequest.canGenerateBill}
                 >
                   {generating ? (
                     <>
-                      <LoaderCircle
-                        size={17}
-                        className="cashier-spin"
-                      />
+                      <LoaderCircle size={17} className="cashier-spin" />
                       Generating Bill...
                     </>
                   ) : (
@@ -1045,9 +914,7 @@ function Cashier() {
         <section className="cashier-print-bill">
           <div className="receipt-heading">
             <h2>
-              {bill.restaurant?.name ||
-                bill.restaurantName ||
-                "Restaurant"}
+              {bill.restaurant?.name || bill.restaurantName || "Restaurant"}
             </h2>
 
             <p>{bill.restaurant?.address}</p>
@@ -1066,82 +933,45 @@ function Cashier() {
               <div key={item.id}>
                 <span>
                   {item.itemName}
-                  {item.variantName
-                    ? ` (${item.variantName})`
-                    : ""}
+                  {item.variantName ? ` (${item.variantName})` : ""}
                   {" × "}
                   {item.quantity}
                   {item.notes ? ` — ${item.notes}` : ""}
                 </span>
 
                 <strong>
-                  {formatCurrency(
-                    item.totalPrice,
-                    bill.currency
-                  )}
+                  {formatCurrency(item.totalPrice, bill.currency)}
                 </strong>
               </div>
             ))}
           </div>
 
           <div className="receipt-total">
-            <p>
-              Subtotal:{" "}
-              {formatCurrency(bill.subtotal, bill.currency)}
-            </p>
+            <p>Subtotal: {formatCurrency(bill.subtotal, bill.currency)}</p>
 
             {Number(bill.taxAmount) > 0 && (
-              <p>
-                Tax:{" "}
-                {formatCurrency(
-                  bill.taxAmount,
-                  bill.currency
-                )}
-              </p>
+              <p>Tax: {formatCurrency(bill.taxAmount, bill.currency)}</p>
             )}
 
             {Number(bill.discountAmount) > 0 && (
               <p>
-                Discount: -
-                {formatCurrency(
-                  bill.discountAmount,
-                  bill.currency
-                )}
+                Discount: -{formatCurrency(bill.discountAmount, bill.currency)}
               </p>
             )}
 
-            <p>
-              Total:{" "}
-              {formatCurrency(
-                bill.totalAmount,
-                bill.currency
-              )}
-            </p>
+            <p>Total: {formatCurrency(bill.totalAmount, bill.currency)}</p>
 
-            <p>
-              Paid:{" "}
-              {formatCurrency(
-                bill.paidAmount,
-                bill.currency
-              )}
-            </p>
+            <p>Paid: {formatCurrency(bill.paidAmount, bill.currency)}</p>
 
             <strong>
-              Balance Due:{" "}
-              {formatCurrency(
-                bill.remainingAmount,
-                bill.currency
-              )}
+              Balance Due: {formatCurrency(bill.remainingAmount, bill.currency)}
             </strong>
           </div>
 
           <div className="receipt-upi">
             <h3>SCAN TO PAY</h3>
 
-            <img
-              src={upiQr.qrCodeDataUrl}
-              alt="UPI payment QR code"
-            />
+            <img src={upiQr.qrCodeDataUrl} alt="UPI payment QR code" />
 
             <p>
               <strong>Payee:</strong> {upiQr.payeeName}
@@ -1153,21 +983,16 @@ function Cashier() {
 
             <p>
               <strong>Amount:</strong>{" "}
-              {formatCurrency(
-                upiQr.remainingAmount,
-                upiQr.currency
-              )}
+              {formatCurrency(upiQr.remainingAmount, upiQr.currency)}
             </p>
 
             <p>
-              After payment, please show the payment confirmation
-              to the cashier.
+              After payment, please show the payment confirmation to the
+              cashier.
             </p>
           </div>
 
-          <p className="receipt-thank-you">
-            Thank you for dining with us!
-          </p>
+          <p className="receipt-thank-you">Thank you for dining with us!</p>
         </section>
       )}
 
@@ -1175,9 +1000,7 @@ function Cashier() {
       {receipt && (
         <section className="cashier-print-receipt">
           <div className="receipt-heading">
-            <h2>
-              {receipt.restaurant?.name || "Restaurant"}
-            </h2>
+            <h2>{receipt.restaurant?.name || "Restaurant"}</h2>
 
             <p>{receipt.restaurant?.address}</p>
             <p>{receipt.restaurant?.phone}</p>
@@ -1188,9 +1011,7 @@ function Cashier() {
             <p>Receipt: {receipt.receiptNumber}</p>
             <p>Bill: {receipt.billNumber}</p>
             <p>Table: {receipt.table?.tableNumber}</p>
-            <p>
-              Date: {formatDate(receipt.receiptGeneratedAt)}
-            </p>
+            <p>Date: {formatDate(receipt.receiptGeneratedAt)}</p>
           </div>
 
           <div className="receipt-items">
@@ -1201,10 +1022,7 @@ function Cashier() {
                 </span>
 
                 <strong>
-                  {formatCurrency(
-                    item.totalPrice,
-                    receipt.currency
-                  )}
+                  {formatCurrency(item.totalPrice, receipt.currency)}
                 </strong>
               </div>
             ))}
@@ -1212,27 +1030,15 @@ function Cashier() {
 
           <div className="receipt-total">
             <p>
-              Total:{" "}
-              {formatCurrency(
-                receipt.totalAmount,
-                receipt.currency
-              )}
+              Total: {formatCurrency(receipt.totalAmount, receipt.currency)}
             </p>
 
-            <p>
-              Paid:{" "}
-              {formatCurrency(
-                receipt.paidAmount,
-                receipt.currency
-              )}
-            </p>
+            <p>Paid: {formatCurrency(receipt.paidAmount, receipt.currency)}</p>
 
             <strong>PAID IN FULL</strong>
           </div>
 
-          <p className="receipt-thank-you">
-            Thank you for dining with us!
-          </p>
+          <p className="receipt-thank-you">Thank you for dining with us!</p>
         </section>
       )}
     </div>
