@@ -920,3 +920,188 @@
     font-size: 11px;
   }
 }
+/* =========================================
+   PRINT BILL WITH UPI QR
+========================================= */
+
+.cashier-print-bill {
+  display: none;
+}
+
+.cashier-print-bill-button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.receipt-upi {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px dashed #777;
+  text-align: center;
+  color: #000000;
+}
+
+.receipt-upi h3 {
+  margin-bottom: 12px;
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+
+.receipt-upi img {
+  display: block;
+  width: 190px;
+  height: 190px;
+  object-fit: contain;
+  margin: 12px auto;
+}
+
+.receipt-upi p {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   PRINT STYLES
+========================================= */
+
+@media print {
+  /* Hide the application UI */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* Show printable bill */
+  .cashier-print-bill,
+  .cashier-print-bill * {
+    visibility: visible !important;
+  }
+
+  /* Show printable receipt */
+  .cashier-print-receipt,
+  .cashier-print-receipt * {
+    visibility: visible !important;
+  }
+
+  .cashier-print-bill,
+  .cashier-print-receipt {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block !important;
+    width: 100%;
+    padding: 24px;
+    margin: 0;
+    color: #000000 !important;
+    background: #FFFFFF !important;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+  }
+
+  .receipt-heading {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .receipt-heading h2 {
+    margin-bottom: 6px;
+    font-size: 22px;
+    color: #000000;
+  }
+
+  .receipt-heading h3 {
+    margin-top: 16px;
+    font-size: 17px;
+    letter-spacing: 1px;
+  }
+
+  .receipt-meta {
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed #777;
+  }
+
+  .receipt-meta p {
+    margin: 5px 0;
+  }
+
+  .receipt-items {
+    margin-bottom: 20px;
+  }
+
+  .receipt-items > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .receipt-items strong {
+    white-space: nowrap;
+  }
+
+  .receipt-total {
+    padding-top: 12px;
+    border-top: 1px dashed #777;
+  }
+
+  .receipt-total p {
+    display: flex;
+    justify-content: space-between;
+    margin: 7px 0;
+  }
+
+  .receipt-total strong {
+    display: block;
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  .receipt-upi {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px dashed #777;
+    text-align: center;
+    color: #000000;
+  }
+
+  .receipt-upi h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+
+  .receipt-upi img {
+    display: block;
+    width: 190px;
+    height: 190px;
+    object-fit: contain;
+    margin: 12px auto;
+  }
+
+  .receipt-upi p {
+    margin: 5px 0;
+    font-size: 13px;
+  }
+
+  .receipt-thank-you {
+    margin-top: 24px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  /* Avoid splitting individual bill sections */
+  .receipt-heading,
+  .receipt-meta,
+  .receipt-total,
+  .receipt-upi,
+  .receipt-thank-you {
+    break-inside: avoid;
+  }
+
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+}
