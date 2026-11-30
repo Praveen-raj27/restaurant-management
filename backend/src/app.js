@@ -16,6 +16,7 @@ import kitchenRoutes from "./modules/kitchen/kitchen.routes.js";
 import tableSessionRoutes from "./modules/table-sessions/table-session.routes.js";
 import waiterRoutes from "./modules/waiters/waiter.routes.js";
 import billRequestRoutes from "./modules/billing/bill-request.routes.js";
+import restaurantRoutes from "./modules/restaurant/restaurant.routes.js";
 
 const app = express();
 
@@ -76,5 +77,6 @@ app.use("/api/v1/kitchen", kitchenRoutes);
 app.use("/api/v1/table-sessions", tableSessionRoutes);
 app.use("/api/v1/waiters", waiterRoutes);
 app.use("/api/v1/billing", billRequestRoutes);
+app.use("/api/v1/restaurant", restaurantRoutes);
 
 export default app;

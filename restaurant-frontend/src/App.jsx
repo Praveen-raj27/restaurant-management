@@ -18,6 +18,7 @@ import GuestMenu from "./features/guest/GuestMenu";
 import Waiters from "./features/waiters/Waiters";
 import WaiterOrders from "./features/waiters/WaiterOrders";
 import Cashier from "./features/billing/Cashier";
+import RestaurantSettings from "./features/restaurant/RestaurantSettings";
 
 import authService from "./features/auth/authService";
 
@@ -36,6 +37,7 @@ const MANAGEMENT_ROLES = ["OWNER", "MANAGER"];
 const TABLE_ROLES = ["OWNER", "MANAGER", "WAITER"];
 const KITCHEN_ROLES = ["OWNER", "MANAGER", "KITCHEN_STAFF"];
 const WAITER_ROLES = ["WAITER"];
+const OWNER_ROLES = ["OWNER"];
 
 const DASHBOARD_ROLES = [
   "OWNER",
@@ -88,6 +90,14 @@ function App() {
             <Route path="/menu/categories" element={<Categories />} />
             <Route path="/menu/items" element={<Items />} />
             <Route path="/menu/import" element={<MenuImport />} />
+          </Route>
+
+          {/* OWNER only */}
+          <Route element={<ProtectedRoute allowedRoles={OWNER_ROLES} />}>
+            <Route
+              path="/settings"
+              element={<RestaurantSettings />}
+            />
           </Route>
 
           {/* OWNER, MANAGER and WAITER */}

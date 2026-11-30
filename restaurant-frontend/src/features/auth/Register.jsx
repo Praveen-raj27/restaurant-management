@@ -24,6 +24,9 @@ function Register() {
     email: "",
     password: "",
     confirmPassword: "",
+    upiId: "",
+    upiPayeeName: "",
+    upiEnabled: false,
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -33,11 +36,11 @@ function Register() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
+    const { name, value, type, checked } = event.target;
 
     setFormData((previous) => ({
       ...previous,
-      [name]: value,
+      [name]: type === "checkbox" ? checked : value,
     }));
   };
 
@@ -64,6 +67,9 @@ function Register() {
         email: formData.email.trim(),
         password: formData.password,
         restaurantName: formData.restaurantName.trim(),
+        upiId: formData.upiId.trim(),
+        upiPayeeName: formData.upiPayeeName.trim(),
+        upiEnabled: formData.upiEnabled,
       });
 
       dispatch(setCredentials(response.data));
@@ -278,6 +284,74 @@ function Register() {
                 </button>
               </div>
             </div>
+
+            {/* UPI Configuration */}
+            <div className="form-group">
+              <label htmlFor="upiId">
+                Restaurant UPI ID
+                <span> (Optional)</span>
+              </label>
+
+              <input
+                id="upiId"
+                name="upiId"
+                type="text"
+                placeholder="restaurant@upi"
+                value={formData.upiId}
+                onChange={handleChange}
+                maxLength={100}
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="upiPayeeName">
+                UPI Payee Name
+                <span> (Optional)</span>
+              </label>
+
+              <input
+                id="upiPayeeName"
+                name="upiPayeeName"
+                type="text"
+                placeholder="Enter registered payee name"
+                value={formData.upiPayeeName}
+                onChange={handleChange}
+                maxLength={150}
+                autoComplete="off"
+              />
+            </div>
+
+            <label
+              htmlFor="upiEnabled"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                cursor: "pointer",
+                marginBottom: "16px",
+              }}
+            >
+              <input
+                id="upiEnabled"
+                name="upiEnabled"
+                type="checkbox"
+                checked={formData.upiEnabled}
+                onChange={handleChange}
+                style={{
+                  width: "16px",
+                  height: "16px",
+                  margin: 0,
+                }}
+              />
+
+              <span>Enable UPI payments for my restaurant</span>
+            </label>
+
+            <p className="register-field-hint">
+              You can configure UPI now or enable it later.
+              Both UPI ID and payee name are required to enable payments.
+            </p>
 
             {error && (
               <div className="login-error" role="alert">

@@ -1,0 +1,359 @@
+
+.restaurant-settings-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px;
+  color: #25352f;
+}
+
+.settings-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.settings-eyebrow {
+  display: inline-block;
+  margin-bottom: 9px;
+  color: #a77b3d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.settings-page-header h1 {
+  margin: 0;
+  color: #25352f;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.settings-page-header p {
+  margin: 8px 0 0;
+  color: #78817c;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.settings-card {
+  margin-bottom: 22px;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e5e9e5;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(37, 53, 47, 0.04);
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.settings-card-header h2 {
+  margin: 0;
+  color: #25352f;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.settings-card-header p {
+  margin: 7px 0 0;
+  color: #7c8580;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.settings-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.settings-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 17px;
+  background: #f7f8f6;
+  border: 1px solid #edf0ec;
+  border-radius: 10px;
+}
+
+.settings-info-item span {
+  color: #7c8580;
+  font-size: 12px;
+}
+
+.settings-info-item strong {
+  overflow-wrap: anywhere;
+  color: #25352f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-status {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-status.enabled {
+  color: #286b4d;
+  background: #e8f4ec;
+}
+
+.settings-status.disabled {
+  color: #777e79;
+  background: #f0f1ef;
+}
+
+.settings-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.settings-form-group label {
+  color: #34443d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-form-group input {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  color: #25352f;
+  background: #ffffff;
+  border: 1px solid #dce2dc;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.settings-form-group input:focus {
+  border-color: #b98b4d;
+  box-shadow: 0 0 0 3px rgba(185, 139, 77, 0.12);
+}
+
+.settings-form-group input::placeholder {
+  color: #a6ada8;
+}
+
+.settings-form-group small {
+  color: #89918c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 8px;
+  padding: 18px;
+  background: #f7f8f6;
+  border: 1px solid #edf0ec;
+  border-radius: 10px;
+}
+
+.settings-toggle-row strong {
+  color: #34443d;
+  font-size: 14px;
+}
+
+.settings-toggle-row p {
+  margin: 6px 0 0;
+  color: #7c8580;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 46px;
+  height: 25px;
+  cursor: pointer;
+}
+
+.settings-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.settings-switch-slider {
+  position: absolute;
+  inset: 0;
+  background: #cbd1cc;
+  border-radius: 20px;
+  transition: background 0.2s ease;
+}
+
+.settings-switch-slider::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  background: #ffffff;
+  border-radius: 50%;
+  content: "";
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.settings-switch input:checked + .settings-switch-slider {
+  background: #b98b4d;
+}
+
+.settings-switch input:checked + .settings-switch-slider::before {
+  transform: translateX(21px);
+}
+
+.settings-switch input:focus-visible + .settings-switch-slider {
+  outline: 3px solid rgba(185, 139, 77, 0.25);
+  outline-offset: 3px;
+}
+
+.settings-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.settings-save-button {
+  min-height: 43px;
+  padding: 0 22px;
+  color: #ffffff;
+  background: #25352f;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.settings-save-button:hover:not(:disabled) {
+  background: #354b42;
+  transform: translateY(-1px);
+}
+
+.settings-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.settings-alert {
+  margin-bottom: 20px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-alert-error {
+  color: #a13e3e;
+  background: #fff0ef;
+  border: 1px solid #f4d5d2;
+}
+
+.settings-alert-success {
+  color: #286b4d;
+  background: #eaf5ed;
+  border: 1px solid #d2e9d8;
+}
+
+.settings-loading {
+  padding: 40px 20px;
+  color: #78817c;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .restaurant-settings-page {
+    padding: 22px 18px;
+  }
+
+  .settings-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-card {
+    padding: 22px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .restaurant-settings-page {
+    padding: 18px 14px;
+  }
+
+  .settings-page-header {
+    margin-bottom: 20px;
+  }
+
+  .settings-page-header h1 {
+    font-size: 23px;
+  }
+
+  .settings-page-header p {
+    font-size: 13px;
+  }
+
+  .settings-card {
+    padding: 18px 15px;
+    margin-bottom: 16px;
+  }
+
+  .settings-card-header {
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .settings-card-header h2 {
+    font-size: 16px;
+  }
+
+  .settings-info-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .settings-info-item {
+    padding: 14px;
+  }
+
+  .settings-toggle-row {
+    align-items: flex-start;
+    padding: 15px;
+  }
+
+  .settings-form-actions {
+    margin-top: 20px;
+  }
+
+  .settings-save-button {
+    width: 100%;
+  }
+}

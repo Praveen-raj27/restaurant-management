@@ -95,9 +95,14 @@ export const registerOwner = async ({
   email,
   password,
   restaurantName,
+  upiId,
+  upiPayeeName,
+  upiEnabled,
 }) => {
   // 1. Validate refresh-token expiration configuration
-  const refreshTokenDays = Number(process.env.REFRESH_TOKEN_EXPIRES_DAYS || 7);
+  const refreshTokenDays = Number(
+    process.env.REFRESH_TOKEN_EXPIRES_DAYS || 7
+  );
 
   if (!Number.isInteger(refreshTokenDays) || refreshTokenDays <= 0) {
     throw new Error("Invalid refresh token expiration configuration");
@@ -123,27 +128,37 @@ export const registerOwner = async ({
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
 
+    // 5. Create restaurant with optional UPI configuration
     const restaurant = await tx.restaurant.create({
       data: {
         name: restaurantName,
         slug: `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`,
+
+        upiId: upiId || null,
+        upiPayeeName: upiPayeeName || null,
+        upiEnabled: Boolean(
+          upiEnabled && upiId && upiPayeeName
+        ),
       },
     });
 
-    // 5. Fetch global permissions
+    // 6. Fetch global permissions
     const allPermissions = await tx.permission.findMany();
 
     if (allPermissions.length === 0) {
       throw new Error(
-        "Permission catalogue is empty. Run database seed first.",
+        "Permission catalogue is empty. Run database seed first."
       );
     }
 
     const permissionMap = new Map(
-      allPermissions.map((permission) => [permission.key, permission.id]),
+      allPermissions.map((permission) => [
+        permission.key,
+        permission.id,
+      ])
     );
 
-    // 6. Create restaurant-specific roles and mappings
+    // 7. Create restaurant-specific roles and mappings
     const createdRoles = {};
 
     for (const roleConfig of roles) {
@@ -179,7 +194,7 @@ export const registerOwner = async ({
       createdRoles[roleConfig.name] = role.id;
     }
 
-    // 7. Create owner membership
+    // 8. Create owner membership
     const membership = await tx.restaurantMembership.create({
       data: {
         userId: user.id,
@@ -196,32 +211,32 @@ export const registerOwner = async ({
       },
     });
 
-    // 8. Generate access token
+    // 9. Generate access token
     const accessToken = generateAccessToken({
       userId: user.id,
       restaurantId: restaurant.id,
       membershipId: membership.id,
     });
 
-    // 9. Generate refresh token
+    // 10. Generate refresh token
     const refreshToken = generateRefreshToken();
 
-    // 10. Hash refresh token before storing it
+    // 11. Hash refresh token before storing it
     const tokenHash = hashRefreshToken(refreshToken);
 
-    // 11. Store refresh token in database
+    // 12. Store refresh token in database
     await tx.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash,
         familyId: crypto.randomUUID(),
         expiresAt: new Date(
-          Date.now() + refreshTokenDays * 24 * 60 * 60 * 1000,
+          Date.now() + refreshTokenDays * 24 * 60 * 60 * 1000
         ),
       },
     });
 
-    // 12. Return registration result
+    // 13. Return registration result
     return {
       user: {
         id: user.id,
@@ -246,6 +261,7 @@ export const registerOwner = async ({
     };
   });
 };
+
 
 export const loginUser = async ({ email, password }) => {
   // 1. Validate refresh-token expiration configuration
