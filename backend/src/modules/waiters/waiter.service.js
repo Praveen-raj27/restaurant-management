@@ -1,23 +1,20 @@
-
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import { getIO } from "../../config/socket.js";
 
-const emitWaiterOrderUpdate = ({
-  restaurantId,
-  order,
-}) => {
+const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
   try {
     const io = getIO();
 
     // Notify all restaurant clients.
-    io.to(`restaurant:${restaurantId}`)
-      .emit("order:updated", order);
+    io.to(`restaurant:${restaurantId}`).emit("order:updated", order);
 
     // Notify the assigned waiter privately.
     if (order.waiterMembershipId) {
-      io.to(`membership:${order.waiterMembershipId}`)
-        .emit("waiter:order:updated", order);
+      io.to(`membership:${order.waiterMembershipId}`).emit(
+        "waiter:order:updated",
+        order,
+      );
     }
   } catch (error) {
     console.error("Failed to emit waiter order update:", error);
@@ -56,7 +53,6 @@ export const getWaiters = async ({ restaurantId }) => {
   });
 };
 
-
 export const updateWaiterAvailability = async ({
   restaurantId,
   membershipId,
@@ -82,10 +78,7 @@ export const updateWaiterAvailability = async ({
   }
 
   // Waiters can update only their own availability.
-  if (
-    actorRole === "WAITER" &&
-    waiter.id !== actorMembershipId
-  ) {
+  if (actorRole === "WAITER" && waiter.id !== actorMembershipId) {
     throw new Error("FORBIDDEN");
   }
 
@@ -110,7 +103,6 @@ export const updateWaiterAvailability = async ({
     },
   });
 };
-
 
 // Assign or reassign a waiter to an open table session.
 
@@ -225,8 +217,7 @@ export const assignWaiterToSession = async ({
 
         return {
           ...updatedSession,
-          previousWaiterMembershipId:
-            session.assignedWaiterMembershipId,
+          previousWaiterMembershipId: session.assignedWaiterMembershipId,
           assignedWaiter: waiter,
         };
       },
@@ -242,18 +233,20 @@ export const assignWaiterToSession = async ({
 
     if (
       result.previousWaiterMembershipId &&
-      result.previousWaiterMembershipId !==
-        result.assignedWaiterMembershipId
+      result.previousWaiterMembershipId !== result.assignedWaiterMembershipId
     ) {
-      io.to(`membership:${result.previousWaiterMembershipId}`)
-        .emit("waiter:session:unassigned", result);
+      io.to(`membership:${result.previousWaiterMembershipId}`).emit(
+        "waiter:session:unassigned",
+        result,
+      );
     }
 
-    io.to(`membership:${result.assignedWaiterMembershipId}`)
-      .emit("waiter:session:assigned", result);
+    io.to(`membership:${result.assignedWaiterMembershipId}`).emit(
+      "waiter:session:assigned",
+      result,
+    );
 
-    io.to(`restaurant:${restaurantId}`)
-      .emit("waiter:session:updated", result);
+    io.to(`restaurant:${restaurantId}`).emit("waiter:session:updated", result);
   } catch (error) {
     console.error("Failed to emit waiter assignment update:", error);
   }
@@ -261,13 +254,9 @@ export const assignWaiterToSession = async ({
   return result;
 };
 
-
-
 // Get orders assigned to a waiter.
-export const getWaiterOrders = async ({
-  restaurantId,
-  membershipId,
-}) => {
+
+export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
   const [restaurant, waiter] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: restaurantId },
@@ -313,12 +302,19 @@ export const getWaiterOrders = async ({
         {
           waiterMembershipId: membershipId,
           status: {
-            in: [
-              "PLACED",
-              "PREPARING",
-              "READY",
-              "PICKED_UP",
-            ],
+            in: ["PLACED", "PREPARING", "READY", "PICKED_UP"],
+          },
+        },
+        {
+          waiterMembershipId: membershipId,
+          status: "SERVED",
+          session: {
+            is: {
+              status: "OPEN",
+            },
+          },
+          billOrder: {
+            is: null,
           },
         },
 
@@ -365,7 +361,6 @@ export const getWaiterOrders = async ({
     },
   });
 };
-
 
 export const claimWaiterOrder = async ({
   restaurantId,
@@ -466,7 +461,6 @@ export const claimWaiterOrder = async ({
   return updatedOrder;
 };
 
-
 export const pickupWaiterOrder = async ({
   restaurantId,
   orderId,
@@ -531,8 +525,6 @@ export const pickupWaiterOrder = async ({
 
   return updatedOrder;
 };
-
-
 
 export const serveWaiterOrder = async ({
   restaurantId,

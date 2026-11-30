@@ -13,6 +13,7 @@ import {
   PackageCheck,
   Hand,
   Utensils,
+  ReceiptText,
 } from "lucide-react";
 
 import { getRestaurantSocket } from "../../services/socket";
@@ -25,17 +26,15 @@ function WaiterOrders() {
     (state) => state.auth.accessToken
   );
 
-  const membership = useSelector(
-    (state) => state.auth.membership
-  );
-
-  const membershipId = membership?.id;
-
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [requestingBillSessionId, setRequestingBillSessionId] =
+    useState(null);
+
   const [error, setError] = useState("");
+  const [billRequestMessage, setBillRequestMessage] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
 
   const fetchOrders = useCallback(async (showLoader = false) => {
@@ -77,8 +76,6 @@ function WaiterOrders() {
 
     const handleConnect = () => {
       setSocketConnected(true);
-
-      // Recover orders missed during disconnection.
       fetchOrders();
     };
 
@@ -95,8 +92,6 @@ function WaiterOrders() {
       setSocketConnected(false);
     };
 
-    // Refetch from the backend so each waiter only
-    // receives orders belonging to their membership.
     const handleOrderUpdate = () => {
       fetchOrders();
     };
@@ -125,8 +120,6 @@ function WaiterOrders() {
       socket.off("waiter:order:updated", handleOrderUpdate);
       socket.off("waiter:session:assigned", handleOrderUpdate);
       socket.off("waiter:session:unassigned", handleOrderUpdate);
-
-      // Do not disconnect the shared socket.
     };
   }, [accessToken, fetchOrders]);
 
@@ -134,6 +127,7 @@ function WaiterOrders() {
     try {
       setUpdatingId(orderId);
       setError("");
+      setBillRequestMessage("");
 
       if (action === "claim") {
         await waiterService.claimOrder(orderId);
@@ -151,6 +145,28 @@ function WaiterOrders() {
       );
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  // Request one bill for the entire active table session.
+  const handleRequestBill = async (sessionId, tableNumber) => {
+    try {
+      setRequestingBillSessionId(sessionId);
+      setError("");
+      setBillRequestMessage("");
+
+      await waiterService.requestBill(sessionId);
+
+      setBillRequestMessage(
+        `Bill request submitted successfully for Table ${tableNumber}.`
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to request the bill. Please try again."
+      );
+    } finally {
+      setRequestingBillSessionId(null);
     }
   };
 
@@ -206,6 +222,32 @@ function WaiterOrders() {
 
     return null;
   };
+
+  // Group served orders by their active table session.
+  // This ensures only one Request Bill button appears per session.
+  const billableSessions = Object.values(
+    orders.reduce((sessions, order) => {
+      if (
+        order.status !== "SERVED" ||
+        !order.sessionId ||
+        order.session?.status !== "OPEN"
+      ) {
+        return sessions;
+      }
+
+      if (!sessions[order.sessionId]) {
+        sessions[order.sessionId] = {
+          sessionId: order.sessionId,
+          tableNumber: order.table?.tableNumber ?? "—",
+          servedOrderCount: 0,
+        };
+      }
+
+      sessions[order.sessionId].servedOrderCount += 1;
+
+      return sessions;
+    }, {})
+  );
 
   const readyCount = orders.filter(
     (order) => order.status === "READY"
@@ -291,6 +333,85 @@ function WaiterOrders() {
           <AlertCircle size={18} />
           <span>{error}</span>
         </div>
+      )}
+
+      {billRequestMessage && (
+        <div className="waiter-order-message">
+          <CheckCircle2 size={18} />
+          <span>{billRequestMessage}</span>
+        </div>
+      )}
+
+      {/* Session-level bill requests */}
+      {billableSessions.length > 0 && (
+        <section className="waiter-bill-request-section">
+          <div className="page-header">
+            <div>
+              <h2>Ready for Billing</h2>
+              <p>
+                Request a bill for served orders in an active table session.
+              </p>
+            </div>
+          </div>
+
+          <div className="waiter-orders-grid">
+            {billableSessions.map((session) => (
+              <article
+                className="waiter-order-card"
+                key={session.sessionId}
+              >
+                <div className="waiter-order-header">
+                  <div>
+                    <span className="waiter-order-label">
+                      TABLE
+                    </span>
+
+                    <h3>{session.tableNumber}</h3>
+                  </div>
+
+                  <span className="waiter-order-status status-served">
+                    READY FOR BILLING
+                  </span>
+                </div>
+
+                <div className="waiter-order-meta">
+                  <div>
+                    <span>Served Orders</span>
+                    <strong>{session.servedOrderCount}</strong>
+                  </div>
+
+                  <div>
+                    <span>Session</span>
+                    <strong>OPEN</strong>
+                  </div>
+                </div>
+
+                <button
+                  className="waiter-order-action action-request-bill"
+                  onClick={() =>
+                    handleRequestBill(
+                      session.sessionId,
+                      session.tableNumber
+                    )
+                  }
+                  disabled={
+                    requestingBillSessionId === session.sessionId
+                  }
+                >
+                  {requestingBillSessionId === session.sessionId ? (
+                    <LoaderCircle className="spin" size={17} />
+                  ) : (
+                    <ReceiptText size={17} />
+                  )}
+
+                  {requestingBillSessionId === session.sessionId
+                    ? "Requesting Bill..."
+                    : "Request Bill"}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
       {orders.length === 0 ? (
