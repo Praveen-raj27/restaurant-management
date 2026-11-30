@@ -140,7 +140,7 @@ const confirmPaymentTransaction = async ({
       notes: notes?.trim() || null,
     },
     include: {
-      verifiedBy: {
+      verifiedByMembership: {
         select: {
           id: true,
           user: {
@@ -167,7 +167,7 @@ const confirmPaymentTransaction = async ({
           createdAt: "asc",
         },
         include: {
-          verifiedBy: {
+          verifiedByMembership: {
             select: {
               id: true,
               user: {
