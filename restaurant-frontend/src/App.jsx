@@ -17,6 +17,7 @@ import Kitchen from "./features/kitchen/Kitchen";
 import GuestMenu from "./features/guest/GuestMenu";
 import Waiters from "./features/waiters/Waiters";
 import WaiterOrders from "./features/waiters/WaiterOrders";
+import Cashier from "./features/billing/Cashier";
 
 import authService from "./features/auth/authService";
 
@@ -35,7 +36,16 @@ const MANAGEMENT_ROLES = ["OWNER", "MANAGER"];
 const TABLE_ROLES = ["OWNER", "MANAGER", "WAITER"];
 const KITCHEN_ROLES = ["OWNER", "MANAGER", "KITCHEN_STAFF"];
 const WAITER_ROLES = ["WAITER"];
-const DASHBOARD_ROLES = ["OWNER", "MANAGER", "WAITER"];
+
+const DASHBOARD_ROLES = [
+  "OWNER",
+  "MANAGER",
+  "WAITER",
+  "KITCHEN_STAFF",
+  "CASHIER",
+];
+
+const CASHIER_ROLES = ["OWNER", "MANAGER", "CASHIER"];
 
 function App() {
   const dispatch = useDispatch();
@@ -45,7 +55,7 @@ function App() {
       sessionInitializationPromise = authService
         .refresh()
         .then((response) => {
-          dispatch(setCredentials(response.data));
+          dispatch(setCredentials(response.data.data));
         })
         .catch(() => {
           dispatch(clearCredentials());
@@ -66,11 +76,11 @@ function App() {
       {/* Authentication protection */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          {/* All authenticated roles */}
-
+          {/* Dashboard access */}
           <Route element={<ProtectedRoute allowedRoles={DASHBOARD_ROLES} />}>
             <Route path="/dashboard" element={<Dashboard />} />
           </Route>
+
           {/* OWNER and MANAGER only */}
           <Route element={<ProtectedRoute allowedRoles={MANAGEMENT_ROLES} />}>
             <Route path="/employees" element={<Employees />} />
@@ -93,6 +103,11 @@ function App() {
           {/* WAITER only */}
           <Route element={<ProtectedRoute allowedRoles={WAITER_ROLES} />}>
             <Route path="/waiter/orders" element={<WaiterOrders />} />
+          </Route>
+
+          {/* OWNER, MANAGER and CASHIER */}
+          <Route element={<ProtectedRoute allowedRoles={CASHIER_ROLES} />}>
+            <Route path="/cashier" element={<Cashier />} />
           </Route>
         </Route>
       </Route>

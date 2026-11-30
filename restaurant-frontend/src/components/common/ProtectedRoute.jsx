@@ -7,7 +7,7 @@ import "./AccessDenied.css";
 
 function AccessDenied() {
   const membership = useSelector(
-    (state) => state.auth.membership,
+    (state) => state.auth.membership
   );
 
   const role = membership?.role?.name;
@@ -17,6 +17,7 @@ function AccessDenied() {
     MANAGER: "/dashboard",
     WAITER: "/dashboard",
     KITCHEN_STAFF: "/kitchen",
+    CASHIER: "/cashier",
   };
 
   const homePath = landingPages[role] || "/login";

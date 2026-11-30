@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
@@ -29,15 +30,18 @@ function Login() {
         password,
       });
 
-      dispatch(setCredentials(response.data));
+      const loginData = response.data;
 
-      const role = response.data.membership?.role?.name;
+      dispatch(setCredentials(loginData));
+
+      const role = loginData.membership?.role?.name;
 
       const landingPages = {
         OWNER: "/dashboard",
         MANAGER: "/dashboard",
         WAITER: "/dashboard",
         KITCHEN_STAFF: "/kitchen",
+        CASHIER: "/cashier",
       };
 
       navigate(landingPages[role] || "/login", {
@@ -45,7 +49,8 @@ function Login() {
       });
     } catch (error) {
       setError(
-        error.response?.data?.message || "Unable to sign in. Please try again.",
+        error.response?.data?.message ||
+          "Unable to sign in. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -63,7 +68,9 @@ function Login() {
         </div>
 
         <div className="login-brand-content">
-          <span className="login-eyebrow">RESTAURANT MANAGEMENT SUITE</span>
+          <span className="login-eyebrow">
+            RESTAURANT MANAGEMENT SUITE
+          </span>
 
           <h1>
             Your restaurant.
@@ -132,7 +139,9 @@ function Login() {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={
+                    showPassword ? "Hide password" : "Show password"
+                  }
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -145,7 +154,11 @@ function Login() {
               </div>
             )}
 
-            <button type="submit" className="login-button" disabled={loading}>
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>

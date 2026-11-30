@@ -1,0 +1,934 @@
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  RefreshCw,
+  Receipt,
+  Clock3,
+  Users,
+  CreditCard,
+  Banknote,
+  Smartphone,
+  CheckCircle2,
+  AlertCircle,
+  Printer,
+  LoaderCircle,
+  QrCode,
+  FileText,
+} from "lucide-react";
+
+import billingService from "./billingService";
+import "./Cashier.css";
+
+const formatCurrency = (amount, currency = "INR") => {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(Number(amount || 0));
+  } catch {
+    return `${currency} ${Number(amount || 0).toFixed(2)}`;
+  }
+};
+
+const formatDate = (date) => {
+  if (!date) return "—";
+
+  return new Date(date).toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+function Cashier() {
+  const [requests, setRequests] = useState([]);
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [bill, setBill] = useState(null);
+  const [receipt, setReceipt] = useState(null);
+  const [upiQr, setUpiQr] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [loadingBill, setLoadingBill] = useState(false);
+  const [generatingQr, setGeneratingQr] = useState(false);
+  const [processingPayment, setProcessingPayment] = useState(false);
+
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [transactionReference, setTransactionReference] = useState("");
+  const [paymentNotes, setPaymentNotes] = useState("");
+
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const fetchRequests = useCallback(async (showRefresh = false) => {
+    try {
+      if (showRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      setError("");
+
+      const response = await billingService.getPendingRequests();
+      setRequests(response.data || []);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to load pending bill requests."
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
+
+  const resetPaymentForm = (remainingAmount) => {
+    setPaymentAmount(
+      remainingAmount > 0 ? Number(remainingAmount).toFixed(2) : ""
+    );
+    setTransactionReference("");
+    setPaymentNotes("");
+    setUpiQr(null);
+  };
+
+  const handleSelectRequest = (request) => {
+    setSelectedRequest(request);
+    setBill(null);
+    setReceipt(null);
+    setUpiQr(null);
+    setError("");
+    setSuccess("");
+  };
+
+  const handleGenerateBill = async () => {
+    if (!selectedRequest) return;
+
+    try {
+      setGenerating(true);
+      setError("");
+      setSuccess("");
+
+      const response = await billingService.generateBill(
+        selectedRequest.id
+      );
+
+      const billId = response.data?.id;
+
+      if (!billId) {
+        throw new Error("Bill was generated but its ID was not returned.");
+      }
+
+      const billResponse = await billingService.getBillDetails(billId);
+
+      setBill(billResponse.data);
+      setSelectedRequest(null);
+      setReceipt(null);
+
+      resetPaymentForm(billResponse.data.remainingAmount);
+
+      setSuccess("Bill generated successfully.");
+      await fetchRequests(true);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to generate bill."
+      );
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleRefreshBill = async () => {
+    if (!bill?.id) return;
+
+    try {
+      setLoadingBill(true);
+      setError("");
+
+      const response = await billingService.getBillDetails(bill.id);
+      setBill(response.data);
+      resetPaymentForm(response.data.remainingAmount);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to refresh bill details."
+      );
+    } finally {
+      setLoadingBill(false);
+    }
+  };
+
+  const handleGenerateQr = async () => {
+    if (!bill?.id) return;
+
+    try {
+      setGeneratingQr(true);
+      setError("");
+      setSuccess("");
+
+      const response = await billingService.generateUpiQr(bill.id);
+
+      setUpiQr(response.data);
+      setPaymentMethod("UPI");
+      setPaymentAmount(
+        Number(response.data.remainingAmount).toFixed(2)
+      );
+
+      setSuccess("UPI QR generated. Verify payment before confirming.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to generate UPI QR."
+      );
+    } finally {
+      setGeneratingQr(false);
+    }
+  };
+
+  const handleConfirmPayment = async (event) => {
+    event.preventDefault();
+
+    if (!bill?.id) return;
+
+    if (
+      (paymentMethod === "UPI" || paymentMethod === "CARD") &&
+      !transactionReference.trim()
+    ) {
+      setError("Transaction reference is required.");
+      return;
+    }
+
+    try {
+      setProcessingPayment(true);
+      setError("");
+      setSuccess("");
+
+      const response = await billingService.confirmPayment(
+        bill.id,
+        {
+          method: paymentMethod,
+          amount: paymentAmount,
+          transactionReference:
+            transactionReference.trim() || null,
+          notes: paymentNotes.trim() || undefined,
+        }
+      );
+
+      const updatedBill = await billingService.getBillDetails(
+        bill.id
+      );
+
+      setBill(updatedBill.data);
+      setUpiQr(null);
+      setReceipt(null);
+
+      resetPaymentForm(updatedBill.data.remainingAmount);
+
+      setSuccess(
+        response.data?.bill?.status === "PAID"
+          ? "Payment confirmed. Bill is fully paid."
+          : "Payment confirmed. Outstanding balance remains."
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to confirm payment."
+      );
+    } finally {
+      setProcessingPayment(false);
+    }
+  };
+
+  const handleViewReceipt = async () => {
+    if (!bill?.id) return;
+
+    try {
+      setError("");
+
+      const response = await billingService.getReceipt(bill.id);
+      setReceipt(response.data);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to fetch receipt."
+      );
+    }
+  };
+
+  const handlePrintReceipt = () => {
+    window.print();
+  };
+
+  const isPaid = bill?.status === "PAID";
+
+  return (
+    <div className="cashier-page">
+      <div className="cashier-header">
+        <div>
+          <span className="cashier-eyebrow">BILLING OPERATIONS</span>
+          <h1>Cashier</h1>
+          <p>Manage bill requests, payments and customer receipts.</p>
+        </div>
+
+        <button
+          type="button"
+          className="cashier-refresh-button"
+          onClick={() => fetchRequests(true)}
+          disabled={refreshing}
+        >
+          <RefreshCw
+            size={16}
+            className={refreshing ? "cashier-spin" : ""}
+          />
+          Refresh
+        </button>
+      </div>
+
+      <div className="cashier-summary">
+        <div className="cashier-summary-card">
+          <div className="cashier-summary-icon">
+            <Receipt size={19} />
+          </div>
+          <div>
+            <span>Pending Requests</span>
+            <strong>{requests.length}</strong>
+          </div>
+        </div>
+
+        <div className="cashier-summary-card">
+          <div className="cashier-summary-icon">
+            <Clock3 size={19} />
+          </div>
+          <div>
+            <span>Waiting for Billing</span>
+            <strong>
+              {requests.filter((item) => item.canGenerateBill).length}
+            </strong>
+          </div>
+        </div>
+
+        <div className="cashier-summary-card">
+          <div className="cashier-summary-icon">
+            <CheckCircle2 size={19} />
+          </div>
+          <div>
+            <span>Selected Bill</span>
+            <strong>{bill ? bill.status.replaceAll("_", " ") : "—"}</strong>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="cashier-alert cashier-alert-error">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {success && (
+        <div className="cashier-alert cashier-alert-success">
+          <CheckCircle2 size={18} />
+          <span>{success}</span>
+        </div>
+      )}
+
+      <div className="cashier-layout">
+        {/* Pending bill requests */}
+        <section className="cashier-panel cashier-requests-panel">
+          <div className="cashier-panel-header">
+            <div>
+              <h2>Pending Requests</h2>
+              <p>Bill requests received from waiters</p>
+            </div>
+
+            <span className="cashier-count">{requests.length}</span>
+          </div>
+
+          {loading ? (
+            <div className="cashier-loading">
+              <LoaderCircle size={24} className="cashier-spin" />
+              <span>Loading requests...</span>
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="cashier-empty">
+              <Receipt size={32} />
+              <h3>No pending requests</h3>
+              <p>New customer bill requests will appear here.</p>
+            </div>
+          ) : (
+            <div className="cashier-request-list">
+              {requests.map((request) => {
+                const isSelected =
+                  selectedRequest?.id === request.id;
+
+                return (
+                  <button
+                    type="button"
+                    key={request.id}
+                    className={`cashier-request-card ${
+                      isSelected ? "selected" : ""
+                    }`}
+                    onClick={() => handleSelectRequest(request)}
+                  >
+                    <div className="cashier-request-top">
+                      <div>
+                        <span className="cashier-table-label">
+                          TABLE
+                        </span>
+                        <h3>
+                          {request.session?.table?.tableNumber ??
+                            "—"}
+                        </h3>
+                        <span className="cashier-table-name">
+                          {request.session?.table?.name || "Dining table"}
+                        </span>
+                      </div>
+
+                      <span className="cashier-pending-badge">
+                        Pending
+                      </span>
+                    </div>
+
+                    <div className="cashier-request-meta">
+                      <span>
+                        <Users size={14} />
+                        {request.requestedBy?.name || "Staff"}
+                      </span>
+
+                      <span>
+                        <Clock3 size={14} />
+                        {formatDate(request.requestedAt)}
+                      </span>
+                    </div>
+
+                    <div className="cashier-request-footer">
+                      <div>
+                        <span>Eligible orders</span>
+                        <strong>{request.eligibleOrderCount}</strong>
+                      </div>
+
+                      <div className="cashier-request-total">
+                        <span>Billable amount</span>
+                        <strong>
+                          {request.eligibleOrderTotal === null
+                            ? "Mixed currencies"
+                            : formatCurrency(
+                                request.eligibleOrderTotal,
+                                request.currency
+                              )}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {!request.canGenerateBill && (
+                      <p className="cashier-request-warning">
+                        {request.hasMixedCurrencies
+                          ? "Orders have different currencies."
+                          : "No served, unbilled orders available."}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Bill details and payment */}
+        <section className="cashier-panel cashier-details-panel">
+          {!bill && !selectedRequest ? (
+            <div className="cashier-empty cashier-details-empty">
+              <FileText size={38} />
+              <h3>Select a bill request</h3>
+              <p>
+                Select a pending request to review and generate a bill.
+              </p>
+            </div>
+          ) : bill ? (
+            <div className="cashier-bill-content">
+              <div className="cashier-panel-header">
+                <div>
+                  <span className="cashier-eyebrow">BILL DETAILS</span>
+                  <h2>{bill.billNumber}</h2>
+                  <p>
+                    Table {bill.table?.tableNumber ?? "—"} ·{" "}
+                    {formatDate(bill.createdAt)}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="cashier-icon-button"
+                  onClick={handleRefreshBill}
+                  disabled={loadingBill}
+                  title="Refresh bill"
+                >
+                  <RefreshCw
+                    size={17}
+                    className={loadingBill ? "cashier-spin" : ""}
+                  />
+                </button>
+              </div>
+
+              <div className="cashier-bill-status-row">
+                <span className={`cashier-bill-status status-${bill.status.toLowerCase()}`}>
+                  {bill.status.replaceAll("_", " ")}
+                </span>
+                <span>{bill.items?.length || 0} items</span>
+              </div>
+
+              <div className="cashier-bill-items">
+                <div className="cashier-items-heading">
+                  <span>Item</span>
+                  <span>Qty</span>
+                  <span>Amount</span>
+                </div>
+
+                {bill.items?.map((item) => (
+                  <div className="cashier-bill-item" key={item.id}>
+                    <div>
+                      <strong>{item.itemName}</strong>
+                      {item.variantName && (
+                        <span>{item.variantName}</span>
+                      )}
+                      {item.notes && (
+                        <small>{item.notes}</small>
+                      )}
+                    </div>
+                    <span>{item.quantity}</span>
+                    <strong>
+                      {formatCurrency(item.totalPrice, bill.currency)}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+
+              <div className="cashier-totals">
+                <div>
+                  <span>Subtotal</span>
+                  <strong>
+                    {formatCurrency(bill.subtotal, bill.currency)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Tax</span>
+                  <strong>
+                    {formatCurrency(bill.taxAmount, bill.currency)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Discount</span>
+                  <strong>
+                    -{formatCurrency(bill.discountAmount, bill.currency)}
+                  </strong>
+                </div>
+
+                <div className="cashier-grand-total">
+                  <span>Total amount</span>
+                  <strong>
+                    {formatCurrency(bill.totalAmount, bill.currency)}
+                  </strong>
+                </div>
+
+                <div className="cashier-paid-total">
+                  <span>Paid amount</span>
+                  <strong>
+                    {formatCurrency(bill.paidAmount, bill.currency)}
+                  </strong>
+                </div>
+
+                <div className="cashier-balance">
+                  <span>Remaining balance</span>
+                  <strong>
+                    {formatCurrency(bill.remainingAmount, bill.currency)}
+                  </strong>
+                </div>
+              </div>
+
+              {/* Payment history */}
+              {bill.payments?.length > 0 && (
+                <div className="cashier-payment-history">
+                  <h3>Payment History</h3>
+
+                  {bill.payments.map((payment) => (
+                    <div
+                      className="cashier-payment-entry"
+                      key={payment.id}
+                    >
+                      <div>
+                        <strong>{payment.method}</strong>
+                        <span>
+                          {payment.verifiedBy?.name || "Cashier"} ·{" "}
+                          {formatDate(payment.verifiedAt)}
+                        </span>
+                        {payment.transactionReference && (
+                          <small>
+                            Ref: {payment.transactionReference}
+                          </small>
+                        )}
+                      </div>
+
+                      <strong>
+                        {formatCurrency(payment.amount, bill.currency)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Payment form */}
+              {!isPaid && bill.status !== "CANCELLED" && (
+                <div className="cashier-payment-section">
+                  <div className="cashier-section-heading">
+                    <div>
+                      <h3>Record Payment</h3>
+                      <p>Confirm only after verifying receipt of payment.</p>
+                    </div>
+                  </div>
+
+                  <div className="cashier-payment-methods">
+                    {[
+                      { value: "CASH", label: "Cash", icon: Banknote },
+                      { value: "UPI", label: "UPI", icon: Smartphone },
+                      { value: "CARD", label: "Card", icon: CreditCard },
+                    ].map((method) => {
+                      const Icon = method.icon;
+
+                      return (
+                        <button
+                          type="button"
+                          key={method.value}
+                          className={`cashier-method-button ${
+                            paymentMethod === method.value ? "active" : ""
+                          }`}
+                          onClick={() => {
+                            setPaymentMethod(method.value);
+                            setUpiQr(null);
+                            setError("");
+                          }}
+                        >
+                          <Icon size={17} />
+                          {method.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {paymentMethod === "UPI" && (
+                    <div className="cashier-upi-section">
+                      <button
+                        type="button"
+                        className="cashier-secondary-button"
+                        onClick={handleGenerateQr}
+                        disabled={generatingQr}
+                      >
+                        {generatingQr ? (
+                          <LoaderCircle
+                            size={16}
+                            className="cashier-spin"
+                          />
+                        ) : (
+                          <QrCode size={16} />
+                        )}
+                        Generate UPI QR
+                      </button>
+
+                      {upiQr && (
+                        <div className="cashier-qr-card">
+                          <img
+                            src={upiQr.qrCodeDataUrl}
+                            alt="UPI payment QR code"
+                          />
+
+                          <strong>{upiQr.payeeName}</strong>
+                          <span>{upiQr.upiId}</span>
+                          <strong>
+                            {formatCurrency(
+                              upiQr.remainingAmount,
+                              upiQr.currency
+                            )}
+                          </strong>
+
+                          <p>
+                            Verify the actual credit in the restaurant's
+                            UPI or bank account before confirming.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <form
+                    className="cashier-payment-form"
+                    onSubmit={handleConfirmPayment}
+                  >
+                    <div className="cashier-form-field">
+                      <label htmlFor="paymentAmount">
+                        Payment Amount ({bill.currency})
+                      </label>
+
+                      <input
+                        id="paymentAmount"
+                        type="number"
+                        min="0.01"
+                        max={bill.remainingAmount}
+                        step="0.01"
+                        value={paymentAmount}
+                        onChange={(event) =>
+                          setPaymentAmount(event.target.value)
+                        }
+                        required
+                      />
+                    </div>
+
+                    {(paymentMethod === "UPI" ||
+                      paymentMethod === "CARD") && (
+                      <div className="cashier-form-field">
+                        <label htmlFor="transactionReference">
+                          Transaction Reference
+                        </label>
+
+                        <input
+                          id="transactionReference"
+                          type="text"
+                          maxLength={100}
+                          placeholder="Enter transaction reference"
+                          value={transactionReference}
+                          onChange={(event) =>
+                            setTransactionReference(event.target.value)
+                          }
+                          required
+                        />
+                      </div>
+                    )}
+
+                    <div className="cashier-form-field">
+                      <label htmlFor="paymentNotes">
+                        Notes (Optional)
+                      </label>
+
+                      <textarea
+                        id="paymentNotes"
+                        rows="2"
+                        maxLength={500}
+                        placeholder="Additional payment notes"
+                        value={paymentNotes}
+                        onChange={(event) =>
+                          setPaymentNotes(event.target.value)
+                        }
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="cashier-primary-button"
+                      disabled={processingPayment}
+                    >
+                      {processingPayment ? (
+                        <>
+                          <LoaderCircle
+                            size={17}
+                            className="cashier-spin"
+                          />
+                          Confirming...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={17} />
+                          Confirm Payment
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {isPaid && (
+                <div className="cashier-paid-message">
+                  <CheckCircle2 size={20} />
+                  <div>
+                    <strong>Payment completed</strong>
+                    <span>This bill has been fully paid.</span>
+                  </div>
+                </div>
+              )}
+
+              {isPaid && (
+                <div className="cashier-receipt-actions">
+                  {!receipt ? (
+                    <button
+                      type="button"
+                      className="cashier-primary-button"
+                      onClick={handleViewReceipt}
+                    >
+                      <Receipt size={17} />
+                      View Receipt
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cashier-primary-button"
+                      onClick={handlePrintReceipt}
+                    >
+                      <Printer size={17} />
+                      Print Receipt
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="cashier-selected-request">
+              <div className="cashier-panel-header">
+                <div>
+                  <span className="cashier-eyebrow">
+                    SELECTED REQUEST
+                  </span>
+                  <h2>
+                    Table{" "}
+                    {selectedRequest.session?.table?.tableNumber ?? "—"}
+                  </h2>
+                  <p>
+                    {selectedRequest.session?.table?.name ||
+                      "Dining table"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="cashier-request-details">
+                <div>
+                  <span>Requested by</span>
+                  <strong>
+                    {selectedRequest.requestedBy?.name || "Staff"}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Request time</span>
+                  <strong>
+                    {formatDate(selectedRequest.requestedAt)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Eligible orders</span>
+                  <strong>{selectedRequest.eligibleOrderCount}</strong>
+                </div>
+
+                <div>
+                  <span>Billable amount</span>
+                  <strong>
+                    {selectedRequest.eligibleOrderTotal === null
+                      ? "Mixed currencies"
+                      : formatCurrency(
+                          selectedRequest.eligibleOrderTotal,
+                          selectedRequest.currency
+                        )}
+                  </strong>
+                </div>
+              </div>
+
+              {!selectedRequest.canGenerateBill && (
+                <div className="cashier-alert cashier-alert-error">
+                  <AlertCircle size={18} />
+                  <span>
+                    {selectedRequest.hasMixedCurrencies
+                      ? "Orders have different currencies. They cannot be combined into one bill."
+                      : "There are no served, unbilled orders available for this request."}
+                  </span>
+                </div>
+              )}
+
+              <div className="cashier-generate-actions">
+                <button
+                  type="button"
+                  className="cashier-primary-button"
+                  onClick={handleGenerateBill}
+                  disabled={
+                    generating || !selectedRequest.canGenerateBill
+                  }
+                >
+                  {generating ? (
+                    <>
+                      <LoaderCircle
+                        size={17}
+                        className="cashier-spin"
+                      />
+                      Generating Bill...
+                    </>
+                  ) : (
+                    <>
+                      <Receipt size={17} />
+                      Generate Bill
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Printable receipt */}
+      {receipt && (
+        <section className="cashier-print-receipt">
+          <div className="receipt-heading">
+            <h2>{receipt.restaurant?.name || "Restaurant"}</h2>
+            <p>{receipt.restaurant?.address}</p>
+            <p>{receipt.restaurant?.phone}</p>
+            <h3>PAYMENT RECEIPT</h3>
+          </div>
+
+          <div className="receipt-meta">
+            <p>Receipt: {receipt.receiptNumber}</p>
+            <p>Bill: {receipt.billNumber}</p>
+            <p>Table: {receipt.table?.tableNumber}</p>
+            <p>Date: {formatDate(receipt.receiptGeneratedAt)}</p>
+          </div>
+
+          <div className="receipt-items">
+            {receipt.items?.map((item) => (
+              <div key={item.id}>
+                <span>
+                  {item.itemName} × {item.quantity}
+                </span>
+                <strong>
+                  {formatCurrency(item.totalPrice, receipt.currency)}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="receipt-total">
+            <p>
+              Total: {formatCurrency(receipt.totalAmount, receipt.currency)}
+            </p>
+            <p>
+              Paid: {formatCurrency(receipt.paidAmount, receipt.currency)}
+            </p>
+            <strong>PAID IN FULL</strong>
+          </div>
+
+          <p className="receipt-thank-you">
+            Thank you for dining with us!
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default Cashier;

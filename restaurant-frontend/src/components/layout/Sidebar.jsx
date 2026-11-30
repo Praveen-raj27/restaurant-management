@@ -1,3 +1,4 @@
+
 import { NavLink } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
@@ -12,6 +13,7 @@ import {
   X,
   ChefHat,
   ClipboardList,
+  ReceiptText,
 } from "lucide-react";
 
 const navigation = [
@@ -22,7 +24,7 @@ const navigation = [
         name: "Dashboard",
         path: "/dashboard",
         icon: LayoutDashboard,
-        roles: ["OWNER", "MANAGER",  "WAITER"],
+        roles: ["OWNER", "MANAGER", "WAITER"],
       },
     ],
   },
@@ -95,6 +97,17 @@ const navigation = [
     ],
   },
   {
+    label: "CASHIER OPERATIONS",
+    items: [
+      {
+        name: "Cashier",
+        path: "/cashier",
+        icon: ReceiptText,
+        roles: ["OWNER", "MANAGER", "CASHIER"],
+      },
+    ],
+  },
+  {
     label: "PREFERENCES",
     items: [
       {
@@ -110,7 +123,6 @@ const navigation = [
 function Sidebar({ isOpen, onClose }) {
   const membership = useSelector((state) => state.auth.membership);
 
-  // Extract role name from the membership response.
   const role = membership?.role?.name;
 
   return (
