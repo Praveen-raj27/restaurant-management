@@ -77,8 +77,8 @@ export const openTableSession = async ({
           },
         });
       },
-      { isolationLevel: "Serializable" },
-    ),
+      { isolationLevel: "Serializable" }
+    )
   );
 };
 
@@ -169,13 +169,13 @@ export const getOrOpenTableSession = async ({
           },
         });
       },
-      { isolationLevel: "Serializable" },
-    ),
+      { isolationLevel: "Serializable" }
+    )
   );
 };
 
-// Staff closes a table session.
-
+// Staff closes a table session only after all orders are billed
+// and all generated bills are fully paid.
 export const closeTableSession = async ({
   restaurantId,
   tableId,
@@ -205,7 +205,7 @@ export const closeTableSession = async ({
           throw new Error("OPEN_SESSION_NOT_FOUND");
         }
 
-        // Check unfinished orders belonging to this session only.
+        // 1. Prevent closure while orders are still being processed.
         const unfinishedOrder = await tx.order.findFirst({
           where: {
             restaurantId,
@@ -229,7 +229,67 @@ export const closeTableSession = async ({
           throw new Error("SESSION_HAS_UNFINISHED_ORDERS");
         }
 
-        // Close the session and release its waiter assignment.
+        // 2. Every SERVED order must belong to a bill.
+        // Cancelled orders are intentionally excluded.
+        const unbilledServedOrder = await tx.order.findFirst({
+          where: {
+            restaurantId,
+            sessionId: session.id,
+            status: "SERVED",
+            billOrder: {
+              is: null,
+            },
+          },
+          select: {
+            id: true,
+          },
+        });
+
+        if (unbilledServedOrder) {
+          throw new Error("SESSION_HAS_UNBILLED_SERVED_ORDERS");
+        }
+
+        // 3. Do not close while a customer bill request is pending.
+        const pendingBillRequest = await tx.billRequest.findFirst({
+          where: {
+            restaurantId,
+            sessionId: session.id,
+            status: "PENDING",
+          },
+          select: {
+            id: true,
+          },
+        });
+
+        if (pendingBillRequest) {
+          throw new Error("SESSION_HAS_PENDING_BILL_REQUESTS");
+        }
+
+        // 4. Every generated bill must be fully paid or cancelled.
+        const unpaidBill = await tx.bill.findFirst({
+          where: {
+            restaurantId,
+            sessionId: session.id,
+            status: {
+              in: [
+                "AWAITING_PAYMENT",
+                "PARTIALLY_PAID",
+              ],
+            },
+          },
+          select: {
+            id: true,
+            billNumber: true,
+            status: true,
+          },
+        });
+
+        if (unpaidBill) {
+          throw new Error("SESSION_HAS_UNPAID_BILLS");
+        }
+
+        // All checks passed. Close the session and release
+        // its waiter assignment.
         const sessionUpdate = await tx.tableSession.updateMany({
           where: {
             id: session.id,
@@ -248,6 +308,7 @@ export const closeTableSession = async ({
           throw new Error("OPEN_SESSION_NOT_FOUND");
         }
 
+        // Make the table available for the next customer.
         await tx.restaurantTable.update({
           where: {
             id: session.table.id,
@@ -265,7 +326,7 @@ export const closeTableSession = async ({
       },
       {
         isolationLevel: "Serializable",
-      },
-    ),
+      }
+    )
   );
 };

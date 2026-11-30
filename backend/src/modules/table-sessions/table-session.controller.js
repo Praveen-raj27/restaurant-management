@@ -7,16 +7,45 @@ import {
 const handleSessionError = (error, res, next) => {
   const errors = {
     TABLE_NOT_FOUND: [404, "Table not found"],
-    TABLE_IS_RESERVED: [409, "Reserved tables cannot be opened"],
-    TABLE_NOT_AVAILABLE: [409, "Table is not available"],
+
+    TABLE_IS_RESERVED: [
+      409,
+      "Reserved tables cannot be opened",
+    ],
+
+    TABLE_NOT_AVAILABLE: [
+      409,
+      "Table is not available",
+    ],
+
     TABLE_SESSION_ALREADY_OPEN: [
       409,
       "An active session already exists for this table",
     ],
-    OPEN_SESSION_NOT_FOUND: [404, "No open session found for this table"],
+
+    OPEN_SESSION_NOT_FOUND: [
+      404,
+      "No open session found for this table",
+    ],
+
     SESSION_HAS_UNFINISHED_ORDERS: [
       409,
       "Cannot close session while orders are unfinished",
+    ],
+
+    SESSION_HAS_UNBILLED_SERVED_ORDERS: [
+      409,
+      "Generate bills for all served orders before closing the session",
+    ],
+
+    SESSION_HAS_PENDING_BILL_REQUESTS: [
+      409,
+      "Handle all pending bill requests before closing the session",
+    ],
+
+    SESSION_HAS_UNPAID_BILLS: [
+      409,
+      "Complete payment for all outstanding bills before closing the session",
     ],
   };
 

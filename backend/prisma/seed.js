@@ -51,8 +51,27 @@ const permissions = [
     description: "Mark picked-up orders as served",
   },
 
+  // Billing and bill requests
+  {
+    key: "billing.view",
+    description: "View bills and bill requests",
+  },
+  {
+    key: "billing.create",
+    description: "Generate bills from served orders",
+  },
+  {
+    key: "billing.manage",
+    description: "Manage and cancel bills",
+  },
+  {
+    key: "billing.requests.create",
+    description: "Create customer bill requests",
+  },
+
+  // Payments
   { key: "payments.view", description: "View payments" },
-  { key: "payments.process", description: "Process payments" },
+  { key: "payments.process", description: "Process and verify payments" },
 
   { key: "reports.view", description: "View reports" },
   { key: "restaurant.manage", description: "Manage restaurant settings" },
@@ -89,6 +108,9 @@ const roles = [
       "waiters.orders.claim",
       "waiters.orders.pickup",
       "waiters.orders.serve",
+      "billing.view",
+      "billing.create",
+      "billing.manage",
       "payments.view",
       "payments.process",
       "reports.view",
@@ -119,6 +141,7 @@ const roles = [
       "waiters.orders.claim",
       "waiters.orders.pickup",
       "waiters.orders.serve",
+      "billing.requests.create",
     ],
   },
   {
@@ -127,6 +150,9 @@ const roles = [
     permissions: [
       "dashboard.view",
       "orders.view",
+      "billing.view",
+      "billing.create",
+      "billing.manage",
       "payments.view",
       "payments.process",
       "reports.view",
@@ -135,7 +161,7 @@ const roles = [
 ];
 
 async function main() {
-  // 1. Create global permissions.
+  // 1. Create or update global permissions.
   for (const permission of permissions) {
     await prisma.permission.upsert({
       where: { key: permission.key },
@@ -165,20 +191,16 @@ async function main() {
 
   console.log(`${roles.length} role policies configured successfully`);
 
-  // 3. Backfill permissions for existing restaurant roles.
+  // 3. Fetch every permission used by the configured role policies.
+  // This avoids silently skipping permissions during backfilling.
+  const requiredPermissionKeys = [
+    ...new Set(roles.flatMap((role) => role.permissions)),
+  ];
+
   const permissionRecords = await prisma.permission.findMany({
     where: {
       key: {
-        in: [
-          "tables.status.update",
-          "waiters.view",
-          "waiters.manage",
-          "waiters.availability.update",
-          "waiters.orders.view",
-          "waiters.orders.claim",
-          "waiters.orders.pickup",
-          "waiters.orders.serve",
-        ],
+        in: requiredPermissionKeys,
       },
     },
     select: {
@@ -194,6 +216,16 @@ async function main() {
     ]),
   );
 
+  // Ensure every configured permission exists.
+  for (const permissionKey of requiredPermissionKeys) {
+    if (!permissionMap.has(permissionKey)) {
+      throw new Error(
+        `Permission "${permissionKey}" was not found in the database`,
+      );
+    }
+  }
+
+  // 4. Backfill permissions for existing restaurant roles.
   const existingRoles = await prisma.role.findMany({
     select: {
       id: true,
@@ -213,12 +245,10 @@ async function main() {
     for (const permissionKey of rolePolicy.permissions) {
       const permissionId = permissionMap.get(permissionKey);
 
-      if (permissionId) {
-        rolePermissionRecords.push({
-          roleId: role.id,
-          permissionId,
-        });
-      }
+      rolePermissionRecords.push({
+        roleId: role.id,
+        permissionId,
+      });
     }
   }
 
