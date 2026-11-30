@@ -63,14 +63,15 @@ const authenticateSocket = async (socket, next) => {
 
     const isOwner = membership.role.name === "OWNER";
 
-    const canAccessOrderUpdates =
+    const canAccessRealtimeUpdates =
       isOwner ||
       permissions.includes("kitchen.view") ||
-      permissions.includes("waiters.orders.view");
+      permissions.includes("waiters.orders.view") ||
+      permissions.includes("billing.view");
 
-    if (!canAccessOrderUpdates) {
+    if (!canAccessRealtimeUpdates) {
       return next(
-        new Error("You do not have permission to access order updates")
+        new Error("You do not have permission to access real-time updates")
       );
     }
 

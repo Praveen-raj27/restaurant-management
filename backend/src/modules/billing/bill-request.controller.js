@@ -5,6 +5,8 @@ import {
   generateBillFromRequest,
 } from "./bill-request.service.js";
 
+import { getIO } from "../../config/socket.js";
+
 export const requestBill = async (req, res) => {
   try {
     const billRequest = await createBillRequest({
@@ -12,6 +14,25 @@ export const requestBill = async (req, res) => {
       sessionId: req.validatedBody.sessionId,
       requestedByMembershipId: req.user.membershipId,
     });
+
+    // Notify connected users in this restaurant.
+    // The Cashier page will fetch the latest pending requests.
+    try {
+      getIO()
+        .to(`restaurant:${req.user.restaurantId}`)
+        .emit("bill:request:new", {
+          id: billRequest.id,
+          sessionId: billRequest.sessionId,
+          requestedAt: billRequest.requestedAt,
+        });
+    } catch (socketError) {
+      // A socket failure should not invalidate a successfully
+      // created bill request.
+      console.error(
+        "Unable to emit new bill request event:",
+        socketError
+      );
+    }
 
     return res.status(201).json({
       success: true,

@@ -1,5 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+
 import {
   RefreshCw,
   Receipt,
@@ -15,6 +17,8 @@ import {
   QrCode,
   FileText,
 } from "lucide-react";
+
+import { getRestaurantSocket } from "../../services/socket";
 
 import billingService from "./billingService";
 import "./Cashier.css";
@@ -44,6 +48,10 @@ const formatDate = (date) => {
 };
 
 function Cashier() {
+  const accessToken = useSelector(
+    (state) => state.auth.accessToken
+  );
+
   const [requests, setRequests] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [bill, setBill] = useState(null);
@@ -88,9 +96,68 @@ function Cashier() {
     }
   }, []);
 
+  // Initial pending bill requests fetch.
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  // Shared Socket.IO connection for real-time bill requests.
+  useEffect(() => {
+    if (!accessToken) return;
+
+    const socket = getRestaurantSocket(accessToken);
+
+    if (!socket) return;
+
+    const handleConnect = () => {
+      console.log("Cashier socket connected");
+
+      // Recover requests missed while disconnected.
+      fetchRequests(true);
+    };
+
+    const handleDisconnect = () => {
+      console.log("Cashier socket disconnected");
+    };
+
+    const handleConnectError = (err) => {
+      console.error(
+        "Cashier socket connection error:",
+        err.message
+      );
+    };
+
+    const handleNewBillRequest = (billRequest) => {
+      console.log(
+        "New bill request received:",
+        billRequest
+      );
+
+      // Fetch complete request details from the backend.
+      fetchRequests(true);
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("connect_error", handleConnectError);
+
+    socket.on("bill:request:new", handleNewBillRequest);
+
+    // Handle an already-connected shared socket.
+    if (socket.connected) {
+      handleConnect();
+    }
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("connect_error", handleConnectError);
+
+      socket.off("bill:request:new", handleNewBillRequest);
+
+      // Do not disconnect the shared socket here.
+    };
+  }, [accessToken, fetchRequests]);
 
   const resetPaymentForm = (remainingAmount) => {
     setPaymentAmount(
