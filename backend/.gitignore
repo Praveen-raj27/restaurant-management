@@ -1,3 +1,4 @@
+
 # Private uploaded menu files
 storage/
 
@@ -15,6 +16,9 @@ node_modules/
 # Database backups
 *.dump
 *.sql
+
+# Allow Prisma migration SQL files
+!prisma/migrations/**/*.sql
 
 # Generated OCR output
 ocr-service/ocr-output.json
