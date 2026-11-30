@@ -55,7 +55,7 @@ function App() {
       sessionInitializationPromise = authService
         .refresh()
         .then((response) => {
-          dispatch(setCredentials(response.data.data));
+          dispatch(setCredentials(response.data));
         })
         .catch(() => {
           dispatch(clearCredentials());
