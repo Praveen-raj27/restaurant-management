@@ -37,6 +37,17 @@ function WaiterOrders() {
   const [billRequestMessage, setBillRequestMessage] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
 
+  // Automatically dismiss the successful bill-request message.
+  useEffect(() => {
+    if (!billRequestMessage) return;
+
+    const timeoutId = setTimeout(() => {
+      setBillRequestMessage("");
+    }, 4000);
+
+    return () => clearTimeout(timeoutId);
+  }, [billRequestMessage]);
+
   const fetchOrders = useCallback(async (showLoader = false) => {
     try {
       if (showLoader) {
