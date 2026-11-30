@@ -127,6 +127,7 @@ export const generateBillUpiQr = async ({
   };
 };
 
+
 const billDetailsInclude = {
   restaurant: {
     select: {
@@ -138,7 +139,6 @@ const billDetailsInclude = {
       currency: true,
     },
   },
-
   session: {
     select: {
       id: true,
@@ -152,7 +152,6 @@ const billDetailsInclude = {
       },
     },
   },
-
   createdByMembership: {
     select: {
       id: true,
@@ -163,13 +162,11 @@ const billDetailsInclude = {
       },
     },
   },
-
   items: {
     orderBy: {
       createdAt: "asc",
     },
   },
-
   orders: {
     orderBy: {
       createdAt: "asc",
@@ -183,13 +180,12 @@ const billDetailsInclude = {
       },
     },
   },
-
   payments: {
     orderBy: {
       createdAt: "asc",
     },
     include: {
-      verifiedBy: {
+      verifiedByMembership: {
         select: {
           id: true,
           user: {
@@ -202,6 +198,8 @@ const billDetailsInclude = {
     },
   },
 };
+
+
 
 const serializeBill = (bill) => {
   const paidAmount = bill.payments
@@ -275,15 +273,16 @@ const serializeBill = (bill) => {
       transactionReference: payment.transactionReference,
       verifiedAt: payment.verifiedAt,
       notes: payment.notes,
-      verifiedBy: payment.verifiedBy
+      verifiedBy: payment.verifiedByMembership
         ? {
-            membershipId: payment.verifiedBy.id,
-            name: payment.verifiedBy.user.name,
+            membershipId: payment.verifiedByMembership.id,
+            name: payment.verifiedByMembership.user.name,
           }
         : null,
     })),
   };
 };
+
 
 export const getBillDetails = async ({
   billId,

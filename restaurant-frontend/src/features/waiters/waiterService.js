@@ -58,7 +58,7 @@ const waiterService = {
 
   // Request a bill for an active table session.
   requestBill: async (sessionId) => {
-    const response = await api.post("/bill-requests", {
+    const response = await api.post("/billing/requests", {
       sessionId,
     });
     return response.data;
