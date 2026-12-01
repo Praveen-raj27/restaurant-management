@@ -202,6 +202,7 @@
   color: #cf5b55;
 }
 
+
 .tables-empty-state {
   display: flex;
   flex-direction: column;
@@ -226,6 +227,32 @@
 .tables-empty-state p {
   margin: 0;
   font-size: 13px;
+}
+
+.tables-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 160px;
+  color: var(--color-text-secondary, #aab4c3);
+  font-size: 13px;
+}
+
+.tables-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #e7e1da;
+  border-top-color: #c58b5a;
+  border-radius: 50%;
+  animation: tables-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes tables-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .tables-error {

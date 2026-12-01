@@ -81,7 +81,7 @@ const navigation = [
         name: "Kitchen Display",
         path: "/kitchen",
         icon: ChefHat,
-        roles: ["OWNER", "MANAGER", "KITCHEN_STAFF"],
+        roles: ["MANAGER", "KITCHEN_STAFF"],
       },
     ],
   },

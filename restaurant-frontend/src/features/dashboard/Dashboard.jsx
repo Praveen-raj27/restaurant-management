@@ -422,7 +422,7 @@ function Dashboard() {
   return (
     <div className="dashboard">
       <div className="dashboard-header">
-        <div>
+        <div className="page-heading">
           <h1>{pageTitle[activeTab]}</h1>
           <p>{pageDescription[activeTab]}</p>
         </div>

@@ -337,7 +337,7 @@ function Tables() {
         </select>
 
         <button
-          className="secondary-button"
+          className="cashier-refresh-button"
           onClick={fetchTables}
           disabled={loading}
           title="Refresh tables"
@@ -352,7 +352,10 @@ function Tables() {
       </div>
 
       {loading ? (
-        <div className="tables-empty-state">Loading tables...</div>
+        <div className="tables-empty-state tables-loading">
+  <span className="tables-spinner" />
+  <span>Loading tables...</span>
+</div>
       ) : error ? (
         <div className="tables-empty-state tables-error">
           <p>{error}</p>
