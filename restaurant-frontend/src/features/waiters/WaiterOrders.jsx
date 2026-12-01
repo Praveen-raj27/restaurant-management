@@ -29,6 +29,50 @@ import waiterService from "./waiterService";
 
 import "./WaiterOrders.css";
 
+const BULK_ACTIONS = {
+  claim: {
+    label: "Claim Selected",
+    icon: Hand,
+    description: "Unassigned orders",
+  },
+  pickup: {
+    label: "Pick Up Selected",
+    icon: PackageCheck,
+    description: "Ready orders assigned to you",
+  },
+  serve: {
+    label: "Serve Selected",
+    icon: CheckCircle2,
+    description: "Orders picked up by you",
+  },
+};
+
+const isEligibleForAction = (order, action) => {
+  if (action === "claim") {
+    return (
+      ["PLACED", "PREPARING", "READY"].includes(order.status) &&
+      !order.waiterMembershipId
+    );
+  }
+
+  if (action === "pickup") {
+    return (
+      order.status === "READY" &&
+      Boolean(order.waiterMembershipId)
+    );
+  }
+
+  if (action === "serve") {
+    return (
+      order.status === "PICKED_UP" &&
+      Boolean(order.waiterMembershipId) &&
+      order.pickedUpByMembershipId === order.waiterMembershipId
+    );
+  }
+
+  return false;
+};
+
 function WaiterOrders() {
   const accessToken = useSelector(
     (state) => state.auth.accessToken
@@ -38,8 +82,15 @@ function WaiterOrders() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [bulkUpdatingAction, setBulkUpdatingAction] = useState(null);
   const [requestingBillSessionId, setRequestingBillSessionId] =
     useState(null);
+
+  const [selectedOrders, setSelectedOrders] = useState({
+    claim: new Set(),
+    pickup: new Set(),
+    serve: new Set(),
+  });
 
   const [collapsedSessions, setCollapsedSessions] = useState(
     () => new Set()
@@ -47,9 +98,10 @@ function WaiterOrders() {
 
   const [error, setError] = useState("");
   const [billRequestMessage, setBillRequestMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
 
-  // Automatically dismiss the successful bill-request message.
+  // Automatically dismiss successful messages.
   useEffect(() => {
     if (!billRequestMessage) return;
 
@@ -59,6 +111,16 @@ function WaiterOrders() {
 
     return () => clearTimeout(timeoutId);
   }, [billRequestMessage]);
+
+  useEffect(() => {
+    if (!successMessage) return;
+
+    const timeoutId = setTimeout(() => {
+      setSuccessMessage("");
+    }, 5000);
+
+    return () => clearTimeout(timeoutId);
+  }, [successMessage]);
 
   const fetchOrders = useCallback(async (showLoader = false) => {
     try {
@@ -146,11 +208,38 @@ function WaiterOrders() {
     };
   }, [accessToken, fetchOrders]);
 
+  // Keep selections only for orders that are still eligible.
+  // This does not select newly received orders automatically.
+  useEffect(() => {
+    setSelectedOrders((current) => {
+      const next = {
+        claim: new Set(),
+        pickup: new Set(),
+        serve: new Set(),
+      };
+
+      Object.keys(next).forEach((action) => {
+        current[action].forEach((orderId) => {
+          const order = orders.find(
+            (item) => item.id === orderId
+          );
+
+          if (order && isEligibleForAction(order, action)) {
+            next[action].add(orderId);
+          }
+        });
+      });
+
+      return next;
+    });
+  }, [orders]);
+
   const handleOrderAction = async (orderId, action) => {
     try {
       setUpdatingId(orderId);
       setError("");
       setBillRequestMessage("");
+      setSuccessMessage("");
 
       if (action === "claim") {
         await waiterService.claimOrder(orderId);
@@ -170,6 +259,102 @@ function WaiterOrders() {
       setError(message);
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const toggleOrderSelection = (orderId, action) => {
+    setSelectedOrders((current) => {
+      const next = {
+        ...current,
+        [action]: new Set(current[action]),
+      };
+
+      if (next[action].has(orderId)) {
+        next[action].delete(orderId);
+      } else {
+        next[action].add(orderId);
+      }
+
+      return next;
+    });
+  };
+
+  const eligibleOrderIds = useMemo(() => {
+    return {
+      claim: orders
+        .filter((order) => isEligibleForAction(order, "claim"))
+        .map((order) => order.id),
+
+      pickup: orders
+        .filter((order) => isEligibleForAction(order, "pickup"))
+        .map((order) => order.id),
+
+      serve: orders
+        .filter((order) => isEligibleForAction(order, "serve"))
+        .map((order) => order.id),
+    };
+  }, [orders]);
+
+  const handleSelectAll = (action) => {
+    const eligibleIds = eligibleOrderIds[action];
+
+    setSelectedOrders((current) => {
+      const allSelected =
+        eligibleIds.length > 0 &&
+        eligibleIds.every((id) => current[action].has(id));
+
+      return {
+        ...current,
+        [action]: allSelected
+          ? new Set()
+          : new Set(eligibleIds),
+      };
+    });
+  };
+
+  const handleBulkOrderAction = async (action) => {
+    const orderIds = Array.from(selectedOrders[action]);
+
+    if (orderIds.length === 0 || bulkUpdatingAction) {
+      return;
+    }
+
+    try {
+      setBulkUpdatingAction(action);
+      setError("");
+      setSuccessMessage("");
+      setBillRequestMessage("");
+
+      let response;
+
+      if (action === "claim") {
+        response = await waiterService.bulkClaimOrders(orderIds);
+      } else if (action === "pickup") {
+        response = await waiterService.bulkPickupOrders(orderIds);
+      } else if (action === "serve") {
+        response = await waiterService.bulkServeOrders(orderIds);
+      }
+
+      setSelectedOrders((current) => ({
+        ...current,
+        [action]: new Set(),
+      }));
+
+      await fetchOrders();
+
+      setSuccessMessage(
+        response?.message ||
+          `${orderIds.length} order(s) processed successfully.`
+      );
+    } catch (err) {
+      const message =
+        err.response?.data?.message ||
+        "Unable to process the selected orders.";
+
+      await fetchOrders();
+      setError(message);
+    } finally {
+      setBulkUpdatingAction(null);
     }
   };
 
@@ -232,10 +417,7 @@ function WaiterOrders() {
   };
 
   const getOrderAction = (order) => {
-    if (
-      ["PLACED", "PREPARING", "READY"].includes(order.status) &&
-      !order.waiterMembershipId
-    ) {
+    if (isEligibleForAction(order, "claim")) {
       return {
         label: "This Order Is for Me",
         action: "claim",
@@ -243,7 +425,7 @@ function WaiterOrders() {
       };
     }
 
-    if (order.status === "READY") {
+    if (isEligibleForAction(order, "pickup")) {
       return {
         label: "Pick Up Order",
         action: "pickup",
@@ -251,7 +433,7 @@ function WaiterOrders() {
       };
     }
 
-    if (order.status === "PICKED_UP") {
+    if (isEligibleForAction(order, "serve")) {
       return {
         label: "Mark as Served",
         action: "serve",
@@ -302,7 +484,6 @@ function WaiterOrders() {
   }, [orders]);
 
   // Group served orders by their active table session.
-  // This ensures only one Request Bill button appears per session.
   const billableSessions = Object.values(
     orders.reduce((sessions, order) => {
       if (
@@ -339,15 +520,100 @@ function WaiterOrders() {
     (order) => order.status === "PREPARING"
   ).length;
 
+  const renderBulkAction = (action) => {
+    const config = BULK_ACTIONS[action];
+    const ActionIcon = config.icon;
+    const eligibleIds = eligibleOrderIds[action];
+    const selectedCount = selectedOrders[action].size;
+
+    if (eligibleIds.length === 0) return null;
+
+    const allSelected =
+      eligibleIds.length > 0 &&
+      eligibleIds.every((id) =>
+        selectedOrders[action].has(id)
+      );
+
+    return (
+      <div className="waiter-bulk-action-card" key={action}>
+        <div className="waiter-bulk-action-info">
+          <strong>{config.label}</strong>
+          <span>{config.description}</span>
+        </div>
+
+        <div className="waiter-bulk-action-controls">
+          <label className="waiter-select-all">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={() => handleSelectAll(action)}
+              disabled={bulkUpdatingAction !== null}
+            />
+            <span>Select all ({eligibleIds.length})</span>
+          </label>
+
+          <button
+            type="button"
+            className={`waiter-bulk-action-button action-${action}`}
+            onClick={() => handleBulkOrderAction(action)}
+            disabled={
+              selectedCount === 0 ||
+              bulkUpdatingAction !== null
+            }
+          >
+            {bulkUpdatingAction === action ? (
+              <LoaderCircle className="spin" size={16} />
+            ) : (
+              <ActionIcon size={16} />
+            )}
+
+            {bulkUpdatingAction === action
+              ? "Processing..."
+              : `${config.label} (${selectedCount})`}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   const renderOrder = (order) => {
     const action = getOrderAction(order);
     const ActionIcon = action?.icon;
+
+    const isSelected = action
+      ? selectedOrders[action.action].has(order.id)
+      : false;
 
     return (
       <article
         className={`waiter-order-card status-${order.status.toLowerCase()}`}
         key={order.id}
       >
+        {action && (
+          <label className="waiter-order-select">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() =>
+                toggleOrderSelection(order.id, action.action)
+              }
+              disabled={
+                bulkUpdatingAction !== null ||
+                updatingId === order.id
+              }
+            />
+
+            <span>
+              Select for{" "}
+              {action.action === "claim"
+                ? "claim"
+                : action.action === "pickup"
+                  ? "pickup"
+                  : "serving"}
+            </span>
+          </label>
+        )}
+
         <div className="waiter-order-header">
           <div>
             <span className="waiter-order-label">
@@ -418,7 +684,10 @@ function WaiterOrders() {
             onClick={() =>
               handleOrderAction(order.id, action.action)
             }
-            disabled={updatingId === order.id}
+            disabled={
+              updatingId === order.id ||
+              bulkUpdatingAction !== null
+            }
           >
             {updatingId === order.id ? (
               <LoaderCircle className="spin" size={17} />
@@ -493,7 +762,7 @@ function WaiterOrders() {
           <button
             className="waiter-refresh-button"
             onClick={() => fetchOrders(true)}
-            disabled={refreshing}
+            disabled={refreshing || bulkUpdatingAction !== null}
           >
             <RefreshCw
               size={16}
@@ -528,11 +797,40 @@ function WaiterOrders() {
         </div>
       )}
 
+      {successMessage && (
+        <div className="waiter-orders-success">
+          <CheckCircle2 size={18} />
+          <span>{successMessage}</span>
+        </div>
+      )}
+
       {billRequestMessage && (
         <div className="waiter-order-message">
           <CheckCircle2 size={18} />
           <span>{billRequestMessage}</span>
         </div>
+      )}
+
+      {/* Bulk order actions */}
+      {Object.values(eligibleOrderIds).some(
+        (ids) => ids.length > 0
+      ) && (
+        <section className="waiter-bulk-actions-section">
+          <div className="waiter-bulk-actions-heading">
+            <div>
+              <h2>Bulk Actions</h2>
+              <p>
+                Select multiple orders to process them together.
+              </p>
+            </div>
+          </div>
+
+          <div className="waiter-bulk-actions-grid">
+            {renderBulkAction("claim")}
+            {renderBulkAction("pickup")}
+            {renderBulkAction("serve")}
+          </div>
+        </section>
       )}
 
       {/* Session-level bill requests */}

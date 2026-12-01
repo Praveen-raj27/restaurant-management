@@ -7,6 +7,9 @@ import {
   claimWaiterOrder as claimOrder,
   pickupWaiterOrder as pickupOrder,
   serveWaiterOrder as serveOrder,
+  bulkClaimWaiterOrders as bulkClaimOrders,
+  bulkPickupWaiterOrders as bulkPickupOrders,
+  bulkServeWaiterOrders as bulkServeOrders,
 } from "./waiter.service.js";
 
 export const listWaiters = async (req, res, next) => {
@@ -113,6 +116,94 @@ export const listWaiterOrders = async (req, res, next) => {
       message: "Waiter orders retrieved successfully",
       data: orders,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Shared response for bulk waiter actions.
+const sendBulkOrderResponse = (res, result, action) => {
+  const { updatedOrders, rejectedIds } = result;
+
+  const updatedCount = updatedOrders.length;
+  const rejectedCount = rejectedIds.length;
+
+  return res.status(200).json({
+    success: true,
+    message: `${updatedCount} order(s) ${action}. ${rejectedCount} order(s) skipped.`,
+    data: {
+      updatedOrders,
+      rejectedIds,
+      updatedCount,
+      rejectedCount,
+    },
+  });
+};
+
+// Bulk claim orders.
+export const bulkClaimOrdersForWaiter = async (req, res, next) => {
+  try {
+    const result = await bulkClaimOrders({
+      restaurantId: req.user.restaurantId,
+      membershipId: req.user.membershipId,
+      orderIds: req.validatedBody.orderIds,
+    });
+
+    return sendBulkOrderResponse(res, result, "claimed");
+  } catch (error) {
+    const errors = {
+      RESTAURANT_NOT_FOUND: [
+        404,
+        "Restaurant not found",
+      ],
+      OPEN_MODE_REQUIRED: [
+        409,
+        "Order claiming is only available in OPEN assignment mode",
+      ],
+      WAITER_NOT_AVAILABLE: [
+        409,
+        "Your waiter account is not available to claim orders",
+      ],
+    };
+
+    const result = errors[error.message];
+
+    if (result) {
+      return res.status(result[0]).json({
+        success: false,
+        message: result[1],
+      });
+    }
+
+    next(error);
+  }
+};
+
+// Bulk pick up orders.
+export const bulkPickupOrdersForWaiter = async (req, res, next) => {
+  try {
+    const result = await bulkPickupOrders({
+      restaurantId: req.user.restaurantId,
+      membershipId: req.user.membershipId,
+      orderIds: req.validatedBody.orderIds,
+    });
+
+    return sendBulkOrderResponse(res, result, "picked up");
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Bulk serve orders.
+export const bulkServeOrdersForWaiter = async (req, res, next) => {
+  try {
+    const result = await bulkServeOrders({
+      restaurantId: req.user.restaurantId,
+      membershipId: req.user.membershipId,
+      orderIds: req.validatedBody.orderIds,
+    });
+
+    return sendBulkOrderResponse(res, result, "served");
   } catch (error) {
     next(error);
   }

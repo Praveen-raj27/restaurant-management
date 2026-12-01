@@ -13,12 +13,16 @@ import {
   listWaiterOrders,
   claimOrderForWaiter,
   pickupOrderForWaiter,
-  serveOrderForWaiter
+  serveOrderForWaiter,
+  bulkClaimOrdersForWaiter,
+  bulkPickupOrdersForWaiter,
+  bulkServeOrdersForWaiter,
 } from "./waiter.controller.js";
 
 import {
   validateUpdateAvailability,
-  validateAssignWaiter
+  validateAssignWaiter,
+  validateBulkWaiterOrders,
 } from "./waiter.validation.js";
 
 const router = Router();
@@ -63,6 +67,33 @@ router.get(
   listWaiterOrders
 );
 
+// Bulk order actions.
+// Keep these routes before the individual order routes.
+router.patch(
+  "/orders/bulk/claim",
+  authenticate,
+  authorize("waiters.orders.claim"),
+  validateBulkWaiterOrders,
+  bulkClaimOrdersForWaiter
+);
+
+router.patch(
+  "/orders/bulk/pickup",
+  authenticate,
+  authorize("waiters.orders.pickup"),
+  validateBulkWaiterOrders,
+  bulkPickupOrdersForWaiter
+);
+
+router.patch(
+  "/orders/bulk/serve",
+  authenticate,
+  authorize("waiters.orders.serve"),
+  validateBulkWaiterOrders,
+  bulkServeOrdersForWaiter
+);
+
+// Individual order actions.
 router.patch(
   "/orders/:orderId/claim",
   authenticate,

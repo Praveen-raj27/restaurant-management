@@ -32,7 +32,7 @@ const waiterService = {
     return response.data;
   },
 
-  // Claim an unassigned READY order.
+  // Claim one unassigned order.
   claimOrder: async (orderId) => {
     const response = await api.patch(
       `/waiters/orders/${orderId}/claim`
@@ -40,7 +40,7 @@ const waiterService = {
     return response.data;
   },
 
-  // Mark an assigned order as picked up.
+  // Pick up one assigned order.
   pickupOrder: async (orderId) => {
     const response = await api.patch(
       `/waiters/orders/${orderId}/pickup`
@@ -48,10 +48,37 @@ const waiterService = {
     return response.data;
   },
 
-  // Mark a picked-up order as served.
+  // Serve one picked-up order.
   serveOrder: async (orderId) => {
     const response = await api.patch(
       `/waiters/orders/${orderId}/serve`
+    );
+    return response.data;
+  },
+
+  // Bulk claim unassigned orders.
+  bulkClaimOrders: async (orderIds) => {
+    const response = await api.patch(
+      "/waiters/orders/bulk/claim",
+      { orderIds }
+    );
+    return response.data;
+  },
+
+  // Bulk pick up assigned orders.
+  bulkPickupOrders: async (orderIds) => {
+    const response = await api.patch(
+      "/waiters/orders/bulk/pickup",
+      { orderIds }
+    );
+    return response.data;
+  },
+
+  // Bulk serve picked-up orders.
+  bulkServeOrders: async (orderIds) => {
+    const response = await api.patch(
+      "/waiters/orders/bulk/serve",
+      { orderIds }
     );
     return response.data;
   },

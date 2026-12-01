@@ -1,4 +1,3 @@
-
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import { getIO } from "../../config/socket.js";
@@ -20,6 +19,32 @@ const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
   } catch (error) {
     console.error("Failed to emit waiter order update:", error);
   }
+};
+
+// Shared include for orders updated through bulk operations.
+const waiterOrderInclude = {
+  items: {
+    select: {
+      id: true,
+      itemName: true,
+      variantName: true,
+      quantity: true,
+      notes: true,
+    },
+  },
+  table: {
+    select: {
+      id: true,
+      tableNumber: true,
+      name: true,
+    },
+  },
+  session: {
+    select: {
+      id: true,
+      status: true,
+    },
+  },
 };
 
 export const getWaiters = async ({ restaurantId }) => {
@@ -365,6 +390,203 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
   });
 };
 
+// Shared bulk update implementation.
+//
+// Only orders matching the eligibility conditions are updated.
+// Orders that do not match are returned in rejectedIds.
+
+const bulkUpdateWaiterOrders = async ({
+  restaurantId,
+  membershipId,
+  orderIds,
+  where,
+  data,
+  beforeUpdate,
+}) => {
+  const result = await withTransactionRetry(() =>
+    prisma.$transaction(
+      async (tx) => {
+        // Run action-specific checks inside the transaction.
+        if (beforeUpdate) {
+          await beforeUpdate(tx);
+        }
+
+        const updatedRows = await tx.order.updateManyAndReturn({
+          where: {
+            restaurantId,
+            id: {
+              in: orderIds,
+            },
+            ...where,
+          },
+          data,
+          select: {
+            id: true,
+          },
+        });
+
+        const updatedIds = updatedRows.map((order) => order.id);
+        const updatedIdSet = new Set(updatedIds);
+
+        const rejectedIds = orderIds.filter(
+          (id) => !updatedIdSet.has(id)
+        );
+
+        const updatedOrders = updatedIds.length
+          ? await tx.order.findMany({
+              where: {
+                restaurantId,
+                id: {
+                  in: updatedIds,
+                },
+              },
+              include: waiterOrderInclude,
+            })
+          : [];
+
+        return {
+          updatedOrders,
+          rejectedIds,
+        };
+      },
+      {
+        isolationLevel: "Serializable",
+      },
+    ),
+  );
+
+  // Emit events only after the transaction commits.
+  result.updatedOrders.forEach((order) => {
+    emitWaiterOrderUpdate({
+      restaurantId,
+      order,
+    });
+  });
+
+  return result;
+};
+
+// Bulk claim unassigned orders.
+
+export const bulkClaimWaiterOrders = async ({
+  restaurantId,
+  membershipId,
+  orderIds,
+}) => {
+  return bulkUpdateWaiterOrders({
+    restaurantId,
+    membershipId,
+    orderIds,
+
+    where: {
+      status: {
+        in: ["PLACED", "PREPARING", "READY"],
+      },
+      waiterMembershipId: null,
+    },
+
+    data: {
+      waiterMembershipId: membershipId,
+    },
+
+    beforeUpdate: async (tx) => {
+      const restaurant = await tx.restaurant.findUnique({
+        where: {
+          id: restaurantId,
+        },
+        select: {
+          waiterAssignmentMode: true,
+        },
+      });
+
+      if (!restaurant) {
+        throw new Error("RESTAURANT_NOT_FOUND");
+      }
+
+      if (restaurant.waiterAssignmentMode !== "OPEN") {
+        throw new Error("OPEN_MODE_REQUIRED");
+      }
+
+      const waiter = await tx.restaurantMembership.findFirst({
+        where: {
+          id: membershipId,
+          restaurantId,
+          status: "ACTIVE",
+          waiterAvailability: "AVAILABLE",
+          role: {
+            is: {
+              name: "WAITER",
+            },
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!waiter) {
+        throw new Error("WAITER_NOT_AVAILABLE");
+      }
+    },
+  });
+};
+
+// Bulk pick up orders assigned to the current waiter.
+
+export const bulkPickupWaiterOrders = async ({
+  restaurantId,
+  membershipId,
+  orderIds,
+}) => {
+  const timestamp = new Date();
+
+  return bulkUpdateWaiterOrders({
+    restaurantId,
+    membershipId,
+    orderIds,
+
+    where: {
+      status: "READY",
+      waiterMembershipId: membershipId,
+    },
+
+    data: {
+      status: "PICKED_UP",
+      pickedUpByMembershipId: membershipId,
+      pickedUpAt: timestamp,
+    },
+  });
+};
+
+// Bulk serve orders picked up by the current waiter.
+
+export const bulkServeWaiterOrders = async ({
+  restaurantId,
+  membershipId,
+  orderIds,
+}) => {
+  const timestamp = new Date();
+
+  return bulkUpdateWaiterOrders({
+    restaurantId,
+    membershipId,
+    orderIds,
+
+    where: {
+      status: "PICKED_UP",
+      pickedUpByMembershipId: membershipId,
+    },
+
+    data: {
+      status: "SERVED",
+      servedByMembershipId: membershipId,
+      servedAt: timestamp,
+    },
+  });
+};
+
+// Claim one unassigned order.
+
 export const claimWaiterOrder = async ({
   restaurantId,
   orderId,
@@ -474,6 +696,8 @@ export const claimWaiterOrder = async ({
   return updatedOrder;
 };
 
+// Pick up one assigned order.
+
 export const pickupWaiterOrder = async ({
   restaurantId,
   orderId,
@@ -538,6 +762,8 @@ export const pickupWaiterOrder = async ({
 
   return updatedOrder;
 };
+
+// Serve one picked-up order.
 
 export const serveWaiterOrder = async ({
   restaurantId,

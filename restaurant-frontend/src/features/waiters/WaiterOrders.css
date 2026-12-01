@@ -603,3 +603,186 @@
     padding: 12px;
   }
 }
+
+/* Bulk order actions */
+
+.waiter-bulk-actions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.waiter-bulk-actions-heading h2 {
+  margin: 0 0 5px;
+  color: #17243a;
+  font-size: 18px;
+}
+
+.waiter-bulk-actions-heading p {
+  margin: 0;
+  color: #77808c;
+  font-size: 13px;
+}
+
+.waiter-bulk-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.waiter-bulk-action-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border: 1px solid #e7e0d8;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(23, 36, 58, 0.04);
+}
+
+.waiter-bulk-action-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.waiter-bulk-action-info strong {
+  color: #17243a;
+  font-size: 14px;
+}
+
+.waiter-bulk-action-info span {
+  color: #9299a4;
+  font-size: 12px;
+}
+
+.waiter-bulk-action-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.waiter-select-all,
+.waiter-order-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #596273;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.waiter-select-all input,
+.waiter-order-select input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: #b9874f;
+  cursor: pointer;
+}
+
+.waiter-select-all input:disabled,
+.waiter-order-select input:disabled {
+  cursor: not-allowed;
+}
+
+.waiter-bulk-action-button {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #17243a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.waiter-bulk-action-button.action-claim {
+  background: #b9874f;
+}
+
+.waiter-bulk-action-button.action-claim:hover:not(:disabled) {
+  background: #9b713f;
+}
+
+.waiter-bulk-action-button.action-pickup {
+  background: #315fa5;
+}
+
+.waiter-bulk-action-button.action-pickup:hover:not(:disabled) {
+  background: #264d88;
+}
+
+.waiter-bulk-action-button.action-serve {
+  background: #16845b;
+}
+
+.waiter-bulk-action-button.action-serve:hover:not(:disabled) {
+  background: #116b49;
+}
+
+.waiter-bulk-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Selection checkbox on each order */
+
+.waiter-order-select {
+  margin-bottom: 15px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+/* Bulk success message */
+
+.waiter-orders-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border: 1px solid #b9e4cc;
+  border-radius: 9px;
+  background: #effaf3;
+  color: #16845b;
+  font-size: 13px;
+}
+
+/* Responsive bulk controls */
+
+@media (max-width: 900px) {
+  .waiter-bulk-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .waiter-bulk-actions-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .waiter-bulk-action-card {
+    padding: 14px;
+  }
+
+  .waiter-bulk-action-controls {
+    gap: 10px;
+  }
+
+  .waiter-bulk-action-button {
+    min-height: 42px;
+  }
+}
+
