@@ -132,6 +132,17 @@ function Cashier() {
     refreshCashierData();
   }, [refreshCashierData]);
 
+
+  useEffect(() => {
+  if (!success) return;
+
+  const timer = setTimeout(() => {
+    setSuccess("");
+  }, 3000);
+
+  return () => clearTimeout(timer);
+}, [success]);
+
   // Shared Socket.IO connection for real-time bill requests.
   useEffect(() => {
     if (!accessToken) return;

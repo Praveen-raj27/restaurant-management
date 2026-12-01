@@ -135,29 +135,31 @@ function WaiterOrders() {
   }, [accessToken, fetchOrders]);
 
   const handleOrderAction = async (orderId, action) => {
-    try {
-      setUpdatingId(orderId);
-      setError("");
-      setBillRequestMessage("");
+  try {
+    setUpdatingId(orderId);
+    setError("");
+    setBillRequestMessage("");
 
-      if (action === "claim") {
-        await waiterService.claimOrder(orderId);
-      } else if (action === "pickup") {
-        await waiterService.pickupOrder(orderId);
-      } else if (action === "serve") {
-        await waiterService.serveOrder(orderId);
-      }
-
-      await fetchOrders();
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to update this order."
-      );
-    } finally {
-      setUpdatingId(null);
+    if (action === "claim") {
+      await waiterService.claimOrder(orderId);
+    } else if (action === "pickup") {
+      await waiterService.pickupOrder(orderId);
+    } else if (action === "serve") {
+      await waiterService.serveOrder(orderId);
     }
-  };
+
+    await fetchOrders();
+  } catch (err) {
+    const message =
+      err.response?.data?.message ||
+      "Unable to update this order.";
+
+    await fetchOrders();
+    setError(message);
+  } finally {
+    setUpdatingId(null);
+  }
+};
 
   // Request one bill for the entire active table session.
   const handleRequestBill = async (sessionId, tableNumber) => {
@@ -203,36 +205,36 @@ function WaiterOrders() {
     return `${minutes} min ago`;
   };
 
-  const getOrderAction = (order) => {
-    if (
-      order.status === "READY" &&
-      !order.waiterMembershipId
-    ) {
-      return {
-        label: "Claim Order",
-        action: "claim",
-        icon: Hand,
-      };
-    }
+const getOrderAction = (order) => {
+  if (
+    ["PLACED", "PREPARING", "READY"].includes(order.status) &&
+    !order.waiterMembershipId
+  ) {
+    return {
+      label: "This Order Is for Me",
+      action: "claim",
+      icon: Hand,
+    };
+  }
 
-    if (order.status === "READY") {
-      return {
-        label: "Pick Up Order",
-        action: "pickup",
-        icon: PackageCheck,
-      };
-    }
+  if (order.status === "READY") {
+    return {
+      label: "Pick Up Order",
+      action: "pickup",
+      icon: PackageCheck,
+    };
+  }
 
-    if (order.status === "PICKED_UP") {
-      return {
-        label: "Mark as Served",
-        action: "serve",
-        icon: CheckCircle2,
-      };
-    }
+  if (order.status === "PICKED_UP") {
+    return {
+      label: "Mark as Served",
+      action: "serve",
+      icon: CheckCircle2,
+    };
+  }
 
-    return null;
-  };
+  return null;
+};
 
   // Group served orders by their active table session.
   // This ensures only one Request Bill button appears per session.

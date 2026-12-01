@@ -1,3 +1,4 @@
+
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import { getIO } from "../../config/socket.js";
@@ -322,7 +323,9 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
           ? [
               {
                 waiterMembershipId: null,
-                status: "READY",
+                status: {
+                  in: ["PLACED", "PREPARING", "READY"],
+                },
               },
             ]
           : []),
@@ -400,11 +403,19 @@ export const claimWaiterOrder = async ({
           throw new Error("WAITER_NOT_AVAILABLE");
         }
 
+        const claimableStatuses = [
+          "PLACED",
+          "PREPARING",
+          "READY",
+        ];
+
         const order = await tx.order.findFirst({
           where: {
             id: orderId,
             restaurantId,
-            status: "READY",
+            status: {
+              in: claimableStatuses,
+            },
           },
           select: {
             id: true,
@@ -413,7 +424,7 @@ export const claimWaiterOrder = async ({
         });
 
         if (!order) {
-          throw new Error("ORDER_NOT_READY");
+          throw new Error("ORDER_NOT_CLAIMABLE");
         }
 
         if (order.waiterMembershipId) {
@@ -424,7 +435,9 @@ export const claimWaiterOrder = async ({
           where: {
             id: order.id,
             restaurantId,
-            status: "READY",
+            status: {
+              in: claimableStatuses,
+            },
             waiterMembershipId: null,
           },
           data: {

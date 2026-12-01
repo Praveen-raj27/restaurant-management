@@ -1,3 +1,4 @@
+
 import {
   getWaiters,
   updateWaiterAvailability as updateAvailability,
@@ -76,7 +77,10 @@ export const assignWaiter = async (req, res, next) => {
   } catch (error) {
     const errors = {
       RESTAURANT_NOT_FOUND: [404, "Restaurant not found"],
-      ASSIGNED_MODE_REQUIRED: [409, "Waiter assignment requires ASSIGNED mode"],
+      ASSIGNED_MODE_REQUIRED: [
+        409,
+        "Waiter assignment requires ASSIGNED mode",
+      ],
       OPEN_SESSION_NOT_FOUND: [404, "Open table session not found"],
       WAITER_NOT_AVAILABLE: [
         409,
@@ -138,8 +142,14 @@ export const claimOrderForWaiter = async (req, res, next) => {
         409,
         "Your waiter account is not available to claim orders",
       ],
-      ORDER_NOT_READY: [409, "Order is not ready for pickup"],
-      ORDER_ALREADY_ASSIGNED: [409, "This order has already been claimed"],
+      ORDER_NOT_CLAIMABLE: [
+        409,
+        "This order is no longer available to claim",
+      ],
+      ORDER_ALREADY_ASSIGNED: [
+        409,
+        "This order has already been claimed",
+      ],
     };
 
     const result = errors[error.message];
@@ -192,7 +202,6 @@ export const pickupOrderForWaiter = async (req, res, next) => {
     next(error);
   }
 };
-
 
 export const serveOrderForWaiter = async (req, res, next) => {
   try {
