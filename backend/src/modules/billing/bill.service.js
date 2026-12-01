@@ -330,3 +330,20 @@ export const getBillReceipt = async ({
     receiptStatus: "FINALIZED",
   };
 };
+
+export const getOutstandingBills = async ({ restaurantId }) => {
+  const bills = await prisma.bill.findMany({
+    where: {
+      restaurantId,
+      status: {
+        in: ["AWAITING_PAYMENT", "PARTIALLY_PAID"],
+      },
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+    include: billDetailsInclude,
+  });
+
+  return bills.map(serializeBill);
+};

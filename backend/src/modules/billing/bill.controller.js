@@ -2,9 +2,31 @@ import {
   generateBillUpiQr,
   getBillDetails,
   getBillReceipt,
+  getOutstandingBills as findOutstandingBills,
 } from "./bill.service.js";
 
 import { confirmBillPayment } from "./payment.service.js";
+
+export const getOutstandingBills = async (req, res) => {
+  try {
+    const bills = await findOutstandingBills({
+      restaurantId: req.user.restaurantId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Outstanding bills retrieved successfully",
+      data: bills,
+    });
+  } catch (error) {
+    console.error("Fetch outstanding bills error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch outstanding bills",
+    });
+  }
+};
 
 export const getBillUpiQr = async (req, res) => {
   try {
@@ -85,7 +107,6 @@ export const confirmPayment = async (req, res) => {
       BILL_ALREADY_PAID: [409, "This bill has already been fully paid"],
       BILL_CANCELLED: [409, "Cannot confirm payment for a cancelled bill"],
       INVALID_BILL_STATUS: [409, "Bill is not in a payable state"],
-
       INVALID_PAYMENT_METHOD: [400, "Unsupported payment method"],
       INVALID_PAYMENT_AMOUNT: [
         400,
@@ -95,7 +116,6 @@ export const confirmPayment = async (req, res) => {
         400,
         "Transaction reference is required for UPI and card payments",
       ],
-
       DUPLICATE_TRANSACTION_REFERENCE: [
         409,
         "This transaction reference has already been recorded",

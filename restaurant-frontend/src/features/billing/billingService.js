@@ -8,6 +8,12 @@ const billingService = {
     return response.data;
   },
 
+  // Fetch unpaid and partially paid bills.
+  getOutstandingBills: async () => {
+    const response = await api.get("/billing/bills/outstanding");
+    return response.data;
+  },
+
   // Generate a bill from a pending bill request.
   generateBill: async (requestId) => {
     const response = await api.post(

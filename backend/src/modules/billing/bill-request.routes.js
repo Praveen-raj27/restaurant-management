@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { z } from "zod";
 
@@ -14,6 +13,7 @@ import {
 } from "./bill-request.controller.js";
 
 import {
+  getOutstandingBills,
   getBillUpiQr,
   confirmPayment,
   fetchBillDetails,
@@ -59,6 +59,14 @@ router.post(
   authorize("billing.create"),
   validateUuidParam("requestId"),
   generateBill
+);
+
+// Register this before /bills/:billId.
+router.get(
+  "/bills/outstanding",
+  authenticate,
+  authorize("billing.view"),
+  getOutstandingBills
 );
 
 router.get(
