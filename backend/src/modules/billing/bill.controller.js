@@ -4,6 +4,7 @@ import {
   getBillReceipt,
   getOutstandingBills as findOutstandingBills,
   getTodayRevenue as findTodayRevenue,
+  getRevenueOverview as findRevenueOverview,
 } from "./bill.service.js";
 
 import { confirmBillPayment } from "./payment.service.js";
@@ -213,7 +214,6 @@ export const fetchBillReceipt = async (req, res) => {
   }
 };
 
-
 export const fetchTodayRevenue = async (req, res) => {
   try {
     const revenue = await findTodayRevenue({
@@ -231,6 +231,37 @@ export const fetchTodayRevenue = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to fetch today's revenue",
+    });
+  }
+};
+
+export const fetchRevenueOverview = async (req, res) => {
+  try {
+    const { period = "week" } = req.query;
+
+    if (!["week", "month"].includes(period)) {
+      return res.status(400).json({
+        success: false,
+        message: "Period must be either week or month",
+      });
+    }
+
+    const data = await findRevenueOverview({
+      restaurantId: req.user.restaurantId,
+      period,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Revenue overview retrieved successfully",
+      data,
+    });
+  } catch (error) {
+    console.error("Fetch revenue overview error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch revenue overview",
     });
   }
 };

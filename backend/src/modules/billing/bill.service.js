@@ -1,4 +1,3 @@
-
 import QRCode from "qrcode";
 import { Prisma } from "@prisma/client";
 
@@ -6,10 +5,7 @@ import prisma from "../../config/prisma.js";
 
 const toNumber = (value) => Number(new Prisma.Decimal(value).toFixed(2));
 
-export const generateBillUpiQr = async ({
-  billId,
-  restaurantId,
-}) => {
+export const generateBillUpiQr = async ({ billId, restaurantId }) => {
   const bill = await prisma.bill.findFirst({
     where: {
       id: billId,
@@ -47,10 +43,7 @@ export const generateBillUpiQr = async ({
     throw new Error("BILL_CANCELLED");
   }
 
-  if (
-    bill.status !== "AWAITING_PAYMENT" &&
-    bill.status !== "PARTIALLY_PAID"
-  ) {
+  if (bill.status !== "AWAITING_PAYMENT" && bill.status !== "PARTIALLY_PAID") {
     throw new Error("INVALID_BILL_STATUS");
   }
 
@@ -63,17 +56,12 @@ export const generateBillUpiQr = async ({
   const upiId = restaurant.upiId?.trim();
   const payeeName = restaurant.upiPayeeName?.trim();
 
-  if (
-    !restaurant.upiEnabled ||
-    !upiId ||
-    !payeeName
-  ) {
+  if (!restaurant.upiEnabled || !upiId || !payeeName) {
     throw new Error("RESTAURANT_UPI_NOT_CONFIGURED");
   }
 
   // Basic VPA format validation.
-  const upiIdPattern =
-    /^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9.-]+$/;
+  const upiIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9.-]+$/;
 
   if (!upiIdPattern.test(upiId)) {
     throw new Error("INVALID_RESTAURANT_UPI_ID");
@@ -81,7 +69,7 @@ export const generateBillUpiQr = async ({
 
   const confirmedAmount = bill.payments.reduce(
     (total, payment) => total.plus(payment.amount),
-    new Prisma.Decimal(0)
+    new Prisma.Decimal(0),
   );
 
   const billTotal = new Prisma.Decimal(bill.totalAmount);
@@ -126,7 +114,6 @@ export const generateBillUpiQr = async ({
     qrCodeDataUrl,
   };
 };
-
 
 const billDetailsInclude = {
   restaurant: {
@@ -199,21 +186,19 @@ const billDetailsInclude = {
   },
 };
 
-
-
 const serializeBill = (bill) => {
   const paidAmount = bill.payments
     .filter((payment) => payment.status === "CONFIRMED")
     .reduce(
       (total, payment) => total.plus(payment.amount),
-      new Prisma.Decimal(0)
+      new Prisma.Decimal(0),
     );
 
   const totalAmount = new Prisma.Decimal(bill.totalAmount);
 
   const remainingAmount = Prisma.Decimal.max(
     totalAmount.minus(paidAmount),
-    new Prisma.Decimal(0)
+    new Prisma.Decimal(0),
   );
 
   return {
@@ -283,11 +268,7 @@ const serializeBill = (bill) => {
   };
 };
 
-
-export const getBillDetails = async ({
-  billId,
-  restaurantId,
-}) => {
+export const getBillDetails = async ({ billId, restaurantId }) => {
   const bill = await prisma.bill.findFirst({
     where: {
       id: billId,
@@ -303,10 +284,7 @@ export const getBillDetails = async ({
   return serializeBill(bill);
 };
 
-export const getBillReceipt = async ({
-  billId,
-  restaurantId,
-}) => {
+export const getBillReceipt = async ({ billId, restaurantId }) => {
   const bill = await prisma.bill.findFirst({
     where: {
       id: billId,
@@ -348,8 +326,6 @@ export const getOutstandingBills = async ({ restaurantId }) => {
   return bills.map(serializeBill);
 };
 
-
-
 const getIndiaDayBoundaries = (now = new Date()) => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -361,7 +337,7 @@ const getIndiaDayBoundaries = (now = new Date()) => {
   const dateParts = Object.fromEntries(
     parts
       .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value])
+      .map((part) => [part.type, part.value]),
   );
 
   // India uses UTC+05:30 and does not observe daylight saving time.
@@ -369,17 +345,14 @@ const getIndiaDayBoundaries = (now = new Date()) => {
     Date.UTC(
       Number(dateParts.year),
       Number(dateParts.month) - 1,
-      Number(dateParts.day)
-    ) - 330 * 60 * 1000
+      Number(dateParts.day),
+    ) -
+      330 * 60 * 1000,
   );
 
-  const tomorrowStart = new Date(
-    todayStart.getTime() + 24 * 60 * 60 * 1000
-  );
+  const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
 
-  const yesterdayStart = new Date(
-    todayStart.getTime() - 24 * 60 * 60 * 1000
-  );
+  const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
 
   return {
     todayStart,
@@ -389,11 +362,7 @@ const getIndiaDayBoundaries = (now = new Date()) => {
 };
 
 export const getTodayRevenue = async ({ restaurantId }) => {
-  const {
-    todayStart,
-    tomorrowStart,
-    yesterdayStart,
-  } = getIndiaDayBoundaries();
+  const { todayStart, tomorrowStart, yesterdayStart } = getIndiaDayBoundaries();
 
   const getRevenue = async (startDate, endDate) => {
     const result = await prisma.payment.aggregate({
@@ -429,7 +398,7 @@ export const getTodayRevenue = async ({ restaurantId }) => {
           (
             ((todayRevenue - yesterdayRevenue) / yesterdayRevenue) *
             100
-          ).toFixed(1)
+          ).toFixed(1),
         )
       : null;
 
@@ -439,4 +408,119 @@ export const getTodayRevenue = async ({ restaurantId }) => {
     changePercentage,
     currency: "INR",
   };
+};
+
+const getIndiaDateKey = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
+const getIndiaDateStart = (dateKey) => {
+  const [year, month, day] = dateKey.split("-").map(Number);
+
+  // India is UTC+05:30.
+  return new Date(Date.UTC(year, month - 1, day) - 330 * 60 * 1000);
+};
+
+export const getRevenueOverview = async ({ restaurantId, period }) => {
+  if (!["week", "month"].includes(period)) {
+    throw new Error("Invalid revenue period");
+  }
+
+  const todayKey = getIndiaDateKey();
+  const [year, month, day] = todayKey.split("-").map(Number);
+
+  const todayUtc = new Date(Date.UTC(year, month - 1, day));
+
+  let startKey;
+  let endKey;
+
+  if (period === "week") {
+    const dayOfWeek = todayUtc.getUTCDay();
+    const daysSinceMonday = (dayOfWeek + 6) % 7;
+
+    const monday = new Date(todayUtc);
+    monday.setUTCDate(monday.getUTCDate() - daysSinceMonday);
+
+    const nextMonday = new Date(monday);
+    nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
+
+    startKey = monday.toISOString().slice(0, 10);
+    endKey = nextMonday.toISOString().slice(0, 10);
+  } else {
+    const firstDay = new Date(Date.UTC(year, month - 1, 1));
+    const firstDayNextMonth = new Date(Date.UTC(year, month, 1));
+
+    startKey = firstDay.toISOString().slice(0, 10);
+    endKey = firstDayNextMonth.toISOString().slice(0, 10);
+  }
+
+  const startDate = getIndiaDateStart(startKey);
+  const endDate = getIndiaDateStart(endKey);
+
+  const payments = await prisma.payment.findMany({
+    where: {
+      restaurantId,
+      status: "CONFIRMED",
+      verifiedAt: {
+        gte: startDate,
+        lt: endDate,
+      },
+      bill: {
+        is: {
+          currency: "INR",
+        },
+      },
+    },
+    select: {
+      amount: true,
+      verifiedAt: true,
+    },
+  });
+
+  const revenueByDate = new Map();
+
+  for (const payment of payments) {
+    const dateKey = getIndiaDateKey(payment.verifiedAt);
+    const amount = Number(payment.amount);
+
+    revenueByDate.set(dateKey, (revenueByDate.get(dateKey) || 0) + amount);
+  }
+
+  const data = [];
+
+  for (
+    let current = new Date(`${startKey}T00:00:00.000Z`);
+    current < new Date(`${endKey}T00:00:00.000Z`);
+    current.setUTCDate(current.getUTCDate() + 1)
+  ) {
+    const date = current.toISOString().slice(0, 10);
+
+    const dayLabel = new Intl.DateTimeFormat(
+      "en-IN",
+      period === "week"
+        ? { weekday: "short", timeZone: "UTC" }
+        : { day: "numeric", timeZone: "UTC" },
+    ).format(current);
+
+    data.push({
+      date,
+      day: dayLabel,
+      revenue: Number((revenueByDate.get(date) || 0).toFixed(2)),
+    });
+  }
+
+  return data;
 };

@@ -110,4 +110,11 @@ router.get(
   fetchTodayRevenue
 );
 
+router.get(
+  "/revenue/overview",
+  authenticate,
+  authorize("billing.view"),
+  fetchRevenueOverview
+);
+
 export default router;

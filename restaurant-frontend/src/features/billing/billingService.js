@@ -1,4 +1,3 @@
-
 import api from "../../services/api";
 
 const billingService = {
@@ -22,9 +21,7 @@ const billingService = {
 
   // Generate a bill from a bill request.
   generateBill: async (requestId) => {
-    const response = await api.post(
-      `/billing/requests/${requestId}/generate`
-    );
+    const response = await api.post(`/billing/requests/${requestId}/generate`);
     return response.data;
   },
 
@@ -36,9 +33,7 @@ const billingService = {
 
   // Generate UPI QR for a bill.
   generateUpiQr: async (billId) => {
-    const response = await api.post(
-      `/billing/bills/${billId}/upi-qr`
-    );
+    const response = await api.post(`/billing/bills/${billId}/upi-qr`);
     return response.data;
   },
 
@@ -46,16 +41,21 @@ const billingService = {
   confirmPayment: async (billId, paymentData) => {
     const response = await api.post(
       `/billing/bills/${billId}/confirm-payment`,
-      paymentData
+      paymentData,
     );
     return response.data;
   },
 
   // Fetch finalized bill receipt.
   getReceipt: async (billId) => {
-    const response = await api.get(
-      `/billing/bills/${billId}/receipt`
-    );
+    const response = await api.get(`/billing/bills/${billId}/receipt`);
+    return response.data;
+  },
+  // Fetch daily revenue for the selected period.
+  getRevenueOverview: async (period = "week") => {
+    const response = await api.get("/billing/revenue/overview", {
+      params: { period },
+    });
     return response.data;
   },
 };
