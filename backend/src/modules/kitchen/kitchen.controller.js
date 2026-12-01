@@ -2,6 +2,7 @@
 import {
   getKitchenOrders,
   updateKitchenOrderStatus,
+  bulkUpdateKitchenOrderStatus,
 } from "./kitchen.service.js";
 
 export const listKitchenOrders = async (req, res, next) => {
@@ -20,7 +21,11 @@ export const listKitchenOrders = async (req, res, next) => {
   }
 };
 
-export const changeKitchenOrderStatus = async (req, res, next) => {
+export const changeKitchenOrderStatus = async (
+  req,
+  res,
+  next
+) => {
   try {
     const order = await updateKitchenOrderStatus({
       restaurantId: req.user.restaurantId,
@@ -48,6 +53,34 @@ export const changeKitchenOrderStatus = async (req, res, next) => {
       });
     }
 
+    next(error);
+  }
+};
+
+export const bulkChangeKitchenOrderStatus = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const result = await bulkUpdateKitchenOrderStatus({
+      restaurantId: req.user.restaurantId,
+      orderIds: req.validatedBody.orderIds,
+      status: req.validatedBody.status,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message:
+        `${result.updatedOrders.length} orders updated successfully`,
+      data: {
+        updatedOrders: result.updatedOrders,
+        rejectedIds: result.rejectedIds,
+        updatedCount: result.updatedOrders.length,
+        rejectedCount: result.rejectedIds.length,
+      },
+    });
+  } catch (error) {
     next(error);
   }
 };

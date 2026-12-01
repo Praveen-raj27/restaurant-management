@@ -14,6 +14,8 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
+  CheckSquare,
+  X,
 } from "lucide-react";
 
 import { getRestaurantSocket } from "../../services/socket";
@@ -30,9 +32,17 @@ function Kitchen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
+
+  const [selection, setSelection] = useState({
+    status: null,
+    ids: new Set(),
+  });
+
   const [collapsedSessions, setCollapsedSessions] = useState(
     () => new Set()
   );
+
   const [error, setError] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
 
@@ -141,6 +151,39 @@ function Kitchen() {
     };
   }, [accessToken, fetchOrders]);
 
+  // Remove selected orders if their status changes or they
+  // are no longer present in the current kitchen order list.
+  useEffect(() => {
+    setSelection((current) => {
+      if (!current.status || current.ids.size === 0) {
+        return current;
+      }
+
+      const eligibleIds = new Set(
+        orders
+          .filter(
+            (order) => order.status === current.status
+          )
+          .map((order) => order.id)
+      );
+
+      const nextIds = new Set(
+        [...current.ids].filter((id) =>
+          eligibleIds.has(id)
+        )
+      );
+
+      if (nextIds.size === current.ids.size) {
+        return current;
+      }
+
+      return {
+        status: nextIds.size > 0 ? current.status : null,
+        ids: nextIds,
+      };
+    });
+  }, [orders]);
+
   const handleStatusUpdate = async (orderId, status) => {
     try {
       setUpdatingId(orderId);
@@ -159,6 +202,149 @@ function Kitchen() {
       );
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  // Select or deselect an individual order.
+  // Only orders with the same status can be selected together.
+  const toggleOrderSelection = (order) => {
+    if (
+      !["PLACED", "PREPARING"].includes(order.status) ||
+      bulkUpdating ||
+      updatingId === order.id
+    ) {
+      return;
+    }
+
+    setSelection((current) => {
+      if (
+        current.status &&
+        current.status !== order.status
+      ) {
+        return current;
+      }
+
+      const nextIds = new Set(current.ids);
+
+      if (nextIds.has(order.id)) {
+        nextIds.delete(order.id);
+      } else {
+        nextIds.add(order.id);
+      }
+
+      return {
+        status: nextIds.size > 0 ? order.status : null,
+        ids: nextIds,
+      };
+    });
+  };
+
+  // Select or deselect all eligible orders in one table session.
+  const toggleGroupSelection = (status, orderIds) => {
+    if (
+      bulkUpdating ||
+      orderIds.length === 0
+    ) {
+      return;
+    }
+
+    setSelection((current) => {
+      if (
+        current.status &&
+        current.status !== status
+      ) {
+        return current;
+      }
+
+      const nextIds = new Set(current.ids);
+
+      const allSelected = orderIds.every((id) =>
+        nextIds.has(id)
+      );
+
+      if (allSelected) {
+        orderIds.forEach((id) => nextIds.delete(id));
+      } else {
+        orderIds.forEach((id) => nextIds.add(id));
+      }
+
+      return {
+        status: nextIds.size > 0 ? status : null,
+        ids: nextIds,
+      };
+    });
+  };
+
+  const clearSelection = () => {
+    setSelection({
+      status: null,
+      ids: new Set(),
+    });
+  };
+
+  // Send one bulk API request for all selected orders.
+  const handleBulkStatusUpdate = async () => {
+    if (
+      !selection.status ||
+      selection.ids.size === 0 ||
+      bulkUpdating
+    ) {
+      return;
+    }
+
+    const orderIds = [...selection.ids];
+
+    const nextStatus =
+      selection.status === "PLACED"
+        ? "PREPARING"
+        : "READY";
+
+    try {
+      setBulkUpdating(true);
+      setError("");
+
+      const response =
+        await kitchenService.bulkUpdateKitchenOrderStatus(
+          orderIds,
+          nextStatus
+        );
+
+      const result = response.data || {};
+      const updatedOrders = result.updatedOrders || [];
+      const updatedCount =
+        result.updatedCount ?? updatedOrders.length;
+      const rejectedCount =
+        result.rejectedCount ??
+        (result.rejectedIds || []).length;
+
+      // Update local orders with the server response.
+      setOrders((currentOrders) =>
+        currentOrders.map((order) => {
+          const updatedOrder = updatedOrders.find(
+            (updated) => updated.id === order.id
+          );
+
+          return updatedOrder || order;
+        })
+      );
+
+      clearSelection();
+
+      if (rejectedCount > 0) {
+        setError(
+          `${updatedCount} order(s) updated. ${rejectedCount} order(s) were skipped because their status had already changed.`
+        );
+
+        // Refresh to retrieve the latest status of rejected orders.
+        await fetchOrders();
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to update selected orders."
+      );
+    } finally {
+      setBulkUpdating(false);
     }
   };
 
@@ -269,15 +455,67 @@ function Kitchen() {
     (order) => order.status === "READY"
   ).length;
 
+  const selectedCount = selection.ids.size;
+
+  const bulkAction =
+    selection.status === "PLACED"
+      ? {
+          label: "Start Preparing",
+          nextStatus: "PREPARING",
+          icon: ChefHat,
+        }
+      : selection.status === "PREPARING"
+        ? {
+            label: "Mark Ready",
+            nextStatus: "READY",
+            icon: CheckCircle2,
+          }
+        : null;
+
+  const BulkActionIcon = bulkAction?.icon;
+
   const renderOrder = (order) => {
     const action = getNextAction(order.status);
     const ActionIcon = action?.icon;
 
+    const isSelectable = [
+      "PLACED",
+      "PREPARING",
+    ].includes(order.status);
+
+    const isSelected = selection.ids.has(order.id);
+
+    const selectionDisabled =
+      bulkUpdating ||
+      updatingId === order.id ||
+      Boolean(
+        selection.status &&
+        selection.status !== order.status
+      );
+
     return (
       <article
-        className={`kitchen-order-card status-${order.status.toLowerCase()}`}
+        className={`kitchen-order-card status-${order.status.toLowerCase()} ${
+          isSelected ? "order-selected" : ""
+        }`}
         key={order.id}
       >
+        {isSelectable && (
+          <label className="kitchen-order-select">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() =>
+                toggleOrderSelection(order)
+              }
+              disabled={selectionDisabled}
+              aria-label={`Select order ${order.id.slice(0, 8)}`}
+            />
+
+            <span>Select order</span>
+          </label>
+        )}
+
         <div className="kitchen-order-header">
           <div>
             <span className="kitchen-order-label">
@@ -348,7 +586,10 @@ function Kitchen() {
             onClick={() =>
               handleStatusUpdate(order.id, action.nextStatus)
             }
-            disabled={updatingId === order.id}
+            disabled={
+              updatingId === order.id ||
+              bulkUpdating
+            }
           >
             {updatingId === order.id ? (
               <LoaderCircle className="spin" size={17} />
@@ -414,7 +655,7 @@ function Kitchen() {
           <button
             className="kitchen-refresh-button"
             onClick={() => fetchOrders(true)}
-            disabled={refreshing}
+            disabled={refreshing || bulkUpdating}
           >
             <RefreshCw
               size={16}
@@ -442,6 +683,58 @@ function Kitchen() {
         </div>
       </div>
 
+      {selectedCount > 0 && bulkAction && (
+        <div className="kitchen-bulk-toolbar">
+          <div className="kitchen-bulk-toolbar-info">
+            <CheckSquare size={19} />
+
+            <div>
+              <strong>
+                {selectedCount} order(s) selected
+              </strong>
+
+              <span>
+                {selection.status === "PLACED"
+                  ? "New orders"
+                  : "Orders being prepared"}
+              </span>
+            </div>
+          </div>
+
+          <div className="kitchen-bulk-toolbar-actions">
+            <button
+              type="button"
+              className="kitchen-clear-selection-button"
+              onClick={clearSelection}
+              disabled={bulkUpdating}
+            >
+              <X size={16} />
+              Clear
+            </button>
+
+            <button
+              type="button"
+              className="kitchen-bulk-action-button"
+              onClick={handleBulkStatusUpdate}
+              disabled={bulkUpdating}
+            >
+              {bulkUpdating ? (
+                <LoaderCircle
+                  className="spin"
+                  size={17}
+                />
+              ) : (
+                <BulkActionIcon size={17} />
+              )}
+
+              {bulkUpdating
+                ? "Updating..."
+                : bulkAction.label}
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="kitchen-error">
           <AlertCircle size={18} />
@@ -460,17 +753,43 @@ function Kitchen() {
           {sessionGroups.map((group) => {
             const isCollapsed = collapsedSessions.has(group.key);
 
-            const groupPlacedCount = group.orders.filter(
+            const groupPlacedOrders = group.orders.filter(
               (order) => order.status === "PLACED"
-            ).length;
+            );
 
-            const groupPreparingCount = group.orders.filter(
+            const groupPreparingOrders = group.orders.filter(
               (order) => order.status === "PREPARING"
-            ).length;
+            );
+
+            const groupPlacedCount =
+              groupPlacedOrders.length;
+
+            const groupPreparingCount =
+              groupPreparingOrders.length;
 
             const groupReadyCount = group.orders.filter(
               (order) => order.status === "READY"
             ).length;
+
+            const placedIds = groupPlacedOrders.map(
+              (order) => order.id
+            );
+
+            const preparingIds = groupPreparingOrders.map(
+              (order) => order.id
+            );
+
+            const allPlacedSelected =
+              placedIds.length > 0 &&
+              placedIds.every((id) =>
+                selection.ids.has(id)
+              );
+
+            const allPreparingSelected =
+              preparingIds.length > 0 &&
+              preparingIds.every((id) =>
+                selection.ids.has(id)
+              );
 
             const oldestOrder = group.orders.reduce(
               (oldest, order) =>
@@ -486,65 +805,124 @@ function Kitchen() {
                 className="kitchen-session-group"
                 key={group.key}
               >
-                <button
-                  type="button"
-                  className="kitchen-session-header"
-                  onClick={() => toggleSession(group.key)}
-                  aria-expanded={!isCollapsed}
-                >
-                  <div className="kitchen-session-heading">
-                    <div className="kitchen-session-icon">
-                      <ClipboardList size={21} />
+                <div className="kitchen-session-header">
+                  <button
+                    type="button"
+                    className="kitchen-session-collapse-button"
+                    onClick={() => toggleSession(group.key)}
+                    aria-expanded={!isCollapsed}
+                    aria-label={`${
+                      isCollapsed ? "Expand" : "Collapse"
+                    } table ${group.tableNumber}`}
+                  >
+                    <div className="kitchen-session-heading">
+                      <div className="kitchen-session-icon">
+                        <ClipboardList size={21} />
+                      </div>
+
+                      <div>
+                        <span className="kitchen-order-label">
+                          TABLE
+                        </span>
+
+                        <h2>{group.tableNumber}</h2>
+
+                        <p>
+                          {group.orders.length}{" "}
+                          {group.orders.length === 1
+                            ? "order"
+                            : "orders"}{" "}
+                          · Oldest order{" "}
+                          {getElapsedTime(oldestOrder.placedAt)}
+                        </p>
+                      </div>
                     </div>
 
-                    <div>
-                      <span className="kitchen-order-label">
-                        TABLE
+                    <div className="kitchen-session-right">
+                      <div className="kitchen-session-counts">
+                        {groupPlacedCount > 0 && (
+                          <span className="session-count count-placed">
+                            {groupPlacedCount} New
+                          </span>
+                        )}
+
+                        {groupPreparingCount > 0 && (
+                          <span className="session-count count-preparing">
+                            {groupPreparingCount} Preparing
+                          </span>
+                        )}
+
+                        {groupReadyCount > 0 && (
+                          <span className="session-count count-ready">
+                            {groupReadyCount} Ready
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="kitchen-session-toggle">
+                        {isCollapsed ? (
+                          <ChevronDown size={21} />
+                        ) : (
+                          <ChevronUp size={21} />
+                        )}
                       </span>
-
-                      <h2>{group.tableNumber}</h2>
-
-                      <p>
-                        {group.orders.length}{" "}
-                        {group.orders.length === 1
-                          ? "order"
-                          : "orders"}{" "}
-                        · Oldest order{" "}
-                        {getElapsedTime(oldestOrder.placedAt)}
-                      </p>
                     </div>
+                  </button>
+
+                  <div className="kitchen-session-bulk-controls">
+                    {groupPlacedCount > 0 && (
+                      <label className="kitchen-select-all-label">
+                        <input
+                          type="checkbox"
+                          checked={allPlacedSelected}
+                          onChange={() =>
+                            toggleGroupSelection(
+                              "PLACED",
+                              placedIds
+                            )
+                          }
+                          disabled={
+                            bulkUpdating ||
+                            Boolean(
+                              selection.status &&
+                              selection.status !== "PLACED"
+                            )
+                          }
+                        />
+
+                        <span>
+                          Select new ({groupPlacedCount})
+                        </span>
+                      </label>
+                    )}
+
+                    {groupPreparingCount > 0 && (
+                      <label className="kitchen-select-all-label">
+                        <input
+                          type="checkbox"
+                          checked={allPreparingSelected}
+                          onChange={() =>
+                            toggleGroupSelection(
+                              "PREPARING",
+                              preparingIds
+                            )
+                          }
+                          disabled={
+                            bulkUpdating ||
+                            Boolean(
+                              selection.status &&
+                              selection.status !== "PREPARING"
+                            )
+                          }
+                        />
+
+                        <span>
+                          Select preparing ({groupPreparingCount})
+                        </span>
+                      </label>
+                    )}
                   </div>
-
-                  <div className="kitchen-session-right">
-                    <div className="kitchen-session-counts">
-                      {groupPlacedCount > 0 && (
-                        <span className="session-count count-placed">
-                          {groupPlacedCount} New
-                        </span>
-                      )}
-
-                      {groupPreparingCount > 0 && (
-                        <span className="session-count count-preparing">
-                          {groupPreparingCount} Preparing
-                        </span>
-                      )}
-
-                      {groupReadyCount > 0 && (
-                        <span className="session-count count-ready">
-                          {groupReadyCount} Ready
-                        </span>
-                      )}
-                    </div>
-
-                    <span className="kitchen-session-toggle">
-                      {isCollapsed ? (
-                        <ChevronDown size={21} />
-                      ) : (
-                        <ChevronUp size={21} />
-                      )}
-                    </span>
-                  </div>
-                </button>
+                </div>
 
                 {!isCollapsed && (
                   <div className="kitchen-session-orders">

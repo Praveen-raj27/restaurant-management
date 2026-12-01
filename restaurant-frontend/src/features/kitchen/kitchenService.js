@@ -15,9 +15,19 @@ const updateKitchenOrderStatus = async (orderId, status) => {
   return response.data;
 };
 
+const bulkUpdateKitchenOrderStatus = async (orderIds, status) => {
+  const response = await api.patch("/kitchen/orders/bulk-status", {
+    orderIds,
+    status,
+  });
+
+  return response.data;
+};
+
 const kitchenService = {
   getKitchenOrders,
   updateKitchenOrderStatus,
+  bulkUpdateKitchenOrderStatus,
 };
 
 export default kitchenService;

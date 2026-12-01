@@ -2,6 +2,27 @@
 import prisma from "../../config/prisma.js";
 import { getIO } from "../../config/socket.js";
 
+const orderInclude = {
+  table: {
+    select: {
+      id: true,
+      tableNumber: true,
+      name: true,
+    },
+  },
+  items: {
+    select: {
+      id: true,
+      menuItemId: true,
+      itemName: true,
+      variantName: true,
+      foodType: true,
+      quantity: true,
+      notes: true,
+    },
+  },
+};
+
 export const getKitchenOrders = async ({ restaurantId }) => {
   const orders = await prisma.order.findMany({
     where: {
@@ -10,26 +31,7 @@ export const getKitchenOrders = async ({ restaurantId }) => {
         in: ["PLACED", "PREPARING", "READY"],
       },
     },
-    include: {
-      table: {
-        select: {
-          id: true,
-          tableNumber: true,
-          name: true,
-        },
-      },
-      items: {
-        select: {
-          id: true,
-          menuItemId: true,
-          itemName: true,
-          variantName: true,
-          foodType: true,
-          quantity: true,
-          notes: true,
-        },
-      },
-    },
+    include: orderInclude,
     orderBy: {
       placedAt: "asc",
     },
@@ -39,14 +41,11 @@ export const getKitchenOrders = async ({ restaurantId }) => {
   return orders;
 };
 
-
-
 export const updateKitchenOrderStatus = async ({
   restaurantId,
   orderId,
   status,
 }) => {
-  // Update order inside the transaction.
   const updatedOrder = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: {
@@ -99,20 +98,10 @@ export const updateKitchenOrderStatus = async ({
       where: {
         id: orderId,
       },
-      include: {
-        table: {
-          select: {
-            id: true,
-            tableNumber: true,
-            name: true,
-          },
-        },
-        items: true,
-      },
+      include: orderInclude,
     });
   });
 
-  // Broadcast only after successful transaction commit.
   try {
     getIO()
       .to(`restaurant:${restaurantId}`)
@@ -122,4 +111,92 @@ export const updateKitchenOrderStatus = async ({
   }
 
   return updatedOrder;
+};
+
+// Bulk update orders with the same expected status transition.
+export const bulkUpdateKitchenOrderStatus = async ({
+  restaurantId,
+  orderIds,
+  status,
+}) => {
+  const expectedStatus = {
+    PREPARING: "PLACED",
+    READY: "PREPARING",
+  }[status];
+
+  if (!expectedStatus) {
+    throw new Error("INVALID_ORDER_STATUS_TRANSITION");
+  }
+
+  const timestamp = new Date();
+
+  const result = await prisma.$transaction(async (tx) => {
+    // A single conditional database update prevents stale
+    // selections from overwriting another employee's changes.
+    const updatedRows = await tx.order.updateManyAndReturn({
+      where: {
+        id: {
+          in: orderIds,
+        },
+        restaurantId,
+        status: expectedStatus,
+      },
+      data: {
+        status,
+        ...(status === "PREPARING" && {
+          preparingAt: timestamp,
+        }),
+        ...(status === "READY" && {
+          readyAt: timestamp,
+        }),
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    const updatedIds = updatedRows.map((order) => order.id);
+    const updatedIdSet = new Set(updatedIds);
+
+    const rejectedIds = orderIds.filter(
+      (id) => !updatedIdSet.has(id)
+    );
+
+    const updatedOrders = updatedIds.length
+      ? await tx.order.findMany({
+          where: {
+            id: {
+              in: updatedIds,
+            },
+            restaurantId,
+          },
+          include: orderInclude,
+        })
+      : [];
+
+    return {
+      updatedOrders,
+      rejectedIds,
+    };
+  });
+
+  // Preserve the existing Socket.IO event contract.
+  // Existing clients listening to order:updated continue working.
+  try {
+    const io = getIO();
+
+    result.updatedOrders.forEach((order) => {
+      io.to(`restaurant:${restaurantId}`).emit(
+        "order:updated",
+        order
+      );
+    });
+  } catch (error) {
+    console.error(
+      "Failed to emit bulk kitchen order updates:",
+      error
+    );
+  }
+
+  return result;
 };
