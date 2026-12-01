@@ -291,16 +291,66 @@
   font-size: 12px;
 }
 
-.demo-label {
-  padding: 6px 9px;
-  border-radius: 20px;
-  background: #F4EAE1;
-  color: #94633F;
-  font-size: 10px;
-  font-weight: 600;
-  white-space: nowrap;
+.recent-orders-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
+.orders-list {
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #c58b5a transparent;
+  box-sizing: border-box;
+}
+
+.orders-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.orders-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.orders-list::-webkit-scrollbar-thumb {
+  background: #c58b5a;
+  border-radius: 10px;
+}
+.order-row {
+  min-width: 0;
+}
+
+.order-main,
+.order-side {
+  min-width: 0;
+}
+
+/* Chrome, Safari and Edge */
+.orders-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.orders-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.orders-list::-webkit-scrollbar-thumb {
+  background: #c58b5a;
+  border-radius: 10px;
+}
+
+.orders-list::-webkit-scrollbar-thumb:hover {
+  background: #a97043;
+}
+
+@media (max-width: 768px) {
+  .orders-list {
+    max-height: 350px;
+  }
+}
 .orders-list {
   display: flex;
   flex-direction: column;
