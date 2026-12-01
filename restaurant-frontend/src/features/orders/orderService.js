@@ -1,4 +1,3 @@
-
 import api from "../../services/api";
 
 const orderService = {
@@ -9,6 +8,11 @@ const orderService = {
 
   getRecentOrders: async () => {
     const response = await api.get("/orders/recent");
+    return response.data;
+  },
+  // Fetch this week's popular menu items.
+  getPopularMenuItems: async () => {
+    const response = await api.get("/orders/popular-items");
     return response.data;
   },
 };

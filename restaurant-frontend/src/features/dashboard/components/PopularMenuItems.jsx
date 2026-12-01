@@ -1,35 +1,38 @@
-const popularItems = [
-  {
-    name: 'Chicken Biryani',
-    category: 'Main Course',
-    orders: 86,
-    revenue: '₹21,500',
-    percentage: 90,
-  },
-  {
-    name: 'Paneer Butter Masala',
-    category: 'Main Course',
-    orders: 64,
-    revenue: '₹16,000',
-    percentage: 70,
-  },
-  {
-    name: 'Masala Dosa',
-    category: 'South Indian',
-    orders: 52,
-    revenue: '₹7,800',
-    percentage: 55,
-  },
-  {
-    name: 'Veg Fried Rice',
-    category: 'Chinese',
-    orders: 38,
-    revenue: '₹6,840',
-    percentage: 40,
-  },
-];
+
+import { useCallback, useEffect, useState } from "react";
+import orderService from "../../orders/orderService";
 
 function PopularMenuItems() {
+  const [popularItems, setPopularItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchPopularItems = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await orderService.getPopularMenuItems();
+
+      setPopularItems(response.data || []);
+    } catch (err) {
+      console.error("Fetch popular menu items error:", err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to load popular menu items."
+      );
+
+      setPopularItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPopularItems();
+  }, [fetchPopularItems]);
+
   return (
     <div className="popular-items-card">
       <div className="section-card-header">
@@ -37,36 +40,54 @@ function PopularMenuItems() {
           <h3>Popular Menu Items</h3>
           <p>Best-performing dishes this week</p>
         </div>
-
-        <span className="demo-label">Demo data</span>
       </div>
 
-      <div className="popular-items-list">
-        {popularItems.map((item, index) => (
-          <div className="popular-item" key={item.name}>
-            <div className="popular-item-info">
-              <div className="popular-item-rank">
-                {index + 1}
+      {loading ? (
+        <div className="popular-items-message popular-items-loading">
+          <span className="popular-items-spinner" />
+          <span>Loading popular items...</span>
+        </div>
+      ) : error ? (
+        <div className="popular-items-message popular-items-error">
+          {error}
+        </div>
+      ) : popularItems.length === 0 ? (
+        <div className="popular-items-message">
+          No orders found for this week.
+        </div>
+      ) : (
+        <div className="popular-items-list">
+          {popularItems.map((item, index) => (
+            <div className="popular-item" key={item.name}>
+              <div className="popular-item-info">
+                <div className="popular-item-rank">
+                  {index + 1}
+                </div>
+
+                <div className="popular-item-details">
+                  <strong>{item.name}</strong>
+                  <span>
+                    {item.category} · {item.orders} orders
+                  </span>
+                </div>
               </div>
 
-              <div className="popular-item-details">
-                <strong>{item.name}</strong>
-                <span>{item.category} · {item.orders} orders</span>
-              </div>
-            </div>
+              <div className="popular-item-performance">
+                <strong>
+                  ₹{Number(item.revenue).toLocaleString("en-IN")}
+                </strong>
 
-            <div className="popular-item-performance">
-              <strong>{item.revenue}</strong>
-              <div className="performance-track">
-                <div
-                  className="performance-fill"
-                  style={{ width: `${item.percentage}%` }}
-                />
+                <div className="performance-track">
+                  <div
+                    className="performance-fill"
+                    style={{ width: `${item.percentage}%` }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

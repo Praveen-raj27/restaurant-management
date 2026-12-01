@@ -1,14 +1,7 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 
-import {
-  Clock,
-  CheckCircle,
-  ChefHat,
-  XCircle,
-  RefreshCw,
-} from "lucide-react";
+import { Clock, CheckCircle, ChefHat, XCircle, RefreshCw } from "lucide-react";
 
 import { getRestaurantSocket } from "../../../services/socket";
 import orderService from "../../orders/orderService";
@@ -59,9 +52,9 @@ const formatTime = (date) => {
 const getItemsSummary = (items = []) => {
   if (!items.length) return "No items";
 
-  const visibleItems = items.slice(0, 2).map(
-    (item) => `${item.quantity} × ${item.itemName}`
-  );
+  const visibleItems = items
+    .slice(0, 2)
+    .map((item) => `${item.quantity} × ${item.itemName}`);
 
   const remaining = items.length - visibleItems.length;
 
@@ -71,9 +64,7 @@ const getItemsSummary = (items = []) => {
 };
 
 function RecentOrders() {
-  const accessToken = useSelector(
-    (state) => state.auth.accessToken
-  );
+  const accessToken = useSelector((state) => state.auth.accessToken);
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -110,7 +101,7 @@ function RecentOrders() {
     const handleNewOrder = (newOrder) => {
       setOrders((currentOrders) => {
         const filteredOrders = currentOrders.filter(
-          (order) => order.id !== newOrder.id
+          (order) => order.id !== newOrder.id,
         );
 
         return [newOrder, ...filteredOrders].slice(0, 5);
@@ -122,10 +113,8 @@ function RecentOrders() {
     const handleOrderUpdated = (updatedOrder) => {
       setOrders((currentOrders) =>
         currentOrders.map((order) =>
-          order.id === updatedOrder.id
-            ? { ...order, ...updatedOrder }
-            : order
-        )
+          order.id === updatedOrder.id ? { ...order, ...updatedOrder } : order,
+        ),
       );
     };
 
@@ -164,8 +153,9 @@ function RecentOrders() {
 
       <div className="orders-list">
         {loading ? (
-          <div className="orders-message">
-            Loading recent orders...
+          <div className="orders-message orders-loading">
+            <span className="orders-spinner" />
+            <span>Loading recent orders...</span>
           </div>
         ) : error ? (
           <div className="orders-message orders-error">
@@ -175,9 +165,7 @@ function RecentOrders() {
             </button>
           </div>
         ) : orders.length === 0 ? (
-          <div className="orders-message">
-            No orders found yet.
-          </div>
+          <div className="orders-message">No orders found yet.</div>
         ) : (
           orders.map((order) => {
             const status = statusConfig[order.status] || {
@@ -196,9 +184,7 @@ function RecentOrders() {
                   </div>
 
                   <div className="order-details">
-                    {order.table
-                      ? `Table ${order.table.tableNumber} · `
-                      : ""}
+                    {order.table ? `Table ${order.table.tableNumber} · ` : ""}
                     {getItemsSummary(order.items)}
                   </div>
 
@@ -208,13 +194,9 @@ function RecentOrders() {
                 </div>
 
                 <div className="order-side">
-                  <strong>
-                    {formatAmount(order.totalAmount)}
-                  </strong>
+                  <strong>{formatAmount(order.totalAmount)}</strong>
 
-                  <span
-                    className={`order-status ${status.className}`}
-                  >
+                  <span className={`order-status ${status.className}`}>
                     <StatusIcon size={13} />
                     {status.label}
                   </span>

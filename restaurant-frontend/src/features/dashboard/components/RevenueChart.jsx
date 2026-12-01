@@ -60,7 +60,10 @@ function RevenueChart() {
 
       <div className="chart-container">
         {loading ? (
-          <div className="chart-message">Loading revenue...</div>
+          <div className="chart-message chart-loading">
+            <span className="chart-spinner" />
+            <span>Loading revenue...</span>
+          </div>
         ) : error ? (
           <div className="chart-message chart-error">{error}</div>
         ) : revenueData.length === 0 ? (

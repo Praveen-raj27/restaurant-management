@@ -6,7 +6,8 @@ import { authenticate, authorize } from "../../middlewares/auth.middleware.js";
 import {
   addOrder,
   getOrderCount,
-  listRecentOrders
+  listRecentOrders,
+  listPopularMenuItems
 } from "./order.controller.js";
 
 import { validateCreateOrder } from "./order.validation.js";
@@ -37,6 +38,14 @@ router.get(
   authenticate,
   authorize("orders.view"),
   listRecentOrders,
+);
+
+// Retrieve this week's most popular menu items.
+router.get(
+  "/popular-items",
+  authenticate,
+  authorize("orders.view"),
+  listPopularMenuItems,
 );
 
 export default router;

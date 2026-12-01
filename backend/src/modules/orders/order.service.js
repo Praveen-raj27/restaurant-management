@@ -289,3 +289,128 @@ export const getRecentOrders = async ({ restaurantId }) => {
     },
   });
 };
+
+
+
+const getIndiaDateKey = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value])
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
+const getIndiaDateStart = (dateKey) => {
+  const [year, month, day] = dateKey.split("-").map(Number);
+
+  return new Date(
+    Date.UTC(year, month - 1, day) - 330 * 60 * 1000
+  );
+};
+
+export const getPopularMenuItems = async ({ restaurantId }) => {
+  const todayKey = getIndiaDateKey();
+  const [year, month, day] = todayKey.split("-").map(Number);
+
+  const todayUtc = new Date(Date.UTC(year, month - 1, day));
+
+  // Find Monday of the current week.
+  const daysSinceMonday = (todayUtc.getUTCDay() + 6) % 7;
+
+  const monday = new Date(todayUtc);
+  monday.setUTCDate(monday.getUTCDate() - daysSinceMonday);
+
+  const startDate = getIndiaDateStart(
+    monday.toISOString().slice(0, 10)
+  );
+
+  const endDate = getIndiaDateStart(todayKey) ;
+  const tomorrowDate = new Date(endDate.getTime() + 24 * 60 * 60 * 1000);
+
+  const orderItems = await prisma.orderItem.findMany({
+    where: {
+      order: {
+        is: {
+          restaurantId,
+          status: {
+            not: "CANCELLED",
+          },
+          placedAt: {
+            gte: startDate,
+            lt: tomorrowDate,
+          },
+        },
+      },
+    },
+    select: {
+      menuItemId: true,
+      itemName: true,
+      quantity: true,
+      totalPrice: true,
+      order: {
+        select: {
+          id: true,
+        },
+      },
+      menuItem: {
+        select: {
+          category: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const itemMap = new Map();
+
+  for (const item of orderItems) {
+    // Keep deleted/unlinked menu items grouped by their snapshot name.
+    const key = item.menuItemId || item.itemName.trim().toLowerCase();
+
+    if (!itemMap.has(key)) {
+      itemMap.set(key, {
+        name: item.itemName,
+        category: item.menuItem?.category?.name || "Uncategorized",
+        orders: new Set(),
+        revenue: 0,
+      });
+    }
+
+    const popularItem = itemMap.get(key);
+
+    popularItem.orders.add(item.order.id);
+    popularItem.revenue += Number(item.totalPrice);
+  }
+
+  const items = Array.from(itemMap.values())
+    .map((item) => ({
+      name: item.name,
+      category: item.category,
+      orders: item.orders.size,
+      revenue: Number(item.revenue.toFixed(2)),
+    }))
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 4);
+
+  const highestRevenue = items[0]?.revenue || 0;
+
+  return items.map((item) => ({
+    ...item,
+    percentage:
+      highestRevenue > 0
+        ? Math.round((item.revenue / highestRevenue) * 100)
+        : 0,
+  }));
+};

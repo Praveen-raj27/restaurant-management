@@ -1,9 +1,9 @@
-
 import {
   createOrder,
   markOrderAsServed,
   getTotalOrders,
-  getRecentOrders
+  getRecentOrders,
+  getPopularMenuItems,
 } from "./order.service.js";
 
 export const addOrder = async (req, res, next) => {
@@ -29,22 +29,13 @@ export const addOrder = async (req, res, next) => {
         409,
         "Open a table session before creating an order",
       ],
-      MENU_ITEM_NOT_AVAILABLE: [
-        400,
-        "One or more menu items are unavailable",
-      ],
-      VARIANT_REQUIRED: [
-        400,
-        "Please select a menu item variant",
-      ],
+      MENU_ITEM_NOT_AVAILABLE: [400, "One or more menu items are unavailable"],
+      VARIANT_REQUIRED: [400, "Please select a menu item variant"],
       INVALID_OR_UNAVAILABLE_VARIANT: [
         400,
         "Selected variant is invalid or unavailable",
       ],
-      VARIANT_NOT_ALLOWED: [
-        400,
-        "This menu item does not support variants",
-      ],
+      VARIANT_NOT_ALLOWED: [400, "This menu item does not support variants"],
       MENU_ITEM_PRICE_NOT_CONFIGURED: [
         400,
         "Menu item price is not configured",
@@ -79,10 +70,7 @@ export const serveOrder = async (req, res, next) => {
   } catch (error) {
     const errors = {
       ORDER_NOT_FOUND: [404, "Order not found"],
-      ORDER_NOT_READY: [
-        409,
-        "Only READY orders can be marked as served",
-      ],
+      ORDER_NOT_READY: [409, "Only READY orders can be marked as served"],
     };
 
     const result = errors[error.message];
@@ -124,6 +112,22 @@ export const listRecentOrders = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: orders,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const listPopularMenuItems = async (req, res, next) => {
+  try {
+    const items = await getPopularMenuItems({
+      restaurantId: req.user.restaurantId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Popular menu items retrieved successfully",
+      data: items,
     });
   } catch (error) {
     return next(error);
