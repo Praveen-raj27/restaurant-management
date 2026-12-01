@@ -24,7 +24,7 @@ const navigation = [
         name: "Dashboard",
         path: "/dashboard",
         icon: LayoutDashboard,
-        roles: ["OWNER", "MANAGER", "WAITER"],
+        roles: ["OWNER", "MANAGER"],
       },
     ],
   },
