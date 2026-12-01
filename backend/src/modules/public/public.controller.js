@@ -1,3 +1,4 @@
+
 import {
   validateTableQrToken,
   getPublicMenuByQrToken,
@@ -16,7 +17,11 @@ const handlePublicError = (error, res, next) => {
     },
     OPEN_SESSION_NOT_FOUND: {
       status: 409,
-      message: "No open table session found. Please ask staff for assistance.",
+      message: "No open table session found. Please scan the QR code again.",
+    },
+    SESSION_CLOSED: {
+      status: 409,
+      message: "This table session has ended. Please scan the QR code again to continue.",
     },
     INVALID_OR_UNAVAILABLE_MENU_ITEM: {
       status: 400,
@@ -41,6 +46,10 @@ const handlePublicError = (error, res, next) => {
     INVALID_IDEMPOTENCY_KEY: {
       status: 400,
       message: "A valid idempotency key is required.",
+    },
+    INVALID_SESSION: {
+      status: 409,
+      message: "Invalid table session. Please scan the QR code again.",
     },
   };
 

@@ -165,18 +165,19 @@ export const getPublicMenuByQrToken = async (qrToken) => {
   };
 };
 
-
-
-
-
 export const placeGuestOrder = async ({
   qrToken,
+  sessionId,
   items,
   notes,
   idempotencyKey,
 }) => {
   if (!qrToken || typeof qrToken !== "string") {
     throw new Error("INVALID_QR_TOKEN");
+  }
+
+  if (!sessionId || typeof sessionId !== "string") {
+    throw new Error("INVALID_SESSION");
   }
 
   if (
@@ -202,6 +203,7 @@ export const placeGuestOrder = async ({
   };
 
   // 1. Check whether this checkout request was already processed.
+  // Preserve idempotency even if the session has subsequently closed.
   const existingOrder = await prisma.order.findUnique({
     where: {
       idempotencyKey,
@@ -250,21 +252,27 @@ export const placeGuestOrder = async ({
             throw new Error("TABLE_NOT_OCCUPIED");
           }
 
-          // 3. Resolve the active table session.
+          // 3. Validate the exact session supplied by the guest.
+          // Never fall back to another open session.
           const session = await tx.tableSession.findFirst({
             where: {
+              id: sessionId,
               restaurantId: table.restaurantId,
               tableId: table.id,
-              status: "OPEN",
             },
             select: {
               id: true,
+              status: true,
               assignedWaiterMembershipId: true,
             },
           });
 
           if (!session) {
-            throw new Error("OPEN_SESSION_NOT_FOUND");
+            throw new Error("INVALID_SESSION");
+          }
+
+          if (session.status !== "OPEN") {
+            throw new Error("SESSION_CLOSED");
           }
 
           // 4. Resolve waiter assignment based on restaurant mode.
@@ -396,7 +404,7 @@ export const placeGuestOrder = async ({
             };
           });
 
-          // 6. Create order linked to the session and assigned waiter.
+          // 6. Create order linked to the validated session.
           const createdOrder = await tx.order.create({
             data: {
               restaurantId: table.restaurantId,
@@ -461,6 +469,3 @@ export const placeGuestOrder = async ({
 
   return order;
 };
-
-
-

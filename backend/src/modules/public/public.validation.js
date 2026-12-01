@@ -14,6 +14,8 @@ const placeOrderSchema = z.object({
     .length(64, "Invalid QR token format")
     .regex(/^[a-f0-9]{64}$/, "Invalid QR token format"),
 
+  sessionId: z.string().uuid("Invalid table session ID"),
+
   items: z
     .array(
       z.object({

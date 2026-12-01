@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -34,13 +33,10 @@ const generateIdempotencyKey = () => {
     (character) => {
       const random = Math.floor(Math.random() * 16);
 
-      const value =
-        character === "x"
-          ? random
-          : (random & 0x3) | 0x8;
+      const value = character === "x" ? random : (random & 0x3) | 0x8;
 
       return value.toString(16);
-    }
+    },
   );
 };
 
@@ -88,7 +84,7 @@ function GuestMenu() {
         if (isMounted) {
           setError(
             err.response?.data?.message ||
-              "Unable to load the menu. Please try again."
+              "Unable to load the menu. Please try again.",
           );
         }
       } finally {
@@ -115,15 +111,13 @@ function GuestMenu() {
     const cartKey = `${item.id}-${variant?.id || "default"}`;
 
     setCart((currentCart) => {
-      const existing = currentCart.find(
-        (entry) => entry.key === cartKey
-      );
+      const existing = currentCart.find((entry) => entry.key === cartKey);
 
       if (existing) {
         return currentCart.map((entry) =>
           entry.key === cartKey
             ? { ...entry, quantity: entry.quantity + 1 }
-            : entry
+            : entry,
         );
       }
 
@@ -151,38 +145,31 @@ function GuestMenu() {
         .map((entry) =>
           entry.key === key
             ? { ...entry, quantity: entry.quantity + change }
-            : entry
+            : entry,
         )
-        .filter((entry) => entry.quantity > 0)
+        .filter((entry) => entry.quantity > 0),
     );
   };
 
   const removeFromCart = (key) => {
     if (isPlacingOrder) return;
 
-    setCart((currentCart) =>
-      currentCart.filter((entry) => entry.key !== key)
-    );
+    setCart((currentCart) => currentCart.filter((entry) => entry.key !== key));
   };
 
   const getCartQuantity = (itemId, variantId = null) => {
     const entry = cart.find(
-      (item) =>
-        item.itemId === itemId &&
-        item.variantId === variantId
+      (item) => item.itemId === itemId && item.variantId === variantId,
     );
 
     return entry?.quantity || 0;
   };
 
-  const cartCount = cart.reduce(
-    (total, entry) => total + entry.quantity,
-    0
-  );
+  const cartCount = cart.reduce((total, entry) => total + entry.quantity, 0);
 
   const cartTotal = cart.reduce(
     (total, entry) => total + entry.price * entry.quantity,
-    0
+    0,
   );
 
   const formatPrice = (price) =>
@@ -193,6 +180,7 @@ function GuestMenu() {
       orderSubmissionRef.current ||
       !qrToken ||
       !table.hasOpenSession ||
+      !table.sessionId ||
       cart.length === 0
     ) {
       return;
@@ -205,6 +193,7 @@ function GuestMenu() {
     try {
       const payload = {
         qrToken,
+        sessionId: table.sessionId,
         items: cart.map((entry) => ({
           menuItemId: entry.itemId,
           variantId: entry.variantId,
@@ -220,7 +209,7 @@ function GuestMenu() {
 
       const response = await guestService.placeOrder(
         payload,
-        idempotencyKeyRef.current
+        idempotencyKeyRef.current,
       );
 
       const order = response.data;
@@ -236,12 +225,12 @@ function GuestMenu() {
 
       if (!err.response) {
         setOrderError(
-          "We couldn't confirm your order because the connection was interrupted. Please try again. Your previous request will be checked to prevent duplicate orders."
+          "We couldn't confirm your order because the connection was interrupted. Please try again. Your previous request will be checked to prevent duplicate orders.",
         );
       } else {
         setOrderError(
           err.response.data?.message ||
-            "We couldn't place your order. Please try again."
+            "We couldn't place your order. Please try again.",
         );
       }
     } finally {
@@ -254,7 +243,7 @@ function GuestMenu() {
     ?.map((category) => ({
       ...category,
       menuItems: category.menuItems.filter((item) =>
-        item.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
+        item.name.toLowerCase().includes(searchTerm.trim().toLowerCase()),
       ),
     }))
     .filter((category) => category.menuItems.length > 0);
@@ -345,9 +334,7 @@ function GuestMenu() {
       <section className="guest-table-info">
         <div>
           <span>Your table</span>
-          <strong>
-            {table.name || `Table ${table.tableNumber}`}
-          </strong>
+          <strong>{table.name || `Table ${table.tableNumber}`}</strong>
         </div>
 
         <span
@@ -361,8 +348,8 @@ function GuestMenu() {
 
       {!table.hasOpenSession && (
         <div className="guest-notice">
-          A staff member needs to open your table session before you can
-          place an order.
+          A staff member needs to open your table session before you can place
+          an order.
         </div>
       )}
 
@@ -382,9 +369,7 @@ function GuestMenu() {
             <h3>No dishes found</h3>
             <p>Try searching with a different dish name.</p>
 
-            <button onClick={() => setSearchTerm("")}>
-              Clear search
-            </button>
+            <button onClick={() => setSearchTerm("")}>Clear search</button>
           </div>
         ) : (
           filteredCategories.map((category) => (
@@ -399,15 +384,12 @@ function GuestMenu() {
               <div className="guest-category-heading">
                 <h3>{category.name}</h3>
 
-                {category.description && (
-                  <p>{category.description}</p>
-                )}
+                {category.description && <p>{category.description}</p>}
               </div>
 
               <div className="guest-items-grid">
                 {category.menuItems.map((item) => {
-                  const selectedVariantId =
-                    selectedVariants[item.id] || "";
+                  const selectedVariantId = selectedVariants[item.id] || "";
 
                   const selectedVariantQuantity = selectedVariantId
                     ? getCartQuantity(item.id, selectedVariantId)
@@ -435,9 +417,7 @@ function GuestMenu() {
 
                           <span
                             className={`guest-food-indicator ${
-                              item.foodType === "NON_VEG"
-                                ? "non-veg"
-                                : "veg"
+                              item.foodType === "NON_VEG" ? "non-veg" : "veg"
                             }`}
                             title={item.foodType.replace("_", " ")}
                             role="img"
@@ -476,10 +456,7 @@ function GuestMenu() {
                               <option value="">Choose an option</option>
 
                               {item.variants.map((variant) => (
-                                <option
-                                  key={variant.id}
-                                  value={variant.id}
-                                >
+                                <option key={variant.id} value={variant.id}>
                                   {variant.name} - {formatPrice(variant.price)}
                                 </option>
                               ))}
@@ -492,7 +469,7 @@ function GuestMenu() {
                                   onClick={() =>
                                     updateQuantity(
                                       `${item.id}-${selectedVariantId}`,
-                                      -1
+                                      -1,
                                     )
                                   }
                                   aria-label="Decrease quantity"
@@ -500,16 +477,13 @@ function GuestMenu() {
                                   <Minus size={15} />
                                 </button>
 
-                                <strong>
-                                  {selectedVariantQuantity}
-                                </strong>
+                                <strong>{selectedVariantQuantity}</strong>
 
                                 <button
                                   disabled={isPlacingOrder}
                                   onClick={() => {
                                     const variant = item.variants.find(
-                                      (entry) =>
-                                        entry.id === selectedVariantId
+                                      (entry) => entry.id === selectedVariantId,
                                     );
 
                                     if (variant) addToCart(item, variant);
@@ -529,8 +503,7 @@ function GuestMenu() {
                                 }
                                 onClick={() => {
                                   const variant = item.variants.find(
-                                    (entry) =>
-                                      entry.id === selectedVariantId
+                                    (entry) => entry.id === selectedVariantId,
                                   );
 
                                   if (variant) addToCart(item, variant);
@@ -552,10 +525,7 @@ function GuestMenu() {
                                 <button
                                   disabled={isPlacingOrder}
                                   onClick={() =>
-                                    updateQuantity(
-                                      `${item.id}-default`,
-                                      -1
-                                    )
+                                    updateQuantity(`${item.id}-default`, -1)
                                   }
                                   aria-label="Decrease quantity"
                                 >
@@ -642,10 +612,7 @@ function GuestMenu() {
       )}
 
       {cartCount > 0 && table.hasOpenSession && (
-        <button
-          className="guest-cart-bar"
-          onClick={() => setIsCartOpen(true)}
-        >
+        <button className="guest-cart-bar" onClick={() => setIsCartOpen(true)}>
           <span className="guest-cart-bar-count">
             <ShoppingCart size={19} />
             {cartCount} {cartCount === 1 ? "item" : "items"}
@@ -688,9 +655,7 @@ function GuestMenu() {
                   <div className="guest-cart-line-info">
                     <strong>{entry.name}</strong>
 
-                    {entry.variantName && (
-                      <span>{entry.variantName}</span>
-                    )}
+                    {entry.variantName && <span>{entry.variantName}</span>}
 
                     <small>{formatPrice(entry.price)}</small>
                   </div>
@@ -740,8 +705,8 @@ function GuestMenu() {
               </div>
 
               <p>
-                Taxes and additional charges, if applicable, will be
-                calculated at checkout.
+                Taxes and additional charges, if applicable, will be calculated
+                at checkout.
               </p>
 
               {orderError && (
@@ -777,9 +742,7 @@ function GuestMenu() {
             <div className="guest-order-success-details">
               <div>
                 <span>Order ID</span>
-                <strong>
-                  {placedOrder.id?.slice(0, 8).toUpperCase()}
-                </strong>
+                <strong>{placedOrder.id?.slice(0, 8).toUpperCase()}</strong>
               </div>
 
               <div>
