@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
 import {
@@ -11,6 +11,9 @@ import {
   LoaderCircle,
   Wifi,
   WifiOff,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
 } from "lucide-react";
 
 import { getRestaurantSocket } from "../../services/socket";
@@ -27,6 +30,9 @@ function Kitchen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [collapsedSessions, setCollapsedSessions] = useState(
+    () => new Set()
+  );
   const [error, setError] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
 
@@ -51,7 +57,7 @@ function Kitchen() {
     }
   }, []);
 
-  // Shared Socket.IO connection
+  // Shared Socket.IO connection.
   useEffect(() => {
     if (!accessToken) {
       setLoading(false);
@@ -67,8 +73,6 @@ function Kitchen() {
       console.log("Kitchen socket connected");
 
       setSocketConnected(true);
-
-      // Recover orders missed while disconnected.
       fetchOrders();
     };
 
@@ -121,8 +125,6 @@ function Kitchen() {
     socket.on("order:new", handleNewOrder);
     socket.on("order:updated", handleOrderUpdated);
 
-    // If the shared socket is already connected,
-    // handle the current connection immediately.
     if (socket.connected) {
       handleConnect();
     }
@@ -160,6 +162,20 @@ function Kitchen() {
     }
   };
 
+  const toggleSession = (sessionKey) => {
+    setCollapsedSessions((current) => {
+      const next = new Set(current);
+
+      if (next.has(sessionKey)) {
+        next.delete(sessionKey);
+      } else {
+        next.add(sessionKey);
+      }
+
+      return next;
+    });
+  };
+
   const getNextAction = (status) => {
     if (status === "PLACED") {
       return {
@@ -181,6 +197,8 @@ function Kitchen() {
   };
 
   const formatTime = (date) => {
+    if (!date) return "—";
+
     return new Date(date).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -188,6 +206,8 @@ function Kitchen() {
   };
 
   const getElapsedTime = (date) => {
+    if (!date) return "—";
+
     const minutes = Math.max(
       0,
       Math.floor(
@@ -197,6 +217,45 @@ function Kitchen() {
 
     return `${minutes} min ago`;
   };
+
+  // Group orders by table session.
+  // Orders without a session ID remain separate.
+  const sessionGroups = useMemo(() => {
+    const groups = new Map();
+
+    orders.forEach((order) => {
+      const sessionKey = order.sessionId
+        ? `session-${order.sessionId}`
+        : `order-${order.id}`;
+
+      if (!groups.has(sessionKey)) {
+        groups.set(sessionKey, {
+          key: sessionKey,
+          sessionId: order.sessionId || null,
+          tableNumber: order.table?.tableNumber ?? "—",
+          orders: [],
+        });
+      }
+
+      groups.get(sessionKey).orders.push(order);
+    });
+
+    return Array.from(groups.values()).sort((a, b) => {
+      const aTime = Math.min(
+        ...a.orders.map((order) =>
+          new Date(order.placedAt || 0).getTime()
+        )
+      );
+
+      const bTime = Math.min(
+        ...b.orders.map((order) =>
+          new Date(order.placedAt || 0).getTime()
+        )
+      );
+
+      return aTime - bTime;
+    });
+  }, [orders]);
 
   const placedCount = orders.filter(
     (order) => order.status === "PLACED"
@@ -209,6 +268,114 @@ function Kitchen() {
   const readyCount = orders.filter(
     (order) => order.status === "READY"
   ).length;
+
+  const renderOrder = (order) => {
+    const action = getNextAction(order.status);
+    const ActionIcon = action?.icon;
+
+    return (
+      <article
+        className={`kitchen-order-card status-${order.status.toLowerCase()}`}
+        key={order.id}
+      >
+        <div className="kitchen-order-header">
+          <div>
+            <span className="kitchen-order-label">
+              ORDER
+            </span>
+
+            <h3>
+              #{order.id.slice(0, 8).toUpperCase()}
+            </h3>
+          </div>
+
+          <span
+            className={`kitchen-status status-${order.status.toLowerCase()}`}
+          >
+            {order.status.replace("_", " ")}
+          </span>
+        </div>
+
+        <div className="kitchen-order-meta">
+          <div>
+            <span>Placed at</span>
+            <strong>{formatTime(order.placedAt)}</strong>
+          </div>
+
+          <div>
+            <span>Waiting</span>
+            <strong>{getElapsedTime(order.placedAt)}</strong>
+          </div>
+        </div>
+
+        <div className="kitchen-order-items">
+          <h4>Order Items</h4>
+
+          {(order.items || []).map((item) => (
+            <div
+              className="kitchen-order-item"
+              key={item.id}
+            >
+              <div className="kitchen-item-info">
+                <strong>{item.itemName}</strong>
+
+                {item.variantName && (
+                  <span>{item.variantName}</span>
+                )}
+
+                {item.notes && (
+                  <p>Note: {item.notes}</p>
+                )}
+              </div>
+
+              <strong className="kitchen-item-quantity">
+                × {item.quantity}
+              </strong>
+            </div>
+          ))}
+        </div>
+
+        {order.notes && (
+          <div className="kitchen-order-notes">
+            <strong>Order instructions</strong>
+            <p>{order.notes}</p>
+          </div>
+        )}
+
+        {action && (
+          <button
+            className={`kitchen-action-button action-${action.nextStatus.toLowerCase()}`}
+            onClick={() =>
+              handleStatusUpdate(order.id, action.nextStatus)
+            }
+            disabled={updatingId === order.id}
+          >
+            {updatingId === order.id ? (
+              <LoaderCircle className="spin" size={17} />
+            ) : (
+              <ActionIcon size={17} />
+            )}
+
+            {updatingId === order.id
+              ? "Updating..."
+              : action.label}
+          </button>
+        )}
+
+        {order.status === "READY" && (
+          <div className="kitchen-ready-message">
+            <CheckCircle2 size={17} />
+            Ready for waiter pickup
+          </div>
+        )}
+
+        <div className="kitchen-order-footer">
+          <Clock size={14} />
+          <span>Real-time order updates enabled</span>
+        </div>
+      </article>
+    );
+  };
 
   if (loading) {
     return (
@@ -289,126 +456,102 @@ function Kitchen() {
           <p>New orders will appear here automatically.</p>
         </div>
       ) : (
-        <div className="kitchen-orders-grid">
-          {orders.map((order) => {
-            const action = getNextAction(order.status);
-            const ActionIcon = action?.icon;
+        <div className="kitchen-session-list">
+          {sessionGroups.map((group) => {
+            const isCollapsed = collapsedSessions.has(group.key);
+
+            const groupPlacedCount = group.orders.filter(
+              (order) => order.status === "PLACED"
+            ).length;
+
+            const groupPreparingCount = group.orders.filter(
+              (order) => order.status === "PREPARING"
+            ).length;
+
+            const groupReadyCount = group.orders.filter(
+              (order) => order.status === "READY"
+            ).length;
+
+            const oldestOrder = group.orders.reduce(
+              (oldest, order) =>
+                new Date(order.placedAt || 0) <
+                new Date(oldest.placedAt || 0)
+                  ? order
+                  : oldest,
+              group.orders[0]
+            );
 
             return (
-              <article
-                className={`kitchen-order-card status-${order.status.toLowerCase()}`}
-                key={order.id}
+              <section
+                className="kitchen-session-group"
+                key={group.key}
               >
-                <div className="kitchen-order-header">
-                  <div>
-                    <span className="kitchen-order-label">
-                      ORDER
-                    </span>
-                    <h3>
-                      #{order.id.slice(0, 8).toUpperCase()}
-                    </h3>
-                  </div>
-
-                  <span
-                    className={`kitchen-status status-${order.status.toLowerCase()}`}
-                  >
-                    {order.status.replace("_", " ")}
-                  </span>
-                </div>
-
-                <div className="kitchen-order-meta">
-                  <div>
-                    <span>Table</span>
-                    <strong>
-                      {order.table?.tableNumber ?? "—"}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <span>Placed at</span>
-                    <strong>{formatTime(order.placedAt)}</strong>
-                  </div>
-
-                  <div>
-                    <span>Waiting</span>
-                    <strong>
-                      {getElapsedTime(order.placedAt)}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="kitchen-order-items">
-                  <h4>Order Items</h4>
-
-                  {order.items.map((item) => (
-                    <div
-                      className="kitchen-order-item"
-                      key={item.id}
-                    >
-                      <div className="kitchen-item-info">
-                        <strong>{item.itemName}</strong>
-
-                        {item.variantName && (
-                          <span>{item.variantName}</span>
-                        )}
-
-                        {item.notes && (
-                          <p>Note: {item.notes}</p>
-                        )}
-                      </div>
-
-                      <strong className="kitchen-item-quantity">
-                        × {item.quantity}
-                      </strong>
+                <button
+                  type="button"
+                  className="kitchen-session-header"
+                  onClick={() => toggleSession(group.key)}
+                  aria-expanded={!isCollapsed}
+                >
+                  <div className="kitchen-session-heading">
+                    <div className="kitchen-session-icon">
+                      <ClipboardList size={21} />
                     </div>
-                  ))}
-                </div>
 
-                {order.notes && (
-                  <div className="kitchen-order-notes">
-                    <strong>Order instructions</strong>
-                    <p>{order.notes}</p>
+                    <div>
+                      <span className="kitchen-order-label">
+                        TABLE
+                      </span>
+
+                      <h2>{group.tableNumber}</h2>
+
+                      <p>
+                        {group.orders.length}{" "}
+                        {group.orders.length === 1
+                          ? "order"
+                          : "orders"}{" "}
+                        · Oldest order{" "}
+                        {getElapsedTime(oldestOrder.placedAt)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="kitchen-session-right">
+                    <div className="kitchen-session-counts">
+                      {groupPlacedCount > 0 && (
+                        <span className="session-count count-placed">
+                          {groupPlacedCount} New
+                        </span>
+                      )}
+
+                      {groupPreparingCount > 0 && (
+                        <span className="session-count count-preparing">
+                          {groupPreparingCount} Preparing
+                        </span>
+                      )}
+
+                      {groupReadyCount > 0 && (
+                        <span className="session-count count-ready">
+                          {groupReadyCount} Ready
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="kitchen-session-toggle">
+                      {isCollapsed ? (
+                        <ChevronDown size={21} />
+                      ) : (
+                        <ChevronUp size={21} />
+                      )}
+                    </span>
+                  </div>
+                </button>
+
+                {!isCollapsed && (
+                  <div className="kitchen-session-orders">
+                    {group.orders.map(renderOrder)}
                   </div>
                 )}
-
-                {action && (
-                  <button
-                    className={`kitchen-action-button action-${action.nextStatus.toLowerCase()}`}
-                    onClick={() =>
-                      handleStatusUpdate(
-                        order.id,
-                        action.nextStatus
-                      )
-                    }
-                    disabled={updatingId === order.id}
-                  >
-                    {updatingId === order.id ? (
-                      <LoaderCircle
-                        className="spin"
-                        size={17}
-                      />
-                    ) : (
-                      <ActionIcon size={17} />
-                    )}
-
-                    {updatingId === order.id
-                      ? "Updating..."
-                      : action.label}
-                  </button>
-                )}
-
-                {order.status === "READY" && (
-                  <div className="kitchen-ready-message">
-                    <CheckCircle2 size={17} />
-                    Ready for waiter pickup
-                  </div>
-                )}
-
-                <div className="kitchen-order-footer">
-                  <Clock size={14} />
-                  <span>Real-time order updates enabled</span>
-                </div>
-              </article>
+              </section>
             );
           })}
         </div>
