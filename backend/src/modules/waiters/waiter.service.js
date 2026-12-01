@@ -1,6 +1,10 @@
+
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
-import { getIO } from "../../config/socket.js";
+import {
+  getIO,
+  emitGuestOrderUpdate,
+} from "../../config/socket.js";
 
 const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
   try {
@@ -18,6 +22,19 @@ const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
     }
   } catch (error) {
     console.error("Failed to emit waiter order update:", error);
+  }
+
+  // Notify the guest only when their order status changes.
+  // Claiming an order does not change its guest-visible status.
+  if (["PICKED_UP", "SERVED"].includes(order?.status)) {
+    try {
+      emitGuestOrderUpdate(order);
+    } catch (error) {
+      console.error(
+        `Failed to emit guest order update for ${order.id}:`,
+        error,
+      );
+    }
   }
 };
 
@@ -131,7 +148,6 @@ export const updateWaiterAvailability = async ({
 };
 
 // Assign or reassign a waiter to an open table session.
-
 export const assignWaiterToSession = async ({
   restaurantId,
   sessionId,
@@ -281,7 +297,6 @@ export const assignWaiterToSession = async ({
 };
 
 // Get orders assigned to a waiter.
-
 export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
   const [restaurant, waiter] = await Promise.all([
     prisma.restaurant.findUnique({
@@ -394,7 +409,6 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
 //
 // Only orders matching the eligibility conditions are updated.
 // Orders that do not match are returned in rejectedIds.
-
 const bulkUpdateWaiterOrders = async ({
   restaurantId,
   membershipId,
@@ -467,7 +481,6 @@ const bulkUpdateWaiterOrders = async ({
 };
 
 // Bulk claim unassigned orders.
-
 export const bulkClaimWaiterOrders = async ({
   restaurantId,
   membershipId,
@@ -532,7 +545,6 @@ export const bulkClaimWaiterOrders = async ({
 };
 
 // Bulk pick up orders assigned to the current waiter.
-
 export const bulkPickupWaiterOrders = async ({
   restaurantId,
   membershipId,
@@ -559,7 +571,6 @@ export const bulkPickupWaiterOrders = async ({
 };
 
 // Bulk serve orders picked up by the current waiter.
-
 export const bulkServeWaiterOrders = async ({
   restaurantId,
   membershipId,
@@ -586,7 +597,6 @@ export const bulkServeWaiterOrders = async ({
 };
 
 // Claim one unassigned order.
-
 export const claimWaiterOrder = async ({
   restaurantId,
   orderId,
@@ -663,7 +673,7 @@ export const claimWaiterOrder = async ({
             waiterMembershipId: null,
           },
           data: {
-            waiterMembershipId: waiter.id,
+            waiterMembershipId: membershipId,
           },
         });
 
@@ -697,7 +707,6 @@ export const claimWaiterOrder = async ({
 };
 
 // Pick up one assigned order.
-
 export const pickupWaiterOrder = async ({
   restaurantId,
   orderId,
@@ -764,7 +773,6 @@ export const pickupWaiterOrder = async ({
 };
 
 // Serve one picked-up order.
-
 export const serveWaiterOrder = async ({
   restaurantId,
   orderId,

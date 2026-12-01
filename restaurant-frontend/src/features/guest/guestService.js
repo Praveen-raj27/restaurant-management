@@ -1,3 +1,4 @@
+
 import api from "../../services/api";
 
 const guestService = {
@@ -15,6 +16,20 @@ const guestService = {
         "Idempotency-Key": idempotencyKey,
       },
     });
+
+    return response.data;
+  },
+
+  trackOrder: async (trackingToken) => {
+    const response = await api.post(
+      "/public/orders/track",
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${trackingToken}`,
+        },
+      }
+    );
 
     return response.data;
   },

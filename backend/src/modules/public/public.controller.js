@@ -3,6 +3,7 @@ import {
   validateTableQrToken,
   getPublicMenuByQrToken,
   placeGuestOrder,
+  getGuestOrderTrackingDetails,
 } from "./public.service.js";
 
 const handlePublicError = (error, res, next) => {
@@ -50,6 +51,14 @@ const handlePublicError = (error, res, next) => {
     INVALID_SESSION: {
       status: 409,
       message: "Invalid table session. Please scan the QR code again.",
+    },
+    INVALID_TRACKING_TOKEN: {
+      status: 401,
+      message: "Invalid or expired order tracking access.",
+    },
+    TRACKED_ORDER_NOT_FOUND: {
+      status: 404,
+      message: "Tracked order not found.",
     },
   };
 
@@ -105,6 +114,28 @@ export const createGuestOrder = async (req, res, next) => {
     return res.status(201).json({
       success: true,
       message: "Order placed successfully",
+      data: result,
+    });
+  } catch (error) {
+    return handlePublicError(error, res, next);
+  }
+};
+
+// Guest retrieves only the order authorized by their tracking token.
+export const getGuestOrderTracking = async (req, res, next) => {
+  try {
+    const authorization = req.get("Authorization");
+
+    const trackingToken =
+      authorization?.startsWith("Bearer ")
+        ? authorization.slice(7).trim()
+        : null;
+
+    const result = await getGuestOrderTrackingDetails(trackingToken);
+
+    return res.status(200).json({
+      success: true,
+      message: "Order tracking details retrieved successfully",
       data: result,
     });
   } catch (error) {

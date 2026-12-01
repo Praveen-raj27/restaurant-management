@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -15,10 +16,20 @@ import {
   List,
   ChevronRight,
   CheckCircle2,
+  Package,
+  ChefHat,
+  Bell,
+  ClipboardCheck,
 } from "lucide-react";
 
 import guestService from "./guestService";
+import {
+  getGuestTrackingSocket,
+  disconnectGuestTrackingSocket,
+} from "../../services/guestSocket";
 import "./GuestMenu.css";
+
+const TRACKED_ORDERS_STORAGE_KEY = "restora:guest:tracked-orders";
 
 const generateIdempotencyKey = () => {
   if (
@@ -32,13 +43,129 @@ const generateIdempotencyKey = () => {
     /[xy]/g,
     (character) => {
       const random = Math.floor(Math.random() * 16);
-
       const value = character === "x" ? random : (random & 0x3) | 0x8;
-
       return value.toString(16);
     },
   );
 };
+
+const readStoredOrders = () => {
+  try {
+    const stored = localStorage.getItem(TRACKED_ORDERS_STORAGE_KEY);
+
+    if (!stored) return [];
+
+    const parsed = JSON.parse(stored);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (entry) =>
+        entry &&
+        typeof entry.orderId === "string" &&
+        typeof entry.trackingToken === "string",
+    );
+  } catch (error) {
+    console.error("Unable to read tracked guest orders:", error);
+    return [];
+  }
+};
+
+const saveStoredOrders = (orders) => {
+  try {
+    localStorage.setItem(
+      TRACKED_ORDERS_STORAGE_KEY,
+      JSON.stringify(
+        orders.map(({ orderId, trackingToken, order }) => ({
+          orderId,
+          trackingToken,
+          order,
+        })),
+      ),
+    );
+  } catch (error) {
+    console.error("Unable to save tracked guest orders:", error);
+  }
+};
+
+const getTrackingOrder = (response) => {
+  // Support both a direct order response and { success, data }.
+  return response?.data?.data ?? response?.data;
+};
+
+const isInvalidTrackingToken = (error) => {
+  const status = error.response?.status;
+
+  // The backend returns 401 for invalid/expired tokens and
+  // 404 when the tracked order no longer exists.
+  return status === 401 || status === 404;
+};
+
+const formatOrderStatus = (status) => {
+  const labels = {
+    PLACED: "Order placed",
+    PREPARING: "Preparing",
+    READY: "Ready",
+    PICKED_UP: "Picked up",
+    SERVED: "Served",
+    CANCELLED: "Cancelled",
+  };
+
+  return labels[status] || status?.replaceAll("_", " ") || "Unknown";
+};
+
+const formatTimelineDate = (value) => {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return null;
+
+  return date.toLocaleString([], {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const timelineSteps = [
+  {
+    status: "PLACED",
+    label: "Order placed",
+    description: "Your order has been received.",
+    icon: ClipboardCheck,
+    timestampKey: "placedAt",
+  },
+  {
+    status: "PREPARING",
+    label: "Preparing",
+    description: "The kitchen is preparing your food.",
+    icon: ChefHat,
+    timestampKey: "preparingAt",
+  },
+  {
+    status: "READY",
+    label: "Ready",
+    description: "Your food is ready.",
+    icon: Bell,
+    timestampKey: "readyAt",
+  },
+  {
+    status: "PICKED_UP",
+    label: "Picked up",
+    description: "Your order has been picked up by the waiter.",
+    icon: Package,
+    timestampKey: "pickedUpAt",
+  },
+  {
+    status: "SERVED",
+    label: "Served",
+    description: "Your order has been served. Enjoy your meal!",
+    icon: CheckCircle2,
+    timestampKey: "servedAt",
+  },
+];
 
 function GuestMenu() {
   const [searchParams] = useSearchParams();
@@ -57,10 +184,93 @@ function GuestMenu() {
   const [orderError, setOrderError] = useState("");
   const [placedOrder, setPlacedOrder] = useState(null);
 
+  const [trackedOrders, setTrackedOrders] = useState([]);
+  const [trackingLoaded, setTrackingLoaded] = useState(false);
+  const [refreshingOrderId, setRefreshingOrderId] = useState(null);
+  const [trackingError, setTrackingError] = useState("");
+  const [socketConnected, setSocketConnected] = useState(false);
+
   const categoryRefs = useRef({});
   const orderSubmissionRef = useRef(false);
   const idempotencyKeyRef = useRef(null);
 
+  // Restore tracked orders from this browser.
+  // Temporary network failures do not delete stored tracking tokens.
+  useEffect(() => {
+    let isMounted = true;
+
+    const restoreTrackedOrders = async () => {
+      const storedOrders = readStoredOrders();
+
+      if (storedOrders.length === 0) {
+        if (isMounted) {
+          setTrackedOrders([]);
+          setTrackingLoaded(true);
+        }
+        return;
+      }
+
+      const results = await Promise.all(
+        storedOrders.map(async (entry) => {
+          try {
+            const response = await guestService.trackOrder(
+              entry.trackingToken,
+            );
+
+            return {
+              ...entry,
+              order: getTrackingOrder(response),
+            };
+          } catch (err) {
+            console.error(
+              `Unable to restore tracked order ${entry.orderId}:`,
+              err,
+            );
+
+            if (isInvalidTrackingToken(err)) {
+              // Remove only tokens explicitly rejected by the backend.
+              return null;
+            }
+
+            // Retain the token and the last known order details.
+            return {
+              ...entry,
+              order: entry.order || null,
+              restoreFailed: true,
+            };
+          }
+        }),
+      );
+
+      if (isMounted) {
+        const validOrders = results.filter(Boolean);
+
+        setTrackedOrders(validOrders);
+        setTrackingLoaded(true);
+
+        if (validOrders.some((entry) => entry.restoreFailed)) {
+          setTrackingError(
+            "Some order statuses could not be refreshed. We'll keep trying while your tracking access remains saved.",
+          );
+        }
+      }
+    };
+
+    restoreTrackedOrders();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Persist tracking tokens whenever the tracked order list changes.
+  useEffect(() => {
+    if (!trackingLoaded) return;
+
+    saveStoredOrders(trackedOrders);
+  }, [trackedOrders, trackingLoaded]);
+
+  // Load the public menu.
   useEffect(() => {
     let isMounted = true;
 
@@ -100,6 +310,192 @@ function GuestMenu() {
       isMounted = false;
     };
   }, [qrToken]);
+
+  // Connect to the separate guest namespace.
+  // The socket is authorized only for orders whose tokens are stored here.
+  const trackingTokensKey = trackedOrders
+    .map((entry) => entry.trackingToken)
+    .filter(Boolean)
+    .sort()
+    .join("|");
+
+  useEffect(() => {
+    if (!trackingLoaded || !trackingTokensKey) {
+      setSocketConnected(false);
+      disconnectGuestTrackingSocket();
+      return;
+    }
+
+    const trackingTokens = trackedOrders
+      .map((entry) => entry.trackingToken)
+      .filter(Boolean);
+
+    const socket = getGuestTrackingSocket(trackingTokens);
+
+    if (!socket) {
+      setSocketConnected(false);
+      return;
+    }
+
+    const handleConnect = () => {
+      setSocketConnected(true);
+
+      // Recover any updates missed while disconnected.
+      trackedOrders.forEach(async (entry) => {
+        try {
+          const response = await guestService.trackOrder(
+            entry.trackingToken,
+          );
+
+          const latestOrder = getTrackingOrder(response);
+
+          setTrackedOrders((current) =>
+            current.map((item) =>
+              item.orderId === entry.orderId
+                ? {
+                    ...item,
+                    order: latestOrder,
+                    restoreFailed: false,
+                  }
+                : item,
+            ),
+          );
+        } catch (err) {
+          if (isInvalidTrackingToken(err)) {
+            setTrackedOrders((current) =>
+              current.filter(
+                (item) => item.orderId !== entry.orderId,
+              ),
+            );
+          }
+        }
+      });
+    };
+
+    const handleDisconnect = () => {
+      setSocketConnected(false);
+    };
+
+    const handleConnectError = () => {
+      setSocketConnected(false);
+      setTrackingError(
+        "Live order updates are temporarily unavailable. Your saved tracking access is still available.",
+      );
+    };
+
+    const handleOrderUpdate = (payload) => {
+      if (!payload?.id) return;
+
+      setTrackedOrders((current) =>
+        current.map((entry) => {
+          if (entry.orderId !== payload.id) {
+            return entry;
+          }
+
+          return {
+            ...entry,
+            order: {
+              ...(entry.order || {}),
+              ...payload,
+            },
+            restoreFailed: false,
+          };
+        }),
+      );
+
+      setTrackingError("");
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("connect_error", handleConnectError);
+    socket.on("order:updated", handleOrderUpdate);
+
+    if (socket.connected) {
+      handleConnect();
+    }
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("connect_error", handleConnectError);
+      socket.off("order:updated", handleOrderUpdate);
+
+      disconnectGuestTrackingSocket();
+    };
+  }, [trackingLoaded, trackingTokensKey]);
+
+  const refreshTrackedOrder = async (entry) => {
+    try {
+      setRefreshingOrderId(entry.orderId);
+      setTrackingError("");
+
+      const response = await guestService.trackOrder(entry.trackingToken);
+      const latestOrder = getTrackingOrder(response);
+
+      setTrackedOrders((current) =>
+        current.map((item) =>
+          item.orderId === entry.orderId
+            ? {
+                ...item,
+                order: latestOrder,
+                restoreFailed: false,
+              }
+            : item,
+        ),
+      );
+    } catch (err) {
+      console.error("Order tracking refresh failed:", err);
+
+      if (isInvalidTrackingToken(err)) {
+        setTrackedOrders((current) =>
+          current.filter((item) => item.orderId !== entry.orderId),
+        );
+
+        setTrackingError(
+          "This order's tracking access is no longer valid.",
+        );
+      } else {
+        setTrackingError(
+          err.response?.data?.message ||
+            "Unable to refresh this order. Your tracking access has been retained. Please try again.",
+        );
+      }
+    } finally {
+      setRefreshingOrderId(null);
+    }
+  };
+
+  const addTrackedOrder = (order) => {
+    if (!order?.id || !order?.trackingToken) {
+      setTrackingError(
+        "Your order was placed, but tracking access was not returned. Please contact restaurant staff for an update.",
+      );
+      return;
+    }
+
+    const newEntry = {
+      orderId: order.id,
+      trackingToken: order.trackingToken,
+      order,
+    };
+
+    setTrackedOrders((current) => {
+      const existing = current.find(
+        (entry) => entry.orderId === order.id,
+      );
+
+      if (existing) {
+        return current.map((entry) =>
+          entry.orderId === order.id ? newEntry : entry,
+        );
+      }
+
+      return [newEntry, ...current];
+    });
+
+    setTrackingError("");
+  };
 
   const addToCart = (item, variant = null) => {
     if (!menu?.table?.hasOpenSession || isPlacingOrder) return;
@@ -176,11 +572,13 @@ function GuestMenu() {
     `${menu?.restaurant?.currency || ""} ${Number(price).toFixed(2)}`;
 
   const handlePlaceOrder = async () => {
+    const { table } = menu || {};
+
     if (
       orderSubmissionRef.current ||
       !qrToken ||
-      !table.hasOpenSession ||
-      !table.sessionId ||
+      !table?.hasOpenSession ||
+      !table?.sessionId ||
       cart.length === 0
     ) {
       return;
@@ -212,7 +610,10 @@ function GuestMenu() {
         idempotencyKeyRef.current,
       );
 
-      const order = response.data;
+      const order = response.data?.data ?? response.data;
+
+      // Save the tracking token independently for this order.
+      addTrackedOrder(order);
 
       setPlacedOrder(order);
       setCart([]);
@@ -261,7 +662,61 @@ function GuestMenu() {
     }
   };
 
-  if (loading) {
+  const renderOrderTimeline = (order) => {
+    const currentIndex = timelineSteps.findIndex(
+      (step) => step.status === order.status,
+    );
+
+    const isCancelled = order.status === "CANCELLED";
+
+    return (
+      <div className="guest-tracking-timeline">
+        {isCancelled ? (
+          <div className="guest-tracking-cancelled">
+            <AlertCircle size={18} />
+            <div>
+              <strong>Order cancelled</strong>
+              <span>
+                {formatTimelineDate(order.cancelledAt) ||
+                  "This order has been cancelled."}
+              </span>
+            </div>
+          </div>
+        ) : (
+          timelineSteps.map((step, index) => {
+            const Icon = step.icon;
+            const completed = currentIndex >= index;
+            const active = currentIndex === index;
+            const timestamp = order[step.timestampKey];
+
+            return (
+              <div
+                key={step.status}
+                className={`guest-tracking-step ${
+                  completed ? "completed" : ""
+                } ${active ? "active" : ""}`}
+              >
+                <div className="guest-tracking-step-icon">
+                  <Icon size={17} />
+                </div>
+
+                <div className="guest-tracking-step-content">
+                  <strong>{step.label}</strong>
+                  <span>{step.description}</span>
+
+                  {timestamp && (
+                    <small>{formatTimelineDate(timestamp)}</small>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    );
+  };
+
+  if (loading || !trackingLoaded) {
     return (
       <div className="guest-state">
         <div className="guest-loader" />
@@ -351,6 +806,112 @@ function GuestMenu() {
           A staff member needs to open your table session before you can place
           an order.
         </div>
+      )}
+
+      {trackedOrders.length > 0 && (
+        <section className="guest-tracking-section">
+          <div className="guest-tracking-heading">
+            <div>
+              <span>YOUR ORDERS</span>
+              <h2>Order tracking</h2>
+              <p>Follow the progress of orders placed from this browser.</p>
+              <small>
+                {socketConnected
+                  ? "Live updates connected"
+                  : "Connecting to live updates..."}
+              </small>
+            </div>
+          </div>
+
+          {trackingError && (
+            <div className="guest-order-error">
+              <AlertCircle size={16} />
+              <span>{trackingError}</span>
+            </div>
+          )}
+
+          <div className="guest-tracking-list">
+            {trackedOrders.map((entry) => {
+              const order = entry.order || {};
+              const isRefreshing = refreshingOrderId === entry.orderId;
+
+              return (
+                <article
+                  className="guest-tracking-card"
+                  key={entry.orderId}
+                >
+                  <div className="guest-tracking-card-header">
+                    <div>
+                      <span>
+                        Order #{entry.orderId.slice(0, 8).toUpperCase()}
+                      </span>
+                      <h3>
+                        {order.status
+                          ? formatOrderStatus(order.status)
+                          : "Status temporarily unavailable"}
+                      </h3>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="guest-tracking-refresh"
+                      onClick={() => refreshTrackedOrder(entry)}
+                      disabled={isRefreshing}
+                      aria-label="Refresh order status"
+                      title="Refresh order status"
+                    >
+                      <RefreshCw
+                        size={17}
+                        className={isRefreshing ? "guest-refresh-spinning" : ""}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="guest-tracking-order-info">
+                    <div>
+                      <span>Table</span>
+                      <strong>
+                        {order.table?.tableNumber ?? table.tableNumber}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Placed</span>
+                      <strong>
+                        {formatTimelineDate(order.placedAt) || "—"}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Total</span>
+                      <strong>
+                        {formatPrice(order.totalAmount ?? 0)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {Array.isArray(order.items) && order.items.length > 0 && (
+                    <div className="guest-tracking-items">
+                      {order.items.map((item, index) => (
+                        <div
+                          key={`${entry.orderId}-${index}`}
+                          className="guest-tracking-item"
+                        >
+                          <span>
+                            {item.quantity} × {item.itemName}
+                            {item.variantName ? ` (${item.variantName})` : ""}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {order.status && renderOrderTimeline(order)}
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       <main className="guest-menu-content">
@@ -754,7 +1315,7 @@ function GuestMenu() {
 
               <div>
                 <span>Status</span>
-                <strong>{placedOrder.status}</strong>
+                <strong>{formatOrderStatus(placedOrder.status)}</strong>
               </div>
 
               <div>

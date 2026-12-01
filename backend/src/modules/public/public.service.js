@@ -1,6 +1,7 @@
 
 import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
+import jwt from "jsonwebtoken";
 import { getOrOpenTableSession } from "../table-sessions/table-session.service.js";
 import { Prisma } from "@prisma/client";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
@@ -8,6 +9,82 @@ import { getIO } from "../../config/socket.js";
 
 const hashQrToken = (qrToken) =>
   crypto.createHash("sha256").update(qrToken).digest("hex");
+
+const getGuestTrackingSecret = () => {
+  const secret = process.env.GUEST_ORDER_TRACKING_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error(
+      "GUEST_ORDER_TRACKING_SECRET must be configured with at least 32 characters",
+    );
+  }
+
+  return secret;
+};
+
+// Generate a tracking token that grants access to exactly one order.
+const createGuestOrderTrackingToken = (order) => {
+  return jwt.sign(
+    {
+      purpose: "guest-order-tracking",
+      orderId: order.id,
+      sessionId: order.sessionId,
+      restaurantId: order.restaurantId,
+    },
+    getGuestTrackingSecret(),
+    {
+      subject: order.id,
+      issuer: "restora-api",
+      audience: "restora-guest-order-tracking",
+      expiresIn: "7d",
+      algorithm: "HS256",
+    },
+  );
+};
+
+// Verify the tracking token and its intended purpose.
+const verifyGuestOrderTrackingToken = (trackingToken) => {
+  if (
+    !trackingToken ||
+    typeof trackingToken !== "string" ||
+    trackingToken.length > 2048
+  ) {
+    throw new Error("INVALID_TRACKING_TOKEN");
+  }
+
+  try {
+    const decoded = jwt.verify(
+      trackingToken,
+      getGuestTrackingSecret(),
+      {
+        algorithms: ["HS256"],
+        issuer: "restora-api",
+        audience: "restora-guest-order-tracking",
+      },
+    );
+
+    if (
+      typeof decoded !== "object" ||
+      decoded.purpose !== "guest-order-tracking" ||
+      !decoded.orderId ||
+      !decoded.sessionId ||
+      !decoded.restaurantId ||
+      decoded.sub !== decoded.orderId
+    ) {
+      throw new Error("INVALID_TRACKING_TOKEN");
+    }
+
+    return decoded;
+  } catch {
+    throw new Error("INVALID_TRACKING_TOKEN");
+  }
+};
+
+// Preserve existing order response fields and add trackingToken.
+const buildGuestOrderResponse = (order) => ({
+  ...order,
+  trackingToken: createGuestOrderTrackingToken(order),
+});
 
 const findTableByQrToken = async (qrToken) => {
   if (!qrToken || typeof qrToken !== "string") {
@@ -165,6 +242,50 @@ export const getPublicMenuByQrToken = async (qrToken) => {
   };
 };
 
+// Retrieve tracking details for exactly one authorized order.
+export const getGuestOrderTrackingDetails = async (trackingToken) => {
+  const decoded = verifyGuestOrderTrackingToken(trackingToken);
+
+  const order = await prisma.order.findFirst({
+    where: {
+      id: decoded.orderId,
+      sessionId: decoded.sessionId,
+      restaurantId: decoded.restaurantId,
+    },
+    select: {
+      id: true,
+      status: true,
+      source: true,
+      createdAt: true,
+      preparingAt: true,
+      readyAt: true,
+      pickedUpAt: true,
+      servedAt: true,
+      totalAmount: true,
+      currency: true,
+      table: {
+        select: {
+          tableNumber: true,
+          name: true,
+        },
+      },
+      items: {
+        select: {
+          itemName: true,
+          variantName: true,
+          quantity: true,
+        },
+      },
+    },
+  });
+
+  if (!order) {
+    throw new Error("TRACKED_ORDER_NOT_FOUND");
+  }
+
+  return order;
+};
+
 export const placeGuestOrder = async ({
   qrToken,
   sessionId,
@@ -190,7 +311,6 @@ export const placeGuestOrder = async ({
 
   const qrTokenHash = hashQrToken(qrToken);
 
-  // Use the same response structure for existing and new orders.
   const orderInclude = {
     items: true,
     table: {
@@ -202,6 +322,11 @@ export const placeGuestOrder = async ({
     },
   };
 
+  // Resolve the QR token before checking idempotency.
+  // This prevents someone with another guest's idempotency key
+  // from obtaining that guest's tracking token.
+  const requestTable = await findTableByQrToken(qrToken);
+
   // 1. Check whether this checkout request was already processed.
   // Preserve idempotency even if the session has subsequently closed.
   const existingOrder = await prisma.order.findUnique({
@@ -212,7 +337,14 @@ export const placeGuestOrder = async ({
   });
 
   if (existingOrder) {
-    return existingOrder;
+    if (
+      existingOrder.tableId !== requestTable.id ||
+      existingOrder.sessionId !== sessionId
+    ) {
+      throw new Error("INVALID_IDEMPOTENCY_KEY");
+    }
+
+    return buildGuestOrderResponse(existingOrder);
   }
 
   let order;
@@ -253,7 +385,6 @@ export const placeGuestOrder = async ({
           }
 
           // 3. Validate the exact session supplied by the guest.
-          // Never fall back to another open session.
           const session = await tx.tableSession.findFirst({
             where: {
               id: sessionId,
@@ -436,7 +567,7 @@ export const placeGuestOrder = async ({
     );
   } catch (error) {
     // 7. Another simultaneous request may have created this order.
-    // Recover the original order instead of creating a duplicate.
+    // Recover the original order only for the same QR table and session.
     try {
       const duplicateOrder = await prisma.order.findUnique({
         where: {
@@ -446,9 +577,20 @@ export const placeGuestOrder = async ({
       });
 
       if (duplicateOrder) {
-        return duplicateOrder;
+        if (
+          duplicateOrder.tableId !== requestTable.id ||
+          duplicateOrder.sessionId !== sessionId
+        ) {
+          throw new Error("INVALID_IDEMPOTENCY_KEY");
+        }
+
+        return buildGuestOrderResponse(duplicateOrder);
       }
     } catch (lookupError) {
+      if (lookupError.message === "INVALID_IDEMPOTENCY_KEY") {
+        throw lookupError;
+      }
+
       console.error(
         "Failed to recover idempotent guest order:",
         lookupError,
@@ -467,5 +609,6 @@ export const placeGuestOrder = async ({
     console.error("Failed to emit new order event:", error);
   }
 
-  return order;
+  // 9. Return the order with its order-specific tracking token.
+  return buildGuestOrderResponse(order);
 };

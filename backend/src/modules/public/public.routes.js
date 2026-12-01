@@ -3,9 +3,13 @@ import { Router } from "express";
 import {
   validateQrCode,
   getPublicMenu,
-  createGuestOrder
+  createGuestOrder,
+  getGuestOrderTracking,
 } from "./public.controller.js";
-import { validateQrRequest, validatePlaceOrderRequest } from "./public.validation.js";
+import {
+  validateQrRequest,
+  validatePlaceOrderRequest,
+} from "./public.validation.js";
 
 const router = Router();
 
@@ -13,21 +17,27 @@ const router = Router();
 router.post(
   "/tables/validate-qr",
   validateQrRequest,
-  validateQrCode
+  validateQrCode,
 );
 
 // Public menu retrieval using table QR token
 router.post(
   "/tables/menu",
   validateQrRequest,
-  getPublicMenu
+  getPublicMenu,
 );
 
 // Guest order placement
 router.post(
   "/orders",
   validatePlaceOrderRequest,
-  createGuestOrder
+  createGuestOrder,
+);
+
+// Guest tracking using order-specific signed access token
+router.post(
+  "/orders/track",
+  getGuestOrderTracking,
 );
 
 export default router;

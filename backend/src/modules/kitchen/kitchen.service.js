@@ -1,6 +1,9 @@
 
 import prisma from "../../config/prisma.js";
-import { getIO } from "../../config/socket.js";
+import {
+  getIO,
+  emitGuestOrderUpdate,
+} from "../../config/socket.js";
 
 const orderInclude = {
   table: {
@@ -21,6 +24,32 @@ const orderInclude = {
       notes: true,
     },
   },
+};
+
+const emitKitchenOrderUpdates = (restaurantId, orders) => {
+  try {
+    const io = getIO();
+
+    orders.forEach((order) => {
+      // Preserve the existing staff event contract.
+      io.to(`restaurant:${restaurantId}`).emit(
+        "order:updated",
+        order
+      );
+
+      // Send a separate, sanitized event to the guest.
+      try {
+        emitGuestOrderUpdate(order);
+      } catch (error) {
+        console.error(
+          `Failed to emit guest update for order ${order.id}:`,
+          error
+        );
+      }
+    });
+  } catch (error) {
+    console.error("Failed to emit kitchen order updates:", error);
+  }
 };
 
 export const getKitchenOrders = async ({ restaurantId }) => {
@@ -102,13 +131,8 @@ export const updateKitchenOrderStatus = async ({
     });
   });
 
-  try {
-    getIO()
-      .to(`restaurant:${restaurantId}`)
-      .emit("order:updated", updatedOrder);
-  } catch (error) {
-    console.error("Failed to emit order update:", error);
-  }
+  // Both staff and guest events are emitted only after the transaction commits.
+  emitKitchenOrderUpdates(restaurantId, [updatedOrder]);
 
   return updatedOrder;
 };
@@ -180,23 +204,8 @@ export const bulkUpdateKitchenOrderStatus = async ({
     };
   });
 
-  // Preserve the existing Socket.IO event contract.
-  // Existing clients listening to order:updated continue working.
-  try {
-    const io = getIO();
-
-    result.updatedOrders.forEach((order) => {
-      io.to(`restaurant:${restaurantId}`).emit(
-        "order:updated",
-        order
-      );
-    });
-  } catch (error) {
-    console.error(
-      "Failed to emit bulk kitchen order updates:",
-      error
-    );
-  }
+  // Preserve existing staff events and notify each affected guest.
+  emitKitchenOrderUpdates(restaurantId, result.updatedOrders);
 
   return result;
 };
