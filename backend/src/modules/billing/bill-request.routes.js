@@ -18,7 +18,8 @@ import {
   confirmPayment,
   fetchBillDetails,
   fetchBillReceipt,
-  fetchTodayRevenue
+  fetchTodayRevenue,
+  fetchRevenueOverview
 } from "./bill.controller.js";
 
 import { validateCreateBillRequest } from "./bill-request.validation.js";
