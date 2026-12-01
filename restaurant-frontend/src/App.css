@@ -720,9 +720,6 @@ body {
   z-index: 2;
 }
 
-
-
-
 .notification-dropdown {
   position: absolute;
   top: calc(100% + 14px);
@@ -934,5 +931,32 @@ body {
 
   .notification-list {
     max-height: min(60dvh, 390px);
+  }
+}
+
+
+.session-loader {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--color-text-secondary, #aab4c3);
+  font-size: 14px;
+}
+
+.session-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid #e7e1da;
+  border-top-color: #c58b5a;
+  border-radius: 50%;
+  animation: session-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes session-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

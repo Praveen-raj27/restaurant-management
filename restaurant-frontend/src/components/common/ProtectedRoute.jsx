@@ -58,7 +58,12 @@ function ProtectedRoute({ allowedRoles }) {
   } = useSelector((state) => state.auth);
 
   if (isInitializing) {
-    return <div>Checking your session...</div>;
+   return (
+     <div className="session-loader">
+       <span className="session-spinner" />
+       <span>Checking your session...</span>
+     </div>
+   );
   }
 
   if (!isAuthenticated) {
