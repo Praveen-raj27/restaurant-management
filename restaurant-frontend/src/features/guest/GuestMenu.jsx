@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -213,9 +212,7 @@ function GuestMenu() {
       const results = await Promise.all(
         storedOrders.map(async (entry) => {
           try {
-            const response = await guestService.trackOrder(
-              entry.trackingToken,
-            );
+            const response = await guestService.trackOrder(entry.trackingToken);
 
             return {
               ...entry,
@@ -343,9 +340,7 @@ function GuestMenu() {
       // Recover any updates missed while disconnected.
       trackedOrders.forEach(async (entry) => {
         try {
-          const response = await guestService.trackOrder(
-            entry.trackingToken,
-          );
+          const response = await guestService.trackOrder(entry.trackingToken);
 
           const latestOrder = getTrackingOrder(response);
 
@@ -363,9 +358,7 @@ function GuestMenu() {
         } catch (err) {
           if (isInvalidTrackingToken(err)) {
             setTrackedOrders((current) =>
-              current.filter(
-                (item) => item.orderId !== entry.orderId,
-              ),
+              current.filter((item) => item.orderId !== entry.orderId),
             );
           }
         }
@@ -452,9 +445,7 @@ function GuestMenu() {
           current.filter((item) => item.orderId !== entry.orderId),
         );
 
-        setTrackingError(
-          "This order's tracking access is no longer valid.",
-        );
+        setTrackingError("This order's tracking access is no longer valid.");
       } else {
         setTrackingError(
           err.response?.data?.message ||
@@ -481,9 +472,7 @@ function GuestMenu() {
     };
 
     setTrackedOrders((current) => {
-      const existing = current.find(
-        (entry) => entry.orderId === order.id,
-      );
+      const existing = current.find((entry) => entry.orderId === order.id);
 
       if (existing) {
         return current.map((entry) =>
@@ -704,9 +693,7 @@ function GuestMenu() {
                   <strong>{step.label}</strong>
                   <span>{step.description}</span>
 
-                  {timestamp && (
-                    <small>{formatTimelineDate(timestamp)}</small>
-                  )}
+                  {timestamp && <small>{formatTimelineDate(timestamp)}</small>}
                 </div>
               </div>
             );
@@ -815,7 +802,12 @@ function GuestMenu() {
               <span>YOUR ORDERS</span>
               <h2>Order tracking</h2>
               <p>Follow the progress of orders placed from this browser.</p>
-              <small>
+              <small
+                className={`live-connection-status ${
+                  socketConnected ? "connected" : "connecting"
+                }`}
+              >
+                <span className="connection-dot" />
                 {socketConnected
                   ? "Live updates connected"
                   : "Connecting to live updates..."}
@@ -836,10 +828,7 @@ function GuestMenu() {
               const isRefreshing = refreshingOrderId === entry.orderId;
 
               return (
-                <article
-                  className="guest-tracking-card"
-                  key={entry.orderId}
-                >
+                <article className="guest-tracking-card" key={entry.orderId}>
                   <div className="guest-tracking-card-header">
                     <div>
                       <span>
@@ -884,9 +873,7 @@ function GuestMenu() {
 
                     <div>
                       <span>Total</span>
-                      <strong>
-                        {formatPrice(order.totalAmount ?? 0)}
-                      </strong>
+                      <strong>{formatPrice(order.totalAmount ?? 0)}</strong>
                     </div>
                   </div>
 
