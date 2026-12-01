@@ -3,6 +3,7 @@ import {
   getBillDetails,
   getBillReceipt,
   getOutstandingBills as findOutstandingBills,
+  getTodayRevenue as findTodayRevenue,
 } from "./bill.service.js";
 
 import { confirmBillPayment } from "./payment.service.js";
@@ -208,6 +209,28 @@ export const fetchBillReceipt = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to fetch receipt",
+    });
+  }
+};
+
+
+export const fetchTodayRevenue = async (req, res) => {
+  try {
+    const revenue = await findTodayRevenue({
+      restaurantId: req.user.restaurantId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Today's revenue retrieved successfully",
+      data: revenue,
+    });
+  } catch (error) {
+    console.error("Fetch today's revenue error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch today's revenue",
     });
   }
 };

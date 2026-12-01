@@ -20,6 +20,7 @@ import PopularMenuItems from "./components/PopularMenuItems";
 import tableService from "../tables/tableService";
 import employeeService from "../employees/employeeService";
 import orderService from "../orders/orderService";
+import billingService from "../billing/billingService";
 
 import "./Dashboard.css";
 
@@ -72,6 +73,13 @@ function Dashboard() {
   const [totalOrders, setTotalOrders] = useState(0);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState("");
+
+  // Revenue states
+  const [todayRevenue, setTodayRevenue] = useState(0);
+  const [revenueChangePercentage, setRevenueChangePercentage] =
+    useState(null);
+  const [revenueLoading, setRevenueLoading] = useState(true);
+  const [revenueError, setRevenueError] = useState("");
 
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -151,7 +159,28 @@ function Dashboard() {
     }
   }, [canViewOrders]);
 
-  // Fetch initial dashboard data only once.
+  // Fetch today's revenue
+  const fetchTodayRevenue = useCallback(async () => {
+    if (!canViewManagementDashboard) return;
+
+    try {
+      setRevenueError("");
+
+      const response = await billingService.getTodayRevenue();
+
+      setTodayRevenue(response.data.todayRevenue);
+      setRevenueChangePercentage(response.data.changePercentage);
+    } catch (error) {
+      setRevenueError(
+        error.response?.data?.message ||
+          "Unable to load revenue information."
+      );
+    } finally {
+      setRevenueLoading(false);
+    }
+  }, [canViewManagementDashboard]);
+
+  // Fetch initial dashboard data.
   useEffect(() => {
     if (canViewTables) {
       fetchTables();
@@ -170,13 +199,21 @@ function Dashboard() {
     } else {
       setOrdersLoading(false);
     }
+
+    if (canViewManagementDashboard) {
+      fetchTodayRevenue();
+    } else {
+      setRevenueLoading(false);
+    }
   }, [
     fetchTables,
     fetchActiveEmployees,
     fetchTotalOrders,
+    fetchTodayRevenue,
     canViewTables,
     canViewEmployees,
     canViewOrders,
+    canViewManagementDashboard,
   ]);
 
   // Shared Socket.IO connection for real-time order updates.
@@ -201,6 +238,43 @@ function Dashboard() {
     };
   }, [accessToken, canViewOrders]);
 
+  // Refresh revenue when a payment is confirmed or socket reconnects.
+  useEffect(() => {
+    if (!accessToken || !canViewManagementDashboard) return;
+
+    const socket = getRestaurantSocket(accessToken);
+
+    if (!socket) return;
+
+    const handlePaymentConfirmed = () => {
+      fetchTodayRevenue();
+    };
+
+    const handleSocketReconnect = () => {
+      fetchTodayRevenue();
+    };
+
+    socket.on(
+      "billing:payment:confirmed",
+      handlePaymentConfirmed
+    );
+
+    socket.on("connect", handleSocketReconnect);
+
+    return () => {
+      socket.off(
+        "billing:payment:confirmed",
+        handlePaymentConfirmed
+      );
+
+      socket.off("connect", handleSocketReconnect);
+    };
+  }, [
+    accessToken,
+    canViewManagementDashboard,
+    fetchTodayRevenue,
+  ]);
+
   // Calculate table occupancy
   const occupiedCount = tables.filter(
     (table) => table.status === "OCCUPIED"
@@ -213,14 +287,42 @@ function Dashboard() {
       ? Math.round((occupiedCount / totalTables) * 100)
       : 0;
 
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(Number(amount || 0));
+
+  const revenueChange =
+    revenueChangePercentage === null
+      ? "--"
+      : `${revenueChangePercentage > 0 ? "+" : ""}${revenueChangePercentage}%`;
+
   const managementStats = [
     {
       title: "Today's Revenue",
-      value: "₹48,250",
-      change: "+12.5%",
-      trend: "up",
+      value: revenueLoading
+        ? "Loading..."
+        : revenueError
+          ? "--"
+          : formatCurrency(todayRevenue),
+      change: revenueLoading
+        ? "--"
+        : revenueError
+          ? "--"
+          : revenueChange,
+      trend:
+        revenueChangePercentage === null ||
+        revenueChangePercentage >= 0
+          ? "up"
+          : "down",
       icon: IndianRupee,
-      description: "vs yesterday",
+      description: revenueError
+        ? "Unable to load revenue"
+        : revenueChangePercentage === null
+          ? "No comparison with yesterday"
+          : "vs yesterday",
     },
     {
       title: "Total Orders",

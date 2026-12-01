@@ -347,3 +347,96 @@ export const getOutstandingBills = async ({ restaurantId }) => {
 
   return bills.map(serializeBill);
 };
+
+
+
+const getIndiaDayBoundaries = (now = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+
+  const dateParts = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value])
+  );
+
+  // India uses UTC+05:30 and does not observe daylight saving time.
+  const todayStart = new Date(
+    Date.UTC(
+      Number(dateParts.year),
+      Number(dateParts.month) - 1,
+      Number(dateParts.day)
+    ) - 330 * 60 * 1000
+  );
+
+  const tomorrowStart = new Date(
+    todayStart.getTime() + 24 * 60 * 60 * 1000
+  );
+
+  const yesterdayStart = new Date(
+    todayStart.getTime() - 24 * 60 * 60 * 1000
+  );
+
+  return {
+    todayStart,
+    tomorrowStart,
+    yesterdayStart,
+  };
+};
+
+export const getTodayRevenue = async ({ restaurantId }) => {
+  const {
+    todayStart,
+    tomorrowStart,
+    yesterdayStart,
+  } = getIndiaDayBoundaries();
+
+  const getRevenue = async (startDate, endDate) => {
+    const result = await prisma.payment.aggregate({
+      where: {
+        restaurantId,
+        status: "CONFIRMED",
+        verifiedAt: {
+          gte: startDate,
+          lt: endDate,
+        },
+        bill: {
+          is: {
+            currency: "INR",
+          },
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+    });
+
+    return toNumber(result._sum.amount ?? 0);
+  };
+
+  const [todayRevenue, yesterdayRevenue] = await Promise.all([
+    getRevenue(todayStart, tomorrowStart),
+    getRevenue(yesterdayStart, todayStart),
+  ]);
+
+  const changePercentage =
+    yesterdayRevenue > 0
+      ? Number(
+          (
+            ((todayRevenue - yesterdayRevenue) / yesterdayRevenue) *
+            100
+          ).toFixed(1)
+        )
+      : null;
+
+  return {
+    todayRevenue,
+    yesterdayRevenue,
+    changePercentage,
+    currency: "INR",
+  };
+};

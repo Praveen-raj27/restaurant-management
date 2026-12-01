@@ -18,6 +18,7 @@ import {
   confirmPayment,
   fetchBillDetails,
   fetchBillReceipt,
+  fetchTodayRevenue
 } from "./bill.controller.js";
 
 import { validateCreateBillRequest } from "./bill-request.validation.js";
@@ -100,6 +101,13 @@ router.post(
   validateUuidParam("billId"),
   validateConfirmPayment,
   confirmPayment
+);
+
+router.get(
+  "/revenue/today",
+  authenticate,
+  authorize("billing.view"),
+  fetchTodayRevenue
 );
 
 export default router;
