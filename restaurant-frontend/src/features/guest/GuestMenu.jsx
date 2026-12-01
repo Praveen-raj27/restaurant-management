@@ -88,15 +88,11 @@ const saveStoredOrders = (orders) => {
 };
 
 const getTrackingOrder = (response) => {
-  // Support both a direct order response and { success, data }.
   return response?.data?.data ?? response?.data;
 };
 
 const isInvalidTrackingToken = (error) => {
   const status = error.response?.status;
-
-  // The backend returns 401 for invalid/expired tokens and
-  // 404 when the tracked order no longer exists.
   return status === 401 || status === 404;
 };
 
@@ -189,6 +185,11 @@ function GuestMenu() {
   const [trackingError, setTrackingError] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
 
+  const [expandedPreviousOrders, setExpandedPreviousOrders] = useState(
+    new Set(),
+  );
+  const [showCompletedOrders, setShowCompletedOrders] = useState(false);
+
   const categoryRefs = useRef({});
   const orderSubmissionRef = useRef(false);
   const idempotencyKeyRef = useRef(null);
@@ -212,7 +213,9 @@ function GuestMenu() {
       const results = await Promise.all(
         storedOrders.map(async (entry) => {
           try {
-            const response = await guestService.trackOrder(entry.trackingToken);
+            const response = await guestService.trackOrder(
+              entry.trackingToken,
+            );
 
             return {
               ...entry,
@@ -225,11 +228,9 @@ function GuestMenu() {
             );
 
             if (isInvalidTrackingToken(err)) {
-              // Remove only tokens explicitly rejected by the backend.
               return null;
             }
 
-            // Retain the token and the last known order details.
             return {
               ...entry,
               order: entry.order || null,
@@ -337,10 +338,12 @@ function GuestMenu() {
     const handleConnect = () => {
       setSocketConnected(true);
 
-      // Recover any updates missed while disconnected.
+      // Recover updates missed while disconnected.
       trackedOrders.forEach(async (entry) => {
         try {
-          const response = await guestService.trackOrder(entry.trackingToken);
+          const response = await guestService.trackOrder(
+            entry.trackingToken,
+          );
 
           const latestOrder = getTrackingOrder(response);
 
@@ -472,7 +475,9 @@ function GuestMenu() {
     };
 
     setTrackedOrders((current) => {
-      const existing = current.find((entry) => entry.orderId === order.id);
+      const existing = current.find(
+        (entry) => entry.orderId === order.id,
+      );
 
       if (existing) {
         return current.map((entry) =>
@@ -480,6 +485,7 @@ function GuestMenu() {
         );
       }
 
+      // Newest order appears first. Previous orders are retained.
       return [newEntry, ...current];
     });
 
@@ -496,7 +502,9 @@ function GuestMenu() {
     const cartKey = `${item.id}-${variant?.id || "default"}`;
 
     setCart((currentCart) => {
-      const existing = currentCart.find((entry) => entry.key === cartKey);
+      const existing = currentCart.find(
+        (entry) => entry.key === cartKey,
+      );
 
       if (existing) {
         return currentCart.map((entry) =>
@@ -539,18 +547,24 @@ function GuestMenu() {
   const removeFromCart = (key) => {
     if (isPlacingOrder) return;
 
-    setCart((currentCart) => currentCart.filter((entry) => entry.key !== key));
+    setCart((currentCart) =>
+      currentCart.filter((entry) => entry.key !== key),
+    );
   };
 
   const getCartQuantity = (itemId, variantId = null) => {
     const entry = cart.find(
-      (item) => item.itemId === itemId && item.variantId === variantId,
+      (item) =>
+        item.itemId === itemId && item.variantId === variantId,
     );
 
     return entry?.quantity || 0;
   };
 
-  const cartCount = cart.reduce((total, entry) => total + entry.quantity, 0);
+  const cartCount = cart.reduce(
+    (total, entry) => total + entry.quantity,
+    0,
+  );
 
   const cartTotal = cart.reduce(
     (total, entry) => total + entry.price * entry.quantity,
@@ -588,8 +602,6 @@ function GuestMenu() {
         })),
       };
 
-      // Generate a key once per checkout attempt.
-      // Keep it when a request fails so a retry cannot create a duplicate.
       if (!idempotencyKeyRef.current) {
         idempotencyKeyRef.current = generateIdempotencyKey();
       }
@@ -601,14 +613,12 @@ function GuestMenu() {
 
       const order = response.data?.data ?? response.data;
 
-      // Save the tracking token independently for this order.
       addTrackedOrder(order);
 
       setPlacedOrder(order);
       setCart([]);
       setIsCartOpen(false);
 
-      // Clear only after successful confirmation.
       idempotencyKeyRef.current = null;
     } catch (err) {
       console.error("Guest order placement failed:", err);
@@ -633,7 +643,9 @@ function GuestMenu() {
     ?.map((category) => ({
       ...category,
       menuItems: category.menuItems.filter((item) =>
-        item.name.toLowerCase().includes(searchTerm.trim().toLowerCase()),
+        item.name
+          .toLowerCase()
+          .includes(searchTerm.trim().toLowerCase()),
       ),
     }))
     .filter((category) => category.menuItems.length > 0);
@@ -693,7 +705,9 @@ function GuestMenu() {
                   <strong>{step.label}</strong>
                   <span>{step.description}</span>
 
-                  {timestamp && <small>{formatTimelineDate(timestamp)}</small>}
+                  {timestamp && (
+                    <small>{formatTimelineDate(timestamp)}</small>
+                  )}
                 </div>
               </div>
             );
@@ -731,6 +745,163 @@ function GuestMenu() {
   }
 
   const { restaurant, table, categories } = menu;
+
+  // Latest order and previous order groups.
+  const latestTrackedOrder = trackedOrders[0] || null;
+
+  const previousTrackedOrders = trackedOrders.slice(1);
+
+  const isCompletedOrder = (order) =>
+    ["SERVED", "CANCELLED"].includes(order?.status);
+
+  const previousActiveOrders = previousTrackedOrders.filter(
+    (entry) => !isCompletedOrder(entry.order),
+  );
+
+  const completedTrackedOrders = previousTrackedOrders.filter(
+    (entry) => isCompletedOrder(entry.order),
+  );
+
+  const togglePreviousOrder = (orderId) => {
+    setExpandedPreviousOrders((current) => {
+      const next = new Set(current);
+
+      if (next.has(orderId)) {
+        next.delete(orderId);
+      } else {
+        next.add(orderId);
+      }
+
+      return next;
+    });
+  };
+
+  const renderTrackingCard = (entry, { compact = false } = {}) => {
+    const order = entry.order || {};
+    const isRefreshing = refreshingOrderId === entry.orderId;
+    const isExpanded = expandedPreviousOrders.has(entry.orderId);
+
+    return (
+      <article
+        className={`guest-tracking-card ${
+          compact
+            ? "guest-tracking-card-compact"
+            : "guest-tracking-card-latest"
+        }`}
+        key={entry.orderId}
+      >
+        <div className="guest-tracking-card-header">
+          <div>
+            <span>
+              Order #{entry.orderId.slice(0, 8).toUpperCase()}
+            </span>
+            <h3>
+              {order.status
+                ? formatOrderStatus(order.status)
+                : "Status temporarily unavailable"}
+            </h3>
+          </div>
+
+          {compact ? (
+            <button
+              type="button"
+              className="guest-tracking-expand-button"
+              onClick={() => togglePreviousOrder(entry.orderId)}
+              aria-expanded={isExpanded}
+            >
+              {isExpanded ? "Hide details" : "View details"}
+              <ChevronRight
+                size={17}
+                className={isExpanded ? "expanded" : ""}
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="guest-tracking-refresh"
+              onClick={() => refreshTrackedOrder(entry)}
+              disabled={isRefreshing}
+              aria-label="Refresh order status"
+              title="Refresh order status"
+            >
+              <RefreshCw
+                size={17}
+                className={
+                  isRefreshing ? "guest-refresh-spinning" : ""
+                }
+              />
+            </button>
+          )}
+        </div>
+
+        {(!compact || isExpanded) && (
+          <>
+            {compact && (
+              <button
+                type="button"
+                className="guest-tracking-refresh guest-tracking-compact-refresh"
+                onClick={() => refreshTrackedOrder(entry)}
+                disabled={isRefreshing}
+                aria-label="Refresh order status"
+                title="Refresh order status"
+              >
+                <RefreshCw
+                  size={15}
+                  className={
+                    isRefreshing ? "guest-refresh-spinning" : ""
+                  }
+                />
+                Refresh status
+              </button>
+            )}
+
+            <div className="guest-tracking-order-info">
+              <div>
+                <span>Table</span>
+                <strong>
+                  {order.table?.tableNumber ?? table.tableNumber}
+                </strong>
+              </div>
+
+              <div>
+                <span>Placed</span>
+                <strong>
+                  {formatTimelineDate(order.placedAt) || "—"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Total</span>
+                <strong>
+                  {formatPrice(order.totalAmount ?? 0)}
+                </strong>
+              </div>
+            </div>
+
+            {Array.isArray(order.items) && order.items.length > 0 && (
+              <div className="guest-tracking-items">
+                {order.items.map((item, index) => (
+                  <div
+                    key={`${entry.orderId}-${index}`}
+                    className="guest-tracking-item"
+                  >
+                    <span>
+                      {item.quantity} × {item.itemName}
+                      {item.variantName
+                        ? ` (${item.variantName})`
+                        : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {order.status && renderOrderTimeline(order)}
+          </>
+        )}
+      </article>
+    );
+  };
 
   return (
     <div className="guest-page">
@@ -801,7 +972,10 @@ function GuestMenu() {
             <div>
               <span>YOUR ORDERS</span>
               <h2>Order tracking</h2>
-              <p>Follow the progress of orders placed from this browser.</p>
+              <p>
+                Follow the progress of orders placed from this browser.
+              </p>
+
               <small
                 className={`live-connection-status ${
                   socketConnected ? "connected" : "connecting"
@@ -823,80 +997,68 @@ function GuestMenu() {
           )}
 
           <div className="guest-tracking-list">
-            {trackedOrders.map((entry) => {
-              const order = entry.order || {};
-              const isRefreshing = refreshingOrderId === entry.orderId;
+            {/* Latest order */}
+            {latestTrackedOrder && (
+              <div className="guest-tracking-latest">
+                <div className="guest-tracking-group-heading">
+                  <span>LATEST ORDER</span>
+                </div>
 
-              return (
-                <article className="guest-tracking-card" key={entry.orderId}>
-                  <div className="guest-tracking-card-header">
-                    <div>
-                      <span>
-                        Order #{entry.orderId.slice(0, 8).toUpperCase()}
-                      </span>
-                      <h3>
-                        {order.status
-                          ? formatOrderStatus(order.status)
-                          : "Status temporarily unavailable"}
-                      </h3>
-                    </div>
+                {renderTrackingCard(latestTrackedOrder)}
+              </div>
+            )}
 
-                    <button
-                      type="button"
-                      className="guest-tracking-refresh"
-                      onClick={() => refreshTrackedOrder(entry)}
-                      disabled={isRefreshing}
-                      aria-label="Refresh order status"
-                      title="Refresh order status"
-                    >
-                      <RefreshCw
-                        size={17}
-                        className={isRefreshing ? "guest-refresh-spinning" : ""}
-                      />
-                    </button>
-                  </div>
+            {/* Previous active orders */}
+            {previousActiveOrders.length > 0 && (
+              <div className="guest-tracking-previous">
+                <div className="guest-tracking-group-heading">
+                  <h3>Previous active orders</h3>
+                  <span>{previousActiveOrders.length}</span>
+                </div>
 
-                  <div className="guest-tracking-order-info">
-                    <div>
-                      <span>Table</span>
-                      <strong>
-                        {order.table?.tableNumber ?? table.tableNumber}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <span>Placed</span>
-                      <strong>
-                        {formatTimelineDate(order.placedAt) || "—"}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <span>Total</span>
-                      <strong>{formatPrice(order.totalAmount ?? 0)}</strong>
-                    </div>
-                  </div>
-
-                  {Array.isArray(order.items) && order.items.length > 0 && (
-                    <div className="guest-tracking-items">
-                      {order.items.map((item, index) => (
-                        <div
-                          key={`${entry.orderId}-${index}`}
-                          className="guest-tracking-item"
-                        >
-                          <span>
-                            {item.quantity} × {item.itemName}
-                            {item.variantName ? ` (${item.variantName})` : ""}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                <div className="guest-tracking-previous-list">
+                  {previousActiveOrders.map((entry) =>
+                    renderTrackingCard(entry, { compact: true }),
                   )}
+                </div>
+              </div>
+            )}
 
-                  {order.status && renderOrderTimeline(order)}
-                </article>
-              );
-            })}
+            {/* Completed orders */}
+            {completedTrackedOrders.length > 0 && (
+              <div className="guest-tracking-history">
+                <button
+                  type="button"
+                  className="guest-tracking-history-toggle"
+                  onClick={() =>
+                    setShowCompletedOrders((current) => !current)
+                  }
+                  aria-expanded={showCompletedOrders}
+                >
+                  <div>
+                    <h3>Order history</h3>
+                    <span>
+                      {completedTrackedOrders.length} completed or cancelled
+                    </span>
+                  </div>
+
+                  <ChevronRight
+                    size={19}
+                    className={
+                      showCompletedOrders ? "expanded" : ""
+                    }
+                  />
+                </button>
+
+                {showCompletedOrders && (
+                  <div className="guest-tracking-previous-list">
+                    {completedTrackedOrders.map((entry) =>
+                      renderTrackingCard(entry, { compact: true }),
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -917,7 +1079,9 @@ function GuestMenu() {
             <h3>No dishes found</h3>
             <p>Try searching with a different dish name.</p>
 
-            <button onClick={() => setSearchTerm("")}>Clear search</button>
+            <button onClick={() => setSearchTerm("")}>
+              Clear search
+            </button>
           </div>
         ) : (
           filteredCategories.map((category) => (
@@ -932,12 +1096,15 @@ function GuestMenu() {
               <div className="guest-category-heading">
                 <h3>{category.name}</h3>
 
-                {category.description && <p>{category.description}</p>}
+                {category.description && (
+                  <p>{category.description}</p>
+                )}
               </div>
 
               <div className="guest-items-grid">
                 {category.menuItems.map((item) => {
-                  const selectedVariantId = selectedVariants[item.id] || "";
+                  const selectedVariantId =
+                    selectedVariants[item.id] || "";
 
                   const selectedVariantQuantity = selectedVariantId
                     ? getCartQuantity(item.id, selectedVariantId)
@@ -965,7 +1132,9 @@ function GuestMenu() {
 
                           <span
                             className={`guest-food-indicator ${
-                              item.foodType === "NON_VEG" ? "non-veg" : "veg"
+                              item.foodType === "NON_VEG"
+                                ? "non-veg"
+                                : "veg"
                             }`}
                             title={item.foodType.replace("_", " ")}
                             role="img"
@@ -999,13 +1168,19 @@ function GuestMenu() {
                                   [item.id]: event.target.value,
                                 }))
                               }
-                              disabled={!table.hasOpenSession || isPlacingOrder}
+                              disabled={
+                                !table.hasOpenSession || isPlacingOrder
+                              }
                             >
                               <option value="">Choose an option</option>
 
                               {item.variants.map((variant) => (
-                                <option key={variant.id} value={variant.id}>
-                                  {variant.name} - {formatPrice(variant.price)}
+                                <option
+                                  key={variant.id}
+                                  value={variant.id}
+                                >
+                                  {variant.name} -{" "}
+                                  {formatPrice(variant.price)}
                                 </option>
                               ))}
                             </select>
@@ -1025,16 +1200,21 @@ function GuestMenu() {
                                   <Minus size={15} />
                                 </button>
 
-                                <strong>{selectedVariantQuantity}</strong>
+                                <strong>
+                                  {selectedVariantQuantity}
+                                </strong>
 
                                 <button
                                   disabled={isPlacingOrder}
                                   onClick={() => {
                                     const variant = item.variants.find(
-                                      (entry) => entry.id === selectedVariantId,
+                                      (entry) =>
+                                        entry.id === selectedVariantId,
                                     );
 
-                                    if (variant) addToCart(item, variant);
+                                    if (variant) {
+                                      addToCart(item, variant);
+                                    }
                                   }}
                                   aria-label="Increase quantity"
                                 >
@@ -1051,10 +1231,13 @@ function GuestMenu() {
                                 }
                                 onClick={() => {
                                   const variant = item.variants.find(
-                                    (entry) => entry.id === selectedVariantId,
+                                    (entry) =>
+                                      entry.id === selectedVariantId,
                                   );
 
-                                  if (variant) addToCart(item, variant);
+                                  if (variant) {
+                                    addToCart(item, variant);
+                                  }
                                 }}
                               >
                                 <Plus size={16} />
@@ -1073,7 +1256,10 @@ function GuestMenu() {
                                 <button
                                   disabled={isPlacingOrder}
                                   onClick={() =>
-                                    updateQuantity(`${item.id}-default`, -1)
+                                    updateQuantity(
+                                      `${item.id}-default`,
+                                      -1,
+                                    )
                                   }
                                   aria-label="Decrease quantity"
                                 >
@@ -1147,9 +1333,13 @@ function GuestMenu() {
           <button
             type="button"
             className="guest-category-float-button"
-            onClick={() => setIsCategoryOpen((current) => !current)}
+            onClick={() =>
+              setIsCategoryOpen((current) => !current)
+            }
             aria-label={
-              isCategoryOpen ? "Close categories" : "Browse menu categories"
+              isCategoryOpen
+                ? "Close categories"
+                : "Browse menu categories"
             }
             aria-expanded={isCategoryOpen}
             title="Browse menu categories"
@@ -1160,13 +1350,18 @@ function GuestMenu() {
       )}
 
       {cartCount > 0 && table.hasOpenSession && (
-        <button className="guest-cart-bar" onClick={() => setIsCartOpen(true)}>
+        <button
+          className="guest-cart-bar"
+          onClick={() => setIsCartOpen(true)}
+        >
           <span className="guest-cart-bar-count">
             <ShoppingCart size={19} />
             {cartCount} {cartCount === 1 ? "item" : "items"}
           </span>
 
-          <strong>View Cart · {formatPrice(cartTotal)}</strong>
+          <strong>
+            View Cart · {formatPrice(cartTotal)}
+          </strong>
         </button>
       )}
 
@@ -1203,7 +1398,9 @@ function GuestMenu() {
                   <div className="guest-cart-line-info">
                     <strong>{entry.name}</strong>
 
-                    {entry.variantName && <span>{entry.variantName}</span>}
+                    {entry.variantName && (
+                      <span>{entry.variantName}</span>
+                    )}
 
                     <small>{formatPrice(entry.price)}</small>
                   </div>
@@ -1211,7 +1408,9 @@ function GuestMenu() {
                   <div className="guest-cart-line-actions">
                     <div className="guest-quantity-control">
                       <button
-                        onClick={() => updateQuantity(entry.key, -1)}
+                        onClick={() =>
+                          updateQuantity(entry.key, -1)
+                        }
                         disabled={isPlacingOrder}
                         aria-label="Decrease quantity"
                       >
@@ -1221,7 +1420,9 @@ function GuestMenu() {
                       <strong>{entry.quantity}</strong>
 
                       <button
-                        onClick={() => updateQuantity(entry.key, 1)}
+                        onClick={() =>
+                          updateQuantity(entry.key, 1)
+                        }
                         disabled={isPlacingOrder}
                         aria-label="Increase quantity"
                       >
@@ -1253,8 +1454,8 @@ function GuestMenu() {
               </div>
 
               <p>
-                Taxes and additional charges, if applicable, will be calculated
-                at checkout.
+                Taxes and additional charges, if applicable, will be
+                calculated at checkout.
               </p>
 
               {orderError && (
@@ -1290,7 +1491,9 @@ function GuestMenu() {
             <div className="guest-order-success-details">
               <div>
                 <span>Order ID</span>
-                <strong>{placedOrder.id?.slice(0, 8).toUpperCase()}</strong>
+                <strong>
+                  {placedOrder.id?.slice(0, 8).toUpperCase()}
+                </strong>
               </div>
 
               <div>
@@ -1302,12 +1505,16 @@ function GuestMenu() {
 
               <div>
                 <span>Status</span>
-                <strong>{formatOrderStatus(placedOrder.status)}</strong>
+                <strong>
+                  {formatOrderStatus(placedOrder.status)}
+                </strong>
               </div>
 
               <div>
                 <span>Total</span>
-                <strong>{formatPrice(placedOrder.totalAmount)}</strong>
+                <strong>
+                  {formatPrice(placedOrder.totalAmount)}
+                </strong>
               </div>
             </div>
 
