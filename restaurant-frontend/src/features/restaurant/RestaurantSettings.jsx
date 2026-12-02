@@ -1,7 +1,18 @@
-
 import { useEffect, useState } from "react";
 import restaurantService from "./restaurantService";
 import "./RestaurantSettings.css";
+
+const NATIVE_LANGUAGES = [
+  { value: "ta", label: "Tamil (தமிழ்)" },
+  { value: "hi", label: "Hindi (हिन्दी)" },
+  { value: "te", label: "Telugu (తెలుగు)" },
+  { value: "kn", label: "Kannada (ಕನ್ನಡ)" },
+  { value: "ml", label: "Malayalam (മലയാളം)" },
+  { value: "bn", label: "Bengali (বাংলা)" },
+  { value: "mr", label: "Marathi (मराठी)" },
+  { value: "gu", label: "Gujarati (ગુજરાતી)" },
+  { value: "pa", label: "Punjabi (ਪੰਜਾਬੀ)" },
+];
 
 function RestaurantSettings() {
   const [settings, setSettings] = useState(null);
@@ -10,10 +21,12 @@ function RestaurantSettings() {
     upiId: "",
     upiPayeeName: "",
     upiEnabled: false,
+    nativeLanguage: "",
   });
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -31,6 +44,7 @@ function RestaurantSettings() {
           upiId: response.data.upiId || "",
           upiPayeeName: response.data.upiPayeeName || "",
           upiEnabled: response.data.upiEnabled,
+          nativeLanguage: response.data.nativeLanguage || "",
         });
       } catch (err) {
         setError(
@@ -57,7 +71,7 @@ function RestaurantSettings() {
     setSuccess("");
   };
 
-  const handleSubmit = async (event) => {
+  const handleUpiSubmit = async (event) => {
     event.preventDefault();
 
     setError("");
@@ -74,11 +88,12 @@ function RestaurantSettings() {
 
       setSettings(response.data);
 
-      setFormData({
+      setFormData((previous) => ({
+        ...previous,
         upiId: response.data.upiId || "",
         upiPayeeName: response.data.upiPayeeName || "",
         upiEnabled: response.data.upiEnabled,
-      });
+      }));
 
       setSuccess("UPI settings saved successfully.");
     } catch (err) {
@@ -91,6 +106,41 @@ function RestaurantSettings() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleLanguageSubmit = async (event) => {
+    event.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    try {
+      setSavingLanguage(true);
+
+      const response =
+        await restaurantService.updateNativeLanguage(
+          formData.nativeLanguage
+        );
+
+      setSettings(response.data);
+
+      setFormData((previous) => ({
+        ...previous,
+        nativeLanguage: response.data.nativeLanguage || "",
+      }));
+
+      setSuccess("Menu language settings saved successfully.");
+    } catch (err) {
+      const validationErrors = err.response?.data?.errors;
+
+      setError(
+        validationErrors?.map((item) => item.message).join(" ") ||
+          err.response?.data?.message ||
+          "Unable to save menu language settings."
+      );
+    } finally {
+      setSavingLanguage(false);
     }
   };
 
@@ -126,6 +176,18 @@ function RestaurantSettings() {
         </div>
       </div>
 
+      {error && (
+        <div className="settings-alert settings-alert-error">
+          {error}
+        </div>
+      )}
+
+      {success && (
+        <div className="settings-alert settings-alert-success">
+          {success}
+        </div>
+      )}
+
       <section className="settings-card">
         <div className="settings-card-header">
           <div>
@@ -155,6 +217,62 @@ function RestaurantSettings() {
       <section className="settings-card">
         <div className="settings-card-header">
           <div>
+            <h2>Menu Language Configuration</h2>
+            <p>
+              Choose the native language your customers can use when
+              viewing your QR menu.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleLanguageSubmit}>
+          <div className="settings-form-group">
+            <label htmlFor="nativeLanguage">
+              Native Language
+            </label>
+
+            <select
+              id="nativeLanguage"
+              name="nativeLanguage"
+              value={formData.nativeLanguage}
+              onChange={handleChange}
+            >
+              <option value="">Select native language</option>
+
+              {NATIVE_LANGUAGES.map((language) => (
+                <option
+                  key={language.value}
+                  value={language.value}
+                >
+                  {language.label}
+                </option>
+              ))}
+            </select>
+
+            <small>
+              English will always be the default language. Customers
+              can switch between English and the language selected here.
+              Leave this empty to disable the language toggle.
+            </small>
+          </div>
+
+          <div className="settings-form-actions">
+            <button
+              type="submit"
+              className="settings-save-button"
+              disabled={savingLanguage}
+            >
+              {savingLanguage
+                ? "Saving..."
+                : "Save Language Settings"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="settings-card">
+        <div className="settings-card-header">
+          <div>
             <h2>UPI Payment Configuration</h2>
             <p>
               Configure the UPI account where your restaurant receives
@@ -171,21 +289,10 @@ function RestaurantSettings() {
           </span>
         </div>
 
-        {error && (
-          <div className="settings-alert settings-alert-error">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="settings-alert settings-alert-success">
-            {success}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleUpiSubmit}>
           <div className="settings-form-group">
             <label htmlFor="upiId">UPI ID</label>
+
             <input
               id="upiId"
               name="upiId"
@@ -196,13 +303,17 @@ function RestaurantSettings() {
               maxLength={255}
               required
             />
+
             <small>
               Enter your restaurant's registered UPI ID.
             </small>
           </div>
 
           <div className="settings-form-group">
-            <label htmlFor="upiPayeeName">UPI Payee Name</label>
+            <label htmlFor="upiPayeeName">
+              UPI Payee Name
+            </label>
+
             <input
               id="upiPayeeName"
               name="upiPayeeName"
@@ -214,6 +325,7 @@ function RestaurantSettings() {
               maxLength={100}
               required
             />
+
             <small>
               This name will be displayed to customers when they scan
               the payment QR code.
@@ -235,6 +347,7 @@ function RestaurantSettings() {
                 checked={formData.upiEnabled}
                 onChange={handleChange}
               />
+
               <span className="settings-switch-slider" />
             </label>
           </div>

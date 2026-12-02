@@ -1,4 +1,3 @@
-
 import api from "../../services/api";
 
 const restaurantService = {
@@ -11,6 +10,15 @@ const restaurantService = {
     const response = await api.patch(
       "/restaurant/settings/upi",
       upiData
+    );
+
+    return response.data;
+  },
+
+  updateNativeLanguage: async (nativeLanguage) => {
+    const response = await api.patch(
+      "/restaurant/settings/language",
+      { nativeLanguage }
     );
 
     return response.data;

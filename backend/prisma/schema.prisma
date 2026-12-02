@@ -125,6 +125,7 @@ model Restaurant {
   address              String?
   timezone             String               @default("Asia/Kolkata")
   currency             String               @default("INR")
+  nativeLanguage       String?
   status               RestaurantStatus     @default(ACTIVE)
   waiterAssignmentMode WaiterAssignmentMode @default(OPEN)
 

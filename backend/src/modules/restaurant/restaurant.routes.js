@@ -1,12 +1,15 @@
-
 import { Router } from "express";
 
 import {
   getRestaurantSettings,
   updateRestaurantUpi,
+  updateRestaurantNativeLanguage,
 } from "./restaurant.controller.js";
 
-import { validateUpdateUpi } from "./restaurant.validation.js";
+import {
+  validateUpdateUpi,
+  validateUpdateNativeLanguage,
+} from "./restaurant.validation.js";
 
 import {
   authenticate,
@@ -20,7 +23,7 @@ router.get(
   "/settings",
   authenticate,
   authorizeOwner,
-  getRestaurantSettings,
+  getRestaurantSettings
 );
 
 // Update restaurant UPI configuration (OWNER only)
@@ -29,7 +32,16 @@ router.patch(
   authenticate,
   authorizeOwner,
   validateUpdateUpi,
-  updateRestaurantUpi,
+  updateRestaurantUpi
+);
+
+// Update restaurant native language (OWNER only)
+router.patch(
+  "/settings/language",
+  authenticate,
+  authorizeOwner,
+  validateUpdateNativeLanguage,
+  updateRestaurantNativeLanguage
 );
 
 export default router;

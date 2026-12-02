@@ -1,4 +1,3 @@
-
 import prisma from "../../config/prisma.js";
 
 export const getRestaurantSettings = async ({ restaurantId }) => {
@@ -14,6 +13,7 @@ export const getRestaurantSettings = async ({ restaurantId }) => {
       upiId: true,
       upiPayeeName: true,
       upiEnabled: true,
+      nativeLanguage: true,
     },
   });
 
@@ -37,6 +37,27 @@ export const updateRestaurantUpi = async ({
       upiId: data.upiId,
       upiPayeeName: data.upiPayeeName,
       upiEnabled: data.upiEnabled,
+    },
+  });
+
+  if (restaurant.count === 0) {
+    throw new Error("RESTAURANT_NOT_FOUND");
+  }
+
+  return getRestaurantSettings({ restaurantId });
+};
+
+export const updateRestaurantNativeLanguage = async ({
+  restaurantId,
+  data,
+}) => {
+  const restaurant = await prisma.restaurant.updateMany({
+    where: {
+      id: restaurantId,
+      status: "ACTIVE",
+    },
+    data: {
+      nativeLanguage: data.nativeLanguage || null,
     },
   });
 
