@@ -128,12 +128,13 @@
   font-weight: 600;
 }
 
-.settings-form-group input {
+.settings-form-group input,
+.settings-form-group select {
   width: 100%;
   min-height: 46px;
   padding: 11px 13px;
   color: #25352f;
-  background: #ffffff;
+  background-color: #ffffff;
   border: 1px solid #dce2dc;
   border-radius: 8px;
   outline: none;
@@ -142,13 +143,28 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.settings-form-group input:focus {
+.settings-form-group input:focus,
+.settings-form-group select:focus {
   border-color: #b98b4d;
   box-shadow: 0 0 0 3px rgba(185, 139, 77, 0.12);
 }
 
 .settings-form-group input::placeholder {
   color: #a6ada8;
+}
+
+.settings-form-group select {
+  cursor: pointer;
+}
+
+.settings-form-group select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.settings-form-group select option {
+  color: #25352f;
+  background: #ffffff;
 }
 
 .settings-form-group small {
