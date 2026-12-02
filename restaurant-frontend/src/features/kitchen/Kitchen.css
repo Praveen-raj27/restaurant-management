@@ -177,7 +177,7 @@
 
 .kitchen-status.status-ready {
   background: rgba(34, 197, 94, 0.12);
-  color: #4ade80;
+  color: #6F9B83;
 }
 
 .kitchen-order-meta {
@@ -325,7 +325,7 @@
   padding: 12px;
   background: rgba(34, 197, 94, 0.1);
   border-radius: 8px;
-  color: #4ade80;
+  color: #6F9B83;
   font-size: 12px;
   font-weight: 600;
 }
@@ -534,7 +534,7 @@
 
 .count-ready {
   background: rgba(34, 197, 94, 0.12);
-  color: #4ade80;
+  color: #6F9B83;
 }
 
 .kitchen-session-toggle {
