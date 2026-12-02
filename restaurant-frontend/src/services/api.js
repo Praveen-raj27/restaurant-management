@@ -1,26 +1,39 @@
 
-import axios from 'axios';
-import { store } from '../app/store';
+import axios from "axios";
+import { store } from "../app/store";
 import {
   setCredentials,
   clearCredentials,
-} from '../features/auth/authSlice';
+} from "../features/auth/authSlice";
 
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_BASE_URL ||
-    'http://localhost:5001/api/v1',
+    "http://localhost:5001/api/v1",
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
   withCredentials: true,
 });
 
-// Attach access token to requests
+// Identify public API requests.
+const isPublicRequest = (url = "") =>
+  /(?:^|\/)public(?:\/|$)/.test(url);
+
+// Attach staff access token only to non-public requests.
+// Never overwrite an explicitly supplied Authorization header.
 api.interceptors.request.use((config) => {
   const accessToken = store.getState().auth.accessToken;
 
-  if (accessToken) {
+  const hasAuthorization =
+    config.headers?.Authorization ||
+    config.headers?.authorization;
+
+  if (
+    !isPublicRequest(config.url) &&
+    !hasAuthorization &&
+    accessToken
+  ) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
 
@@ -29,7 +42,7 @@ api.interceptors.request.use((config) => {
 
 let refreshPromise = null;
 
-// Handle expired access tokens
+// Handle expired access tokens.
 api.interceptors.response.use(
   (response) => response,
 
@@ -40,8 +53,9 @@ api.interceptors.response.use(
       error.response?.status !== 401 ||
       !originalRequest ||
       originalRequest._retry ||
+      isPublicRequest(originalRequest.url) ||
       /\/auth\/(login|register|refresh|logout)(\?|$)/.test(
-        originalRequest.url || ''
+        originalRequest.url || ""
       )
     ) {
       return Promise.reject(error);
@@ -52,7 +66,7 @@ api.interceptors.response.use(
     try {
       if (!refreshPromise) {
         refreshPromise = api
-          .post('/auth/refresh')
+          .post("/auth/refresh")
           .then((response) => {
             const credentials = response.data.data;
 
