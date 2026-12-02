@@ -1891,3 +1891,36 @@
     font-size: 11px;
   }
 }
+
+.guest-language-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-color, #d8d8d8);
+  border-radius: 10px;
+  background: var(--surface-color, #fff);
+}
+
+.guest-language-toggle button {
+  border: none;
+  border-radius: 7px;
+  padding: 8px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.guest-language-toggle button.active {
+  background: #25352f;
+  color: #e9b96e;
+}
+
+.guest-language-toggle button:focus-visible {
+  outline: 2px solid #c58b5a;
+  outline-offset: 2px;
+}

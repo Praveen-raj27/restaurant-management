@@ -1,0 +1,17 @@
+
+{
+  "categories": {
+    "Starters": "ஸ்டார்டர்ஸ்",
+    "Main Course": "முக்கிய உணவுகள்",
+    "Dessert": "இனிப்புகள்"
+  },
+  "items": {
+    "Gobi 65": "கோபி 65",
+    "Chicken 65": "சிக்கன் 65",
+    "Chicken Biriyani": "சிக்கன் பிரியாணி",
+    "Mutton Biriyani": "மட்டன் பிரியாணி",
+    "Veg Biriyani": "காய்கறி பிரியாணி",
+    "Falooda": "ஃபலூடா"
+  },
+  "variants": {}
+}

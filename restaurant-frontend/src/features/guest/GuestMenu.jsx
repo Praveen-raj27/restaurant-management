@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -26,6 +27,7 @@ import {
   getGuestTrackingSocket,
   disconnectGuestTrackingSocket,
 } from "../../services/guestSocket";
+import tamilMenuTranslations from "../../locales/menu.ta.json";
 import "./GuestMenu.css";
 
 const TRACKED_ORDERS_STORAGE_KEY = "restora:guest:tracked-orders";
@@ -174,6 +176,7 @@ function GuestMenu() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  const [menuLanguage, setMenuLanguage] = useState("en");
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
@@ -193,6 +196,20 @@ function GuestMenu() {
   const categoryRefs = useRef({});
   const orderSubmissionRef = useRef(false);
   const idempotencyKeyRef = useRef(null);
+
+  // Return the translated menu name when Tamil is selected.
+  // Original English names are retained as the fallback.
+  const translateMenuName = (section, name) => {
+    if (
+      menuLanguage !== "ta" ||
+      menu?.restaurant?.nativeLanguage !== "ta" ||
+      !name
+    ) {
+      return name;
+    }
+
+    return tamilMenuTranslations[section]?.[name] || name;
+  };
 
   // Restore tracked orders from this browser.
   // Temporary network failures do not delete stored tracking tokens.
@@ -287,6 +304,7 @@ function GuestMenu() {
 
         if (isMounted) {
           setMenu(response.data);
+          setMenuLanguage("en");
         }
       } catch (err) {
         if (isMounted) {
@@ -642,11 +660,20 @@ function GuestMenu() {
   const filteredCategories = menu?.categories
     ?.map((category) => ({
       ...category,
-      menuItems: category.menuItems.filter((item) =>
-        item.name
-          .toLowerCase()
-          .includes(searchTerm.trim().toLowerCase()),
-      ),
+      menuItems: category.menuItems.filter((item) => {
+        const search = searchTerm.trim().toLowerCase();
+
+        const englishName = item.name.toLowerCase();
+        const displayedName = translateMenuName(
+          "items",
+          item.name,
+        ).toLowerCase();
+
+        return (
+          englishName.includes(search) ||
+          displayedName.includes(search)
+        );
+      }),
     }))
     .filter((category) => category.menuItems.length > 0);
 
@@ -942,6 +969,28 @@ function GuestMenu() {
             </div>
           </div>
         )}
+
+        {restaurant.nativeLanguage === "ta" && (
+          <div className="guest-language-toggle">
+            <button
+              type="button"
+              className={menuLanguage === "en" ? "active" : ""}
+              onClick={() => setMenuLanguage("en")}
+              aria-pressed={menuLanguage === "en"}
+            >
+              English
+            </button>
+
+            <button
+              type="button"
+              className={menuLanguage === "ta" ? "active" : ""}
+              onClick={() => setMenuLanguage("ta")}
+              aria-pressed={menuLanguage === "ta"}
+            >
+              தமிழ்
+            </button>
+          </div>
+        )}
       </header>
 
       <section className="guest-table-info">
@@ -1094,7 +1143,9 @@ function GuestMenu() {
               id={`guest-category-${category.id}`}
             >
               <div className="guest-category-heading">
-                <h3>{category.name}</h3>
+                <h3>
+                  {translateMenuName("categories", category.name)}
+                </h3>
 
                 {category.description && (
                   <p>{category.description}</p>
@@ -1118,7 +1169,7 @@ function GuestMenu() {
                         <img
                           className="guest-item-image"
                           src={item.imageUrl}
-                          alt={item.name}
+                          alt={translateMenuName("items", item.name)}
                         />
                       ) : (
                         <div className="guest-item-placeholder">
@@ -1128,7 +1179,9 @@ function GuestMenu() {
 
                       <div className="guest-item-details">
                         <div className="guest-item-title-row">
-                          <h4>{item.name}</h4>
+                          <h4>
+                            {translateMenuName("items", item.name)}
+                          </h4>
 
                           <span
                             className={`guest-food-indicator ${
@@ -1179,8 +1232,11 @@ function GuestMenu() {
                                   key={variant.id}
                                   value={variant.id}
                                 >
-                                  {variant.name} -{" "}
-                                  {formatPrice(variant.price)}
+                                  {translateMenuName(
+                                    "variants",
+                                    variant.name,
+                                  )}{" "}
+                                  - {formatPrice(variant.price)}
                                 </option>
                               ))}
                             </select>
@@ -1322,7 +1378,9 @@ function GuestMenu() {
                     type="button"
                     onClick={() => scrollToCategory(category.id)}
                   >
-                    <span>{category.name}</span>
+                    <span>
+                      {translateMenuName("categories", category.name)}
+                    </span>
                     <ChevronRight size={16} />
                   </button>
                 ))}
@@ -1396,10 +1454,17 @@ function GuestMenu() {
               {cart.map((entry) => (
                 <div className="guest-cart-line" key={entry.key}>
                   <div className="guest-cart-line-info">
-                    <strong>{entry.name}</strong>
+                    <strong>
+                      {translateMenuName("items", entry.name)}
+                    </strong>
 
                     {entry.variantName && (
-                      <span>{entry.variantName}</span>
+                      <span>
+                        {translateMenuName(
+                          "variants",
+                          entry.variantName,
+                        )}
+                      </span>
                     )}
 
                     <small>{formatPrice(entry.price)}</small>
