@@ -114,7 +114,6 @@ const findTableByQrToken = async (qrToken) => {
           slug: true,
           currency: true,
           timezone: true,
-          nativeLanguage: true, // Add this
         },
       },
     },
