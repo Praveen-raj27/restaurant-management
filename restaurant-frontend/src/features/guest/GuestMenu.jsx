@@ -1487,6 +1487,7 @@ function GuestMenu() {
             <h2>Order Placed Successfully!</h2>
 
             <p>Your order has been sent to the kitchen.</p>
+            <div className="guest-track-order">You can track your order on the menu page</div>
 
             <div className="guest-order-success-details">
               <div>
