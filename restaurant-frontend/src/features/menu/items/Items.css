@@ -212,7 +212,8 @@
 
 .food-type-badge.veg {
   background: #E8F3EE;
-  color: var(--color-success);
+  color: #218653;
+  border: 1px solid #C8E5D5;
 }
 
 .food-type-badge.non_veg {
