@@ -1,14 +1,18 @@
 
 import { Router } from "express";
+
 import {
   validateQrCode,
   getPublicMenu,
   createGuestOrder,
   getGuestOrderTracking,
-  getGuestTableSessionStatusController
+  getGuestTableSessionStatusController,
 } from "./public.controller.js";
+
 import {
   validateQrRequest,
+  validatePublicMenuRequest,
+  validateSessionStatusRequest,
   validatePlaceOrderRequest,
 } from "./public.validation.js";
 
@@ -21,10 +25,11 @@ router.post(
   validateQrCode,
 );
 
-// Public menu retrieval using table QR token
+// Public menu retrieval.
+// Optional sessionId resumes the exact previous session.
 router.post(
   "/tables/menu",
-  validateQrRequest,
+  validatePublicMenuRequest,
   getPublicMenu,
 );
 
@@ -41,8 +46,10 @@ router.post(
   getGuestOrderTracking,
 );
 
+// Guest session status
 router.post(
   "/tables/session-status",
+  validateSessionStatusRequest,
   getGuestTableSessionStatusController,
 );
 

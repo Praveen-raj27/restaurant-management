@@ -283,6 +283,10 @@ function GuestMenu() {
   }, [trackedOrders, trackingLoaded]);
 
   // Load the public menu.
+
+  // Load the public menu.
+  // Reload/back-forward resumes the previous session.
+  // A fresh QR navigation starts a fresh guest visit.
   useEffect(() => {
     let isMounted = true;
 
@@ -293,16 +297,66 @@ function GuestMenu() {
         return;
       }
 
+      const sessionStorageKey = `restora:guest:session:${qrToken}`;
+
       try {
         setLoading(true);
         setError("");
         setSessionClosed(false);
 
-        const response = await guestService.getMenu(qrToken);
+        const navigationType =
+          window.performance
+            ?.getEntriesByType("navigation")?.[0]?.type;
 
-        if (isMounted) {
-          setMenu(response.data);
+        const shouldResumeSession =
+          navigationType === "reload" ||
+          navigationType === "back_forward";
+
+        let savedSessionId = null;
+
+        try {
+          savedSessionId = sessionStorage.getItem(sessionStorageKey);
+
+          // A new QR navigation must not reuse the previous visit's session.
+          if (!shouldResumeSession && savedSessionId) {
+            sessionStorage.removeItem(sessionStorageKey);
+            savedSessionId = null;
+          }
+        } catch (storageError) {
+          console.error(
+            "Unable to access guest session storage:",
+            storageError,
+          );
         }
+
+        const response = await guestService.getMenu(
+          qrToken,
+          shouldResumeSession ? savedSessionId : null,
+        );
+
+        if (!isMounted) return;
+
+        const menuData = response.data;
+
+        setMenu(menuData);
+
+        // Save the exact session returned by the backend.
+        if (menuData?.table?.sessionId) {
+          try {
+            sessionStorage.setItem(
+              sessionStorageKey,
+              menuData.table.sessionId,
+            );
+          } catch (storageError) {
+            console.error(
+              "Unable to save guest session:",
+              storageError,
+            );
+          }
+        }
+
+        // A resumed session may already have been closed.
+        setSessionClosed(menuData?.table?.hasOpenSession === false);
       } catch (err) {
         if (isMounted) {
           setError(
@@ -323,6 +377,7 @@ function GuestMenu() {
       isMounted = false;
     };
   }, [qrToken]);
+
 
   // Monitor the exact session originally returned with this menu.
   // This does not request a new session or reload the menu.

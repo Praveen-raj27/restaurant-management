@@ -2,9 +2,10 @@
 import api from "../../services/api";
 
 const guestService = {
-  getMenu: async (qrToken) => {
+  getMenu: async (qrToken, sessionId = null) => {
     const response = await api.post("/public/tables/menu", {
       qrToken,
+      ...(sessionId ? { sessionId } : {}),
     });
 
     return response.data;
@@ -28,20 +29,20 @@ const guestService = {
         headers: {
           Authorization: `Bearer ${trackingToken}`,
         },
-      }
+      },
     );
 
     return response.data;
   },
 
   getSessionStatus: async (qrToken, sessionId) => {
-  const response = await api.post("/public/tables/session-status", {
-    qrToken,
-    sessionId,
-  });
+    const response = await api.post("/public/tables/session-status", {
+      qrToken,
+      sessionId,
+    });
 
-  return response.data;
-},
+    return response.data;
+  },
 };
 
 export default guestService;

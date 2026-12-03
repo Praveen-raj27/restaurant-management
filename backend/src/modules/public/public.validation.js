@@ -1,18 +1,29 @@
 
 import { z } from "zod";
 
+const qrTokenSchema = z
+  .string()
+  .length(64, "Invalid QR token format")
+  .regex(/^[a-f0-9]{64}$/, "Invalid QR token format");
+
 const validateQrSchema = z.object({
-  qrToken: z
-    .string()
-    .length(64, "Invalid QR token format")
-    .regex(/^[a-f0-9]{64}$/, "Invalid QR token format"),
+  qrToken: qrTokenSchema,
+});
+
+// Menu requests can optionally resume an existing session.
+const publicMenuSchema = z.object({
+  qrToken: qrTokenSchema,
+  sessionId: z.string().uuid("Invalid table session ID").optional(),
+});
+
+// Session status requires the exact session ID.
+const sessionStatusSchema = z.object({
+  qrToken: qrTokenSchema,
+  sessionId: z.string().uuid("Invalid table session ID"),
 });
 
 const placeOrderSchema = z.object({
-  qrToken: z
-    .string()
-    .length(64, "Invalid QR token format")
-    .regex(/^[a-f0-9]{64}$/, "Invalid QR token format"),
+  qrToken: qrTokenSchema,
 
   sessionId: z.string().uuid("Invalid table session ID"),
 
@@ -70,6 +81,12 @@ const createValidationMiddleware = (schema) => (req, res, next) => {
 
 export const validateQrRequest =
   createValidationMiddleware(validateQrSchema);
+
+export const validatePublicMenuRequest =
+  createValidationMiddleware(publicMenuSchema);
+
+export const validateSessionStatusRequest =
+  createValidationMiddleware(sessionStatusSchema);
 
 export const validatePlaceOrderRequest =
   createValidationMiddleware(placeOrderSchema);

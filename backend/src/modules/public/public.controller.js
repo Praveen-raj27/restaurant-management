@@ -4,7 +4,7 @@ import {
   getPublicMenuByQrToken,
   placeGuestOrder,
   getGuestOrderTrackingDetails,
-  getGuestTableSessionStatus
+  getGuestTableSessionStatus,
 } from "./public.service.js";
 
 const handlePublicError = (error, res, next) => {
@@ -23,7 +23,8 @@ const handlePublicError = (error, res, next) => {
     },
     SESSION_CLOSED: {
       status: 409,
-      message: "This table session has ended. Please scan the QR code again to continue.",
+      message:
+        "This table session has ended. Please scan the QR code again to continue.",
     },
     INVALID_OR_UNAVAILABLE_MENU_ITEM: {
       status: 400,
@@ -92,8 +93,9 @@ export const validateQrCode = async (req, res, next) => {
 
 export const getPublicMenu = async (req, res, next) => {
   try {
-    const { qrToken } = req.validatedBody;
-    const result = await getPublicMenuByQrToken(qrToken);
+    const { qrToken, sessionId } = req.validatedBody;
+
+    const result = await getPublicMenuByQrToken(qrToken, sessionId);
 
     return res.status(200).json({
       success: true,
@@ -127,10 +129,9 @@ export const getGuestOrderTracking = async (req, res, next) => {
   try {
     const authorization = req.get("Authorization");
 
-    const trackingToken =
-      authorization?.startsWith("Bearer ")
-        ? authorization.slice(7).trim()
-        : null;
+    const trackingToken = authorization?.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : null;
 
     const result = await getGuestOrderTrackingDetails(trackingToken);
 
@@ -144,19 +145,15 @@ export const getGuestOrderTracking = async (req, res, next) => {
   }
 };
 
-
 export const getGuestTableSessionStatusController = async (
   req,
   res,
   next,
 ) => {
   try {
-    const { qrToken, sessionId } = req.body;
+    const { qrToken, sessionId } = req.validatedBody;
 
-    const result = await getGuestTableSessionStatus(
-      qrToken,
-      sessionId,
-    );
+    const result = await getGuestTableSessionStatus(qrToken, sessionId);
 
     return res.status(200).json({
       success: true,

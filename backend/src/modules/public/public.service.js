@@ -142,14 +142,38 @@ export const validateTableQrToken = async (qrToken) => {
   };
 };
 
-export const getPublicMenuByQrToken = async (qrToken) => {
+export const getPublicMenuByQrToken = async (qrToken, sessionId = null) => {
   const table = await findTableByQrToken(qrToken);
 
-  // Automatically open a session or reuse the existing one.
-  const activeSession = await getOrOpenTableSession({
-    restaurantId: table.restaurant.id,
-    tableId: table.id,
-  });
+  let session;
+
+  if (sessionId) {
+    // Reload: retrieve the exact session previously assigned to this guest.
+    // Never create a new session when resuming an existing one.
+    session = await prisma.tableSession.findFirst({
+      where: {
+        id: sessionId,
+        tableId: table.id,
+        restaurantId: table.restaurant.id,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!session) {
+      throw new Error("INVALID_SESSION");
+    }
+  } else {
+    // Fresh QR scan: reuse an OPEN session or create a new one.
+    session = await getOrOpenTableSession({
+      restaurantId: table.restaurant.id,
+      tableId: table.id,
+    });
+  }
+
+  const hasOpenSession = session.status === "OPEN";
 
   const categories = await prisma.menuCategory.findMany({
     where: {
@@ -235,9 +259,9 @@ export const getPublicMenuByQrToken = async (qrToken) => {
       tableNumber: table.tableNumber,
       name: table.name,
       capacity: table.capacity,
-      status: "OCCUPIED",
-      hasOpenSession: true,
-      sessionId: activeSession.id,
+      status: hasOpenSession ? "OCCUPIED" : table.status,
+      hasOpenSession,
+      sessionId: session.id,
     },
     categories,
   };
