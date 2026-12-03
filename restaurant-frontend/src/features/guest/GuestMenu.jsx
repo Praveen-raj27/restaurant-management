@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -59,12 +58,17 @@ const readStoredOrders = () => {
 
     if (!Array.isArray(parsed)) return [];
 
-    return parsed.filter(
-      (entry) =>
-        entry &&
-        typeof entry.orderId === "string" &&
-        typeof entry.trackingToken === "string",
-    );
+    return parsed
+      .filter(
+        (entry) =>
+          entry &&
+          typeof entry.orderId === "string" &&
+          typeof entry.trackingToken === "string",
+      )
+      .map((entry) => ({
+        ...entry,
+        sessionId: entry.sessionId || entry.order?.sessionId || null,
+      }));
   } catch (error) {
     console.error("Unable to read tracked guest orders:", error);
     return [];
@@ -76,9 +80,10 @@ const saveStoredOrders = (orders) => {
     localStorage.setItem(
       TRACKED_ORDERS_STORAGE_KEY,
       JSON.stringify(
-        orders.map(({ orderId, trackingToken, order }) => ({
+        orders.map(({ orderId, trackingToken, order, sessionId }) => ({
           orderId,
           trackingToken,
+          sessionId,
           order,
         })),
       ),
@@ -227,9 +232,7 @@ function GuestMenu() {
       const results = await Promise.all(
         storedOrders.map(async (entry) => {
           try {
-            const response = await guestService.trackOrder(
-              entry.trackingToken,
-            );
+            const response = await guestService.trackOrder(entry.trackingToken);
 
             return {
               ...entry,
@@ -305,12 +308,10 @@ function GuestMenu() {
         setSessionClosed(false);
 
         const navigationType =
-          window.performance
-            ?.getEntriesByType("navigation")?.[0]?.type;
+          window.performance?.getEntriesByType("navigation")?.[0]?.type;
 
         const shouldResumeSession =
-          navigationType === "reload" ||
-          navigationType === "back_forward";
+          navigationType === "reload" || navigationType === "back_forward";
 
         let savedSessionId = null;
 
@@ -343,15 +344,9 @@ function GuestMenu() {
         // Save the exact session returned by the backend.
         if (menuData?.table?.sessionId) {
           try {
-            sessionStorage.setItem(
-              sessionStorageKey,
-              menuData.table.sessionId,
-            );
+            sessionStorage.setItem(sessionStorageKey, menuData.table.sessionId);
           } catch (storageError) {
-            console.error(
-              "Unable to save guest session:",
-              storageError,
-            );
+            console.error("Unable to save guest session:", storageError);
           }
         }
 
@@ -377,7 +372,6 @@ function GuestMenu() {
       isMounted = false;
     };
   }, [qrToken]);
-
 
   // Monitor the exact session originally returned with this menu.
   // This does not request a new session or reload the menu.
@@ -420,10 +414,7 @@ function GuestMenu() {
 
     checkSessionStatus();
 
-    const intervalId = window.setInterval(
-      checkSessionStatus,
-      5000,
-    );
+    const intervalId = window.setInterval(checkSessionStatus, 5000);
 
     return () => {
       isMounted = false;
@@ -463,9 +454,7 @@ function GuestMenu() {
       // Recover updates missed while disconnected.
       trackedOrders.forEach(async (entry) => {
         try {
-          const response = await guestService.trackOrder(
-            entry.trackingToken,
-          );
+          const response = await guestService.trackOrder(entry.trackingToken);
 
           const latestOrder = getTrackingOrder(response);
 
@@ -593,13 +582,12 @@ function GuestMenu() {
     const newEntry = {
       orderId: order.id,
       trackingToken: order.trackingToken,
+      sessionId: menu?.table?.sessionId || null,
       order,
     };
 
     setTrackedOrders((current) => {
-      const existing = current.find(
-        (entry) => entry.orderId === order.id,
-      );
+      const existing = current.find((entry) => entry.orderId === order.id);
 
       if (existing) {
         return current.map((entry) =>
@@ -607,7 +595,6 @@ function GuestMenu() {
         );
       }
 
-      // Newest order appears first. Previous orders are retained.
       return [newEntry, ...current];
     });
 
@@ -615,11 +602,7 @@ function GuestMenu() {
   };
 
   const addToCart = (item, variant = null) => {
-    if (
-      sessionClosed ||
-      !menu?.table?.hasOpenSession ||
-      isPlacingOrder
-    ) {
+    if (sessionClosed || !menu?.table?.hasOpenSession || isPlacingOrder) {
       return;
     }
 
@@ -630,9 +613,7 @@ function GuestMenu() {
     const cartKey = `${item.id}-${variant?.id || "default"}`;
 
     setCart((currentCart) => {
-      const existing = currentCart.find(
-        (entry) => entry.key === cartKey,
-      );
+      const existing = currentCart.find((entry) => entry.key === cartKey);
 
       if (existing) {
         return currentCart.map((entry) =>
@@ -675,24 +656,18 @@ function GuestMenu() {
   const removeFromCart = (key) => {
     if (isPlacingOrder || sessionClosed) return;
 
-    setCart((currentCart) =>
-      currentCart.filter((entry) => entry.key !== key),
-    );
+    setCart((currentCart) => currentCart.filter((entry) => entry.key !== key));
   };
 
   const getCartQuantity = (itemId, variantId = null) => {
     const entry = cart.find(
-      (item) =>
-        item.itemId === itemId && item.variantId === variantId,
+      (item) => item.itemId === itemId && item.variantId === variantId,
     );
 
     return entry?.quantity || 0;
   };
 
-  const cartCount = cart.reduce(
-    (total, entry) => total + entry.quantity,
-    0,
-  );
+  const cartCount = cart.reduce((total, entry) => total + entry.quantity, 0);
 
   const cartTotal = cart.reduce(
     (total, entry) => total + entry.price * entry.quantity,
@@ -782,9 +757,7 @@ function GuestMenu() {
     ?.map((category) => ({
       ...category,
       menuItems: category.menuItems.filter((item) =>
-        item.name
-          .toLowerCase()
-          .includes(searchTerm.trim().toLowerCase()),
+        item.name.toLowerCase().includes(searchTerm.trim().toLowerCase()),
       ),
     }))
     .filter((category) => category.menuItems.length > 0);
@@ -844,9 +817,7 @@ function GuestMenu() {
                   <strong>{step.label}</strong>
                   <span>{step.description}</span>
 
-                  {timestamp && (
-                    <small>{formatTimelineDate(timestamp)}</small>
-                  )}
+                  {timestamp && <small>{formatTimelineDate(timestamp)}</small>}
                 </div>
               </div>
             );
@@ -914,10 +885,16 @@ function GuestMenu() {
 
   const { restaurant, table, categories } = menu;
 
-  // Latest order and previous order groups.
-  const latestTrackedOrder = trackedOrders[0] || null;
+  // Show only orders belonging to the current table session.
+  // Older orders and their tracking tokens remain stored.
+  const currentSessionTrackedOrders = trackedOrders.filter(
+    (entry) => entry.sessionId === table.sessionId,
+  );
 
-  const previousTrackedOrders = trackedOrders.slice(1);
+  // Latest order and previous order groups.
+  const latestTrackedOrder = currentSessionTrackedOrders[0] || null;
+
+  const previousTrackedOrders = currentSessionTrackedOrders.slice(1);
 
   const isCompletedOrder = (order) =>
     ["SERVED", "CANCELLED"].includes(order?.status);
@@ -926,8 +903,8 @@ function GuestMenu() {
     (entry) => !isCompletedOrder(entry.order),
   );
 
-  const completedTrackedOrders = previousTrackedOrders.filter(
-    (entry) => isCompletedOrder(entry.order),
+  const completedTrackedOrders = previousTrackedOrders.filter((entry) =>
+    isCompletedOrder(entry.order),
   );
 
   const togglePreviousOrder = (orderId) => {
@@ -952,17 +929,13 @@ function GuestMenu() {
     return (
       <article
         className={`guest-tracking-card ${
-          compact
-            ? "guest-tracking-card-compact"
-            : "guest-tracking-card-latest"
+          compact ? "guest-tracking-card-compact" : "guest-tracking-card-latest"
         }`}
         key={entry.orderId}
       >
         <div className="guest-tracking-card-header">
           <div>
-            <span>
-              Order #{entry.orderId.slice(0, 8).toUpperCase()}
-            </span>
+            <span>Order #{entry.orderId.slice(0, 8).toUpperCase()}</span>
             <h3>
               {order.status
                 ? formatOrderStatus(order.status)
@@ -994,9 +967,7 @@ function GuestMenu() {
             >
               <RefreshCw
                 size={17}
-                className={
-                  isRefreshing ? "guest-refresh-spinning" : ""
-                }
+                className={isRefreshing ? "guest-refresh-spinning" : ""}
               />
             </button>
           )}
@@ -1015,9 +986,7 @@ function GuestMenu() {
               >
                 <RefreshCw
                   size={15}
-                  className={
-                    isRefreshing ? "guest-refresh-spinning" : ""
-                  }
+                  className={isRefreshing ? "guest-refresh-spinning" : ""}
                 />
                 Refresh status
               </button>
@@ -1026,23 +995,17 @@ function GuestMenu() {
             <div className="guest-tracking-order-info">
               <div>
                 <span>Table</span>
-                <strong>
-                  {order.table?.tableNumber ?? table.tableNumber}
-                </strong>
+                <strong>{order.table?.tableNumber ?? table.tableNumber}</strong>
               </div>
 
               <div>
                 <span>Placed</span>
-                <strong>
-                  {formatTimelineDate(order.placedAt) || "—"}
-                </strong>
+                <strong>{formatTimelineDate(order.placedAt) || "—"}</strong>
               </div>
 
               <div>
                 <span>Total</span>
-                <strong>
-                  {formatPrice(order.totalAmount ?? 0)}
-                </strong>
+                <strong>{formatPrice(order.totalAmount ?? 0)}</strong>
               </div>
             </div>
 
@@ -1055,9 +1018,7 @@ function GuestMenu() {
                   >
                     <span>
                       {item.quantity} × {item.itemName}
-                      {item.variantName
-                        ? ` (${item.variantName})`
-                        : ""}
+                      {item.variantName ? ` (${item.variantName})` : ""}
                     </span>
                   </div>
                 ))}
@@ -1134,15 +1095,13 @@ function GuestMenu() {
         </div>
       )}
 
-      {trackedOrders.length > 0 && (
+      {currentSessionTrackedOrders.length > 0 && (
         <section className="guest-tracking-section">
           <div className="guest-tracking-heading">
             <div>
               <span>YOUR ORDERS</span>
               <h2>Order tracking</h2>
-              <p>
-                Follow the progress of orders placed from this browser.
-              </p>
+              <p>Follow the progress of orders placed from this browser.</p>
 
               <small
                 className={`live-connection-status ${
@@ -1198,9 +1157,7 @@ function GuestMenu() {
                 <button
                   type="button"
                   className="guest-tracking-history-toggle"
-                  onClick={() =>
-                    setShowCompletedOrders((current) => !current)
-                  }
+                  onClick={() => setShowCompletedOrders((current) => !current)}
                   aria-expanded={showCompletedOrders}
                 >
                   <div>
@@ -1212,9 +1169,7 @@ function GuestMenu() {
 
                   <ChevronRight
                     size={19}
-                    className={
-                      showCompletedOrders ? "expanded" : ""
-                    }
+                    className={showCompletedOrders ? "expanded" : ""}
                   />
                 </button>
 
@@ -1247,9 +1202,7 @@ function GuestMenu() {
             <h3>No dishes found</h3>
             <p>Try searching with a different dish name.</p>
 
-            <button onClick={() => setSearchTerm("")}>
-              Clear search
-            </button>
+            <button onClick={() => setSearchTerm("")}>Clear search</button>
           </div>
         ) : (
           filteredCategories.map((category) => (
@@ -1264,15 +1217,12 @@ function GuestMenu() {
               <div className="guest-category-heading">
                 <h3>{category.name}</h3>
 
-                {category.description && (
-                  <p>{category.description}</p>
-                )}
+                {category.description && <p>{category.description}</p>}
               </div>
 
               <div className="guest-items-grid">
                 {category.menuItems.map((item) => {
-                  const selectedVariantId =
-                    selectedVariants[item.id] || "";
+                  const selectedVariantId = selectedVariants[item.id] || "";
 
                   const selectedVariantQuantity = selectedVariantId
                     ? getCartQuantity(item.id, selectedVariantId)
@@ -1300,9 +1250,7 @@ function GuestMenu() {
 
                           <span
                             className={`guest-food-indicator ${
-                              item.foodType === "NON_VEG"
-                                ? "non-veg"
-                                : "veg"
+                              item.foodType === "NON_VEG" ? "non-veg" : "veg"
                             }`}
                             title={item.foodType.replace("_", " ")}
                             role="img"
@@ -1345,12 +1293,8 @@ function GuestMenu() {
                               <option value="">Choose an option</option>
 
                               {item.variants.map((variant) => (
-                                <option
-                                  key={variant.id}
-                                  value={variant.id}
-                                >
-                                  {variant.name} -{" "}
-                                  {formatPrice(variant.price)}
+                                <option key={variant.id} value={variant.id}>
+                                  {variant.name} - {formatPrice(variant.price)}
                                 </option>
                               ))}
                             </select>
@@ -1358,9 +1302,7 @@ function GuestMenu() {
                             {selectedVariantQuantity > 0 ? (
                               <div className="guest-inline-quantity">
                                 <button
-                                  disabled={
-                                    sessionClosed || isPlacingOrder
-                                  }
+                                  disabled={sessionClosed || isPlacingOrder}
                                   onClick={() =>
                                     updateQuantity(
                                       `${item.id}-${selectedVariantId}`,
@@ -1372,18 +1314,13 @@ function GuestMenu() {
                                   <Minus size={15} />
                                 </button>
 
-                                <strong>
-                                  {selectedVariantQuantity}
-                                </strong>
+                                <strong>{selectedVariantQuantity}</strong>
 
                                 <button
-                                  disabled={
-                                    sessionClosed || isPlacingOrder
-                                  }
+                                  disabled={sessionClosed || isPlacingOrder}
                                   onClick={() => {
                                     const variant = item.variants.find(
-                                      (entry) =>
-                                        entry.id === selectedVariantId,
+                                      (entry) => entry.id === selectedVariantId,
                                     );
 
                                     if (variant) {
@@ -1406,8 +1343,7 @@ function GuestMenu() {
                                 }
                                 onClick={() => {
                                   const variant = item.variants.find(
-                                    (entry) =>
-                                      entry.id === selectedVariantId,
+                                    (entry) => entry.id === selectedVariantId,
                                   );
 
                                   if (variant) {
@@ -1429,14 +1365,9 @@ function GuestMenu() {
                             {itemQuantity > 0 ? (
                               <div className="guest-inline-quantity">
                                 <button
-                                  disabled={
-                                    sessionClosed || isPlacingOrder
-                                  }
+                                  disabled={sessionClosed || isPlacingOrder}
                                   onClick={() =>
-                                    updateQuantity(
-                                      `${item.id}-default`,
-                                      -1,
-                                    )
+                                    updateQuantity(`${item.id}-default`, -1)
                                   }
                                   aria-label="Decrease quantity"
                                 >
@@ -1446,9 +1377,7 @@ function GuestMenu() {
                                 <strong>{itemQuantity}</strong>
 
                                 <button
-                                  disabled={
-                                    sessionClosed || isPlacingOrder
-                                  }
+                                  disabled={sessionClosed || isPlacingOrder}
                                   onClick={() => addToCart(item)}
                                   aria-label="Increase quantity"
                                 >
@@ -1514,13 +1443,9 @@ function GuestMenu() {
           <button
             type="button"
             className="guest-category-float-button"
-            onClick={() =>
-              setIsCategoryOpen((current) => !current)
-            }
+            onClick={() => setIsCategoryOpen((current) => !current)}
             aria-label={
-              isCategoryOpen
-                ? "Close categories"
-                : "Browse menu categories"
+              isCategoryOpen ? "Close categories" : "Browse menu categories"
             }
             aria-expanded={isCategoryOpen}
             title="Browse menu categories"
@@ -1530,23 +1455,16 @@ function GuestMenu() {
         </div>
       )}
 
-      {cartCount > 0 &&
-        table.hasOpenSession &&
-        !sessionClosed && (
-          <button
-            className="guest-cart-bar"
-            onClick={() => setIsCartOpen(true)}
-          >
-            <span className="guest-cart-bar-count">
-              <ShoppingCart size={19} />
-              {cartCount} {cartCount === 1 ? "item" : "items"}
-            </span>
+      {cartCount > 0 && table.hasOpenSession && !sessionClosed && (
+        <button className="guest-cart-bar" onClick={() => setIsCartOpen(true)}>
+          <span className="guest-cart-bar-count">
+            <ShoppingCart size={19} />
+            {cartCount} {cartCount === 1 ? "item" : "items"}
+          </span>
 
-            <strong>
-              View Cart · {formatPrice(cartTotal)}
-            </strong>
-          </button>
-        )}
+          <strong>View Cart · {formatPrice(cartTotal)}</strong>
+        </button>
+      )}
 
       {isCartOpen && !sessionClosed && (
         <div
@@ -1581,9 +1499,7 @@ function GuestMenu() {
                   <div className="guest-cart-line-info">
                     <strong>{entry.name}</strong>
 
-                    {entry.variantName && (
-                      <span>{entry.variantName}</span>
-                    )}
+                    {entry.variantName && <span>{entry.variantName}</span>}
 
                     <small>{formatPrice(entry.price)}</small>
                   </div>
@@ -1591,9 +1507,7 @@ function GuestMenu() {
                   <div className="guest-cart-line-actions">
                     <div className="guest-quantity-control">
                       <button
-                        onClick={() =>
-                          updateQuantity(entry.key, -1)
-                        }
+                        onClick={() => updateQuantity(entry.key, -1)}
                         disabled={isPlacingOrder}
                         aria-label="Decrease quantity"
                       >
@@ -1603,9 +1517,7 @@ function GuestMenu() {
                       <strong>{entry.quantity}</strong>
 
                       <button
-                        onClick={() =>
-                          updateQuantity(entry.key, 1)
-                        }
+                        onClick={() => updateQuantity(entry.key, 1)}
                         disabled={isPlacingOrder}
                         aria-label="Increase quantity"
                       >
@@ -1637,8 +1549,8 @@ function GuestMenu() {
               </div>
 
               <p>
-                Taxes and additional charges, if applicable, will be
-                calculated at checkout.
+                Taxes and additional charges, if applicable, will be calculated
+                at checkout.
               </p>
 
               {orderError && (
@@ -1677,9 +1589,7 @@ function GuestMenu() {
             <div className="guest-order-success-details">
               <div>
                 <span>Order ID</span>
-                <strong>
-                  {placedOrder.id?.slice(0, 8).toUpperCase()}
-                </strong>
+                <strong>{placedOrder.id?.slice(0, 8).toUpperCase()}</strong>
               </div>
 
               <div>
@@ -1691,16 +1601,12 @@ function GuestMenu() {
 
               <div>
                 <span>Status</span>
-                <strong>
-                  {formatOrderStatus(placedOrder.status)}
-                </strong>
+                <strong>{formatOrderStatus(placedOrder.status)}</strong>
               </div>
 
               <div>
                 <span>Total</span>
-                <strong>
-                  {formatPrice(placedOrder.totalAmount)}
-                </strong>
+                <strong>{formatPrice(placedOrder.totalAmount)}</strong>
               </div>
             </div>
 
