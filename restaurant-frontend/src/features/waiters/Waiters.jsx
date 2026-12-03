@@ -118,7 +118,10 @@ function Waiters() {
         </div>
 
         {loading ? (
-          <div className="employees-message">Loading waiters...</div>
+          <div className="employees-message app-loading">
+            <span className="app-spinner" />
+            Loading waiters...
+          </div>
         ) : error ? (
           <div className="employees-message error-message">{error}</div>
         ) : waiters.length === 0 ? (

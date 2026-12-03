@@ -621,7 +621,7 @@ function Kitchen() {
   if (loading) {
     return (
       <div className="kitchen-loading">
-        <LoaderCircle className="spin" size={28} />
+       <span className="app-spinner app-spinner-sm" />
         <p>Loading kitchen orders...</p>
       </div>
     );

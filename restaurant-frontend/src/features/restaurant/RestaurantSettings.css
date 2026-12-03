@@ -1,23 +1,30 @@
+/* =========================================
+   RESTAURANT SETTINGS PAGE
+========================================= */
 
 .restaurant-settings-page {
   width: 100%;
   max-width: 1100px;
+  min-width: 0;
   margin: 0 auto;
   padding: 28px;
-  color: #25352f;
+  color: var(--color-text-primary);
 }
+
+/* Page Header */
 
 .settings-page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 28px;
 }
 
 .settings-eyebrow {
   display: inline-block;
   margin-bottom: 9px;
-  color: #a77b3d;
+  color: var(--color-copper);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -25,25 +32,30 @@
 
 .settings-page-header h1 {
   margin: 0;
-  color: #25352f;
+  color: var(--color-text-primary);
   font-size: 28px;
   font-weight: 700;
+  letter-spacing: -0.6px;
 }
 
 .settings-page-header p {
   margin: 8px 0 0;
-  color: #78817c;
+  color: var(--color-text-secondary);
   font-size: 14px;
   line-height: 1.6;
 }
 
+/* Settings Cards */
+
 .settings-card {
   margin-bottom: 22px;
   padding: 26px;
-  background: #ffffff;
-  border: 1px solid #e5e9e5;
+  border: 1px solid rgba(37, 53, 47, 0.09);
   border-radius: 14px;
-  box-shadow: 0 3px 12px rgba(37, 53, 47, 0.04);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 4px 18px rgba(37, 53, 47, 0.045);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .settings-card-header {
@@ -56,17 +68,19 @@
 
 .settings-card-header h2 {
   margin: 0;
-  color: #25352f;
+  color: var(--color-text-primary);
   font-size: 17px;
   font-weight: 700;
 }
 
 .settings-card-header p {
   margin: 7px 0 0;
-  color: #7c8580;
+  color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 1.6;
 }
+
+/* Restaurant Information */
 
 .settings-info-grid {
   display: grid;
@@ -80,22 +94,24 @@
   gap: 9px;
   min-width: 0;
   padding: 17px;
-  background: #f7f8f6;
-  border: 1px solid #edf0ec;
+  border: 1px solid rgba(37, 53, 47, 0.07);
   border-radius: 10px;
+  background: rgba(37, 53, 47, 0.035);
 }
 
 .settings-info-item span {
-  color: #7c8580;
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 
 .settings-info-item strong {
   overflow-wrap: anywhere;
-  color: #25352f;
+  color: var(--color-text-primary);
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Restaurant Status */
 
 .settings-status {
   flex-shrink: 0;
@@ -106,14 +122,18 @@
 }
 
 .settings-status.enabled {
-  color: #286b4d;
-  background: #e8f4ec;
+  border: 1px solid rgba(57, 133, 104, 0.15);
+  background: rgba(57, 133, 104, 0.09);
+  color: var(--color-success);
 }
 
 .settings-status.disabled {
-  color: #777e79;
-  background: #f0f1ef;
+  border: 1px solid rgba(120, 129, 124, 0.14);
+  background: rgba(120, 129, 124, 0.08);
+  color: var(--color-text-secondary);
 }
+
+/* Form Fields */
 
 .settings-form-group {
   display: flex;
@@ -123,7 +143,7 @@
 }
 
 .settings-form-group label {
-  color: #34443d;
+  color: var(--color-text-primary);
   font-size: 13px;
   font-weight: 600;
 }
@@ -133,20 +153,27 @@
   width: 100%;
   min-height: 46px;
   padding: 11px 13px;
-  color: #25352f;
-  background-color: #ffffff;
-  border: 1px solid #dce2dc;
+  border: 1px solid rgba(37, 53, 47, 0.13);
   border-radius: 8px;
   outline: none;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--color-text-primary);
   font-family: inherit;
   font-size: 14px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.settings-form-group input:hover,
+.settings-form-group select:hover {
+  border-color: rgba(37, 53, 47, 0.24);
 }
 
 .settings-form-group input:focus,
 .settings-form-group select:focus {
-  border-color: #b98b4d;
-  box-shadow: 0 0 0 3px rgba(185, 139, 77, 0.12);
+  border-color: var(--color-copper);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(197, 139, 90, 0.1);
 }
 
 .settings-form-group input::placeholder {
@@ -163,15 +190,17 @@
 }
 
 .settings-form-group select option {
-  color: #25352f;
+  color: var(--color-text-primary);
   background: #ffffff;
 }
 
 .settings-form-group small {
-  color: #89918c;
+  color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.5;
 }
+
+/* Settings Toggle */
 
 .settings-toggle-row {
   display: flex;
@@ -180,22 +209,30 @@
   gap: 20px;
   margin-top: 8px;
   padding: 18px;
-  background: #f7f8f6;
-  border: 1px solid #edf0ec;
+  border: 1px solid rgba(37, 53, 47, 0.08);
   border-radius: 10px;
+  background: rgba(37, 53, 47, 0.035);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.settings-toggle-row:hover {
+  border-color: rgba(37, 53, 47, 0.13);
+  background: rgba(37, 53, 47, 0.05);
 }
 
 .settings-toggle-row strong {
-  color: #34443d;
+  color: var(--color-text-primary);
   font-size: 14px;
 }
 
 .settings-toggle-row p {
   margin: 6px 0 0;
-  color: #7c8580;
+  color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.5;
 }
+
+/* Toggle Switch */
 
 .settings-switch {
   position: relative;
@@ -216,26 +253,28 @@
 .settings-switch-slider {
   position: absolute;
   inset: 0;
-  background: #cbd1cc;
+  border: 1px solid rgba(37, 53, 47, 0.08);
   border-radius: 20px;
-  transition: background 0.2s ease;
+  background: #cbd1cc;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .settings-switch-slider::before {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
   width: 19px;
   height: 19px;
-  background: #ffffff;
   border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(37, 53, 47, 0.18);
   content: "";
   transition: transform 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 .settings-switch input:checked + .settings-switch-slider {
-  background: #b98b4d;
+  border-color: var(--color-copper);
+  background: var(--color-copper);
 }
 
 .settings-switch input:checked + .settings-switch-slider::before {
@@ -243,9 +282,11 @@
 }
 
 .settings-switch input:focus-visible + .settings-switch-slider {
-  outline: 3px solid rgba(185, 139, 77, 0.25);
+  outline: 3px solid rgba(197, 139, 90, 0.2);
   outline-offset: 3px;
 }
+
+/* Save Button */
 
 .settings-form-actions {
   display: flex;
@@ -256,18 +297,20 @@
 .settings-save-button {
   min-height: 43px;
   padding: 0 22px;
-  color: #ffffff;
-  background: #25352f;
-  border: none;
+  border: 1px solid var(--color-midnight);
   border-radius: 8px;
+  background: var(--color-midnight);
+  color: #ffffff;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .settings-save-button:hover:not(:disabled) {
+  border-color: #354b42;
   background: #354b42;
   transform: translateY(-1px);
 }
@@ -275,36 +318,47 @@
 .settings-save-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
 }
+
+/* Alerts */
 
 .settings-alert {
   margin-bottom: 20px;
   padding: 12px 15px;
+  border: 1px solid;
   border-radius: 8px;
   font-size: 13px;
   line-height: 1.5;
 }
 
 .settings-alert-error {
-  color: #a13e3e;
-  background: #fff0ef;
-  border: 1px solid #f4d5d2;
+  border-color: rgba(207, 91, 85, 0.2);
+  background: rgba(207, 91, 85, 0.07);
+  color: var(--color-danger);
 }
 
 .settings-alert-success {
-  color: #286b4d;
-  background: #eaf5ed;
-  border: 1px solid #d2e9d8;
+  border-color: rgba(57, 133, 104, 0.2);
+  background: rgba(57, 133, 104, 0.07);
+  color: var(--color-success);
 }
+
+/* Loading */
 
 .settings-loading {
   padding: 40px 20px;
-  color: #78817c;
+  color: var(--color-text-secondary);
   text-align: center;
   font-size: 14px;
 }
 
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
 /* Tablet */
+
 @media (max-width: 768px) {
   .restaurant-settings-page {
     padding: 22px 18px;
@@ -320,12 +374,14 @@
 }
 
 /* Mobile */
+
 @media (max-width: 480px) {
   .restaurant-settings-page {
     padding: 18px 14px;
   }
 
   .settings-page-header {
+    flex-direction: column;
     margin-bottom: 20px;
   }
 

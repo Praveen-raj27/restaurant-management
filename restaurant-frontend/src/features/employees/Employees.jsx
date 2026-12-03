@@ -265,7 +265,8 @@ function Employees() {
         </div>
 
         {loading ? (
-          <div className="employees-message">
+          <div className="employees-message app-loading">
+             <span className="app-spinner app-spinner-sm" />
             Loading employees...
           </div>
         ) : error ? (

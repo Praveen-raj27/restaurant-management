@@ -147,7 +147,8 @@ function RestaurantSettings() {
   if (loading) {
     return (
       <div className="restaurant-settings-page">
-        <div className="settings-loading">
+        <div className="app-loading">
+             <span className="app-spinner app-spinner-sm" />
           Loading restaurant settings...
         </div>
       </div>

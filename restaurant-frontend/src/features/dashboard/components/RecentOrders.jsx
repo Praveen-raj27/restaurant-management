@@ -153,8 +153,8 @@ function RecentOrders() {
 
       <div className="orders-list">
         {loading ? (
-          <div className="orders-message orders-loading">
-            <span className="orders-spinner" />
+          <div className="orders-message app-loading">
+            <span className="app-spinner app-spinner-sm" />
             <span>Loading recent orders...</span>
           </div>
         ) : error ? (

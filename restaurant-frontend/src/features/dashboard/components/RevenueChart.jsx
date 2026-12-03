@@ -60,8 +60,8 @@ function RevenueChart() {
 
       <div className="chart-container">
         {loading ? (
-          <div className="chart-message chart-loading">
-            <span className="chart-spinner" />
+          <div className="chart-message app-loading">
+            <span className="app-spinner app-spinner-sm" />
             <span>Loading revenue...</span>
           </div>
         ) : error ? (

@@ -726,7 +726,7 @@ function WaiterOrders() {
   if (loading) {
     return (
       <div className="waiter-orders-loading">
-        <LoaderCircle className="spin" size={28} />
+        <span className="app-spinner" />
         <p>Loading your orders...</p>
       </div>
     );

@@ -43,8 +43,8 @@ function PopularMenuItems() {
       </div>
 
       {loading ? (
-        <div className="popular-items-message popular-items-loading">
-          <span className="popular-items-spinner" />
+        <div className="popular-items-message app-loading">
+          <span className="app-spinner app-spinner-sm" />
           <span>Loading popular items...</span>
         </div>
       ) : error ? (

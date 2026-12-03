@@ -1,4 +1,14 @@
-/* Dashboard heading */
+
+/* =========================================
+   RESTORA DASHBOARD
+   Midnight & Copper — Light Glass Theme
+========================================= */
+
+
+/* =========================================
+   1. DASHBOARD HEADINGS
+========================================= */
+
 .dashboard-header {
   display: flex;
   align-items: flex-start;
@@ -43,23 +53,45 @@
   color: var(--color-text-secondary, #aab4c3);
 }
 
-/* Tablet and mobile */
-@media (max-width: 768px) {
-  .page-heading {
-    gap: 4px;
-    margin-bottom: 18px;
-  }
 
-  .page-heading h1 {
-    font-size: 22px;
-  }
+/* =========================================
+   2. GLASS CARD STYLES
+========================================= */
 
-  .page-heading p {
-    font-size: 12px;
-  }
+.stat-card,
+.revenue-chart-card,
+.recent-orders-card,
+.table-occupancy-card,
+.popular-items-card {
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 6px 20px rgba(32, 42, 53, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
-/* Stats grid */
+.stat-card:hover,
+.revenue-chart-card:hover,
+.recent-orders-card:hover,
+.table-occupancy-card:hover,
+.popular-items-card:hover {
+  border-color: rgba(197, 139, 90, 0.2);
+  box-shadow:
+    0 8px 24px rgba(32, 42, 53, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+
+/* =========================================
+   3. KPI / STAT CARDS
+========================================= */
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -67,14 +99,9 @@
   margin-bottom: 28px;
 }
 
-/* Stat card */
 .stat-card {
   min-width: 0;
   padding: 21px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 }
 
 .stat-card-top {
@@ -138,60 +165,14 @@
   font-size: 11px;
 }
 
-/* Tablet */
-@media (max-width: 1024px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-}
 
-/* Mobile */
-@media (max-width: 480px) {
-  .dashboard-header {
-    margin-bottom: 22px;
-  }
+/* =========================================
+   4. REVENUE CHART
+========================================= */
 
-  .dashboard-header h1 {
-    font-size: 22px;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .stat-card {
-    padding: 15px;
-  }
-
-  .stat-card-value {
-    font-size: 21px;
-    margin-top: 15px;
-  }
-
-  .stat-card-title {
-    font-size: 11px;
-  }
-
-  .stat-card-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .stat-description {
-    font-size: 10px;
-  }
-}
-
-/* Revenue Chart */
 .revenue-chart-card {
   min-width: 0;
   padding: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 }
 
 .chart-header {
@@ -223,53 +204,54 @@
   outline: none;
 }
 
+.chart-header select:focus {
+  border-color: var(--color-copper);
+}
+
 .chart-container {
   width: 100%;
   height: 300px;
 }
 
-@media (max-width: 768px) {
-  .revenue-chart-card {
-    padding: 18px;
-  }
+.chart-loading {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #737b84;
+  font-size: 13px;
+}
 
-  .chart-container {
-    height: 260px;
+.chart-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #e7e1da;
+  border-top-color: #c58b5a;
+  border-radius: 50%;
+  animation: chart-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes chart-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@media (max-width: 480px) {
-  .revenue-chart-card {
-    padding: 15px 10px;
-  }
 
-  .chart-header {
-    align-items: flex-start;
-  }
+/* =========================================
+   5. RECENT ORDERS
+========================================= */
 
-  .chart-header h3 {
-    font-size: 13px;
-  }
-
-  .chart-header select {
-    padding: 7px 8px;
-    font-size: 11px;
-  }
-
-  .chart-container {
-    height: 230px;
-  }
-}
-
-/* Dashboard section card */
 .recent-orders-card {
   min-width: 0;
   margin-top: 24px;
   padding: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .section-card-header {
@@ -291,44 +273,18 @@
   font-size: 12px;
 }
 
-.recent-orders-card {
+.orders-list {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-}
-
-.orders-list {
   max-height: 420px;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 8px;
+  box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: #c58b5a transparent;
-  box-sizing: border-box;
 }
 
-.orders-list::-webkit-scrollbar {
-  width: 5px;
-}
-
-.orders-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.orders-list::-webkit-scrollbar-thumb {
-  background: #c58b5a;
-  border-radius: 10px;
-}
-.order-row {
-  min-width: 0;
-}
-
-.order-main,
-.order-side {
-  min-width: 0;
-}
-
-/* Chrome, Safari and Edge */
 .orders-list::-webkit-scrollbar {
   width: 5px;
 }
@@ -346,17 +302,8 @@
   background: #a97043;
 }
 
-@media (max-width: 768px) {
-  .orders-list {
-    max-height: 350px;
-  }
-}
-.orders-list {
-  display: flex;
-  flex-direction: column;
-}
-
 .order-row {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -393,6 +340,7 @@
 }
 
 .order-side {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -429,30 +377,83 @@
   color: var(--color-danger);
 }
 
-@media (max-width: 480px) {
-  .recent-orders-card {
-    padding: 18px 14px;
-  }
+.order-status.cancelled {
+  color: #ef8585;
+  background: rgba(239, 133, 133, 0.12);
+}
 
-  .order-row {
-    gap: 10px;
-  }
+.refresh-orders-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border, #34445b);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary, #aab4c3);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
 
-  .order-details {
-    max-width: 210px;
-    line-height: 1.5;
+.refresh-orders-button:hover {
+  color: var(--color-copper, #e9b96e);
+  border-color: var(--color-copper, #e9b96e);
+}
+
+.refresh-orders-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.orders-message {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--color-text-secondary, #aab4c3);
+  font-size: 13px;
+}
+
+.orders-error button {
+  margin-top: 8px;
+  border: none;
+  background: transparent;
+  color: var(--color-copper, #e9b96e);
+  cursor: pointer;
+}
+
+.orders-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 100px;
+}
+
+.orders-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #e7e1da;
+  border-top-color: #c58b5a;
+  border-radius: 50%;
+  animation: orders-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes orders-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-/* Table Occupancy */
+
+/* =========================================
+   6. TABLE OCCUPANCY
+========================================= */
+
 .table-occupancy-card {
   min-width: 0;
   margin-top: 24px;
   padding: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 }
 
 .occupancy-legend {
@@ -533,36 +534,92 @@
   color: #A97928;
 }
 
-@media (max-width: 1024px) {
-  .table-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.occupancy-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
 }
 
-@media (max-width: 480px) {
-  .table-occupancy-card {
-    padding: 18px 14px;
-  }
-
-  .table-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  .table-tile {
-    min-height: 85px;
-  }
-
-  .table-tile span {
-    font-size: 9px;
-  }
-
-  .occupancy-legend {
-    gap: 12px;
-  }
+.occupancy-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.35);
 }
 
-/* Dashboard Tabs */
+.occupancy-summary strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.occupancy-summary span {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.occupancy-live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-success);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.occupancy-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.occupancy-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.occupancy-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 35px 15px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.occupancy-empty strong {
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.occupancy-empty span,
+.occupancy-refresh-error {
+  font-size: 12px;
+}
+
+.occupancy-refresh-error {
+  margin-top: 15px;
+  color: var(--color-danger);
+}
+
+
+/* =========================================
+   7. DASHBOARD TABS
+========================================= */
+
 .dashboard-tabs {
   display: flex;
   align-items: center;
@@ -571,14 +628,17 @@
   padding: 5px;
   width: fit-content;
   max-width: 100%;
-  background: #ECE8E2;
+  border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgba(32, 42, 53, 0.045);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .dashboard-tab {
   min-height: 38px;
   padding: 0 18px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
   color: var(--color-text-secondary);
@@ -593,9 +653,12 @@
 }
 
 .dashboard-tab.active {
-  background: var(--color-surface);
+  background: rgba(255, 255, 255, 0.78);
   color: var(--color-midnight);
-  box-shadow: 0 2px 6px rgba(32, 42, 53, 0.08);
+  border-color: rgba(197, 139, 90, 0.2);
+  box-shadow:
+    0 3px 10px rgba(32, 42, 53, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .dashboard-tab:focus-visible {
@@ -613,36 +676,15 @@
   margin-top: 0;
 }
 
-@media (max-width: 480px) {
-  .dashboard-tabs {
-    width: 100%;
-    overflow-x: auto;
-    gap: 4px;
-    margin-bottom: 20px;
-    scrollbar-width: none;
-  }
 
-  .dashboard-tabs::-webkit-scrollbar {
-    display: none;
-  }
+/* =========================================
+   8. POPULAR MENU ITEMS
+========================================= */
 
-  .dashboard-tab {
-    flex: 1 0 auto;
-    min-height: 40px;
-    padding: 0 13px;
-    font-size: 11px;
-  }
-}
-
-/* Popular Menu Items */
 .popular-items-card {
   min-width: 0;
   margin-top: 24px;
   padding: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 }
 
 .popular-items-list {
@@ -727,227 +769,6 @@
   background: var(--color-copper);
 }
 
-@media (max-width: 480px) {
-  .popular-items-card {
-    padding: 18px 14px;
-  }
-
-  .popular-item {
-    gap: 10px;
-  }
-
-  .popular-item-performance {
-    width: 90px;
-  }
-
-  .popular-item-details strong {
-    font-size: 11px;
-  }
-}
-
-.analytics-content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.analytics-content .popular-items-card {
-  margin-top: 0;
-}
-
-
-/* Live occupancy summary */
-.occupancy-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.occupancy-summary > div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 13px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.occupancy-summary strong {
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.occupancy-summary span {
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
-
-.occupancy-live-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-success);
-  font-size: 10px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.occupancy-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-success);
-}
-
-.occupancy-refresh-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-.occupancy-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 35px 15px;
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
-.occupancy-empty strong {
-  color: var(--color-text-primary);
-  font-size: 13px;
-}
-
-.occupancy-empty span,
-.occupancy-refresh-error {
-  font-size: 12px;
-}
-
-.occupancy-refresh-error {
-  margin-top: 15px;
-  color: var(--color-danger);
-}
-
-@media (max-width: 480px) {
-  .occupancy-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-  }
-
-  .occupancy-summary > div {
-    padding: 11px;
-  }
-
-  .occupancy-live-label {
-    font-size: 9px;
-  }
-}
-
-
-.refresh-orders-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-border, #34445b);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary, #aab4c3);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.refresh-orders-button:hover {
-  color: var(--color-copper, #e9b96e);
-  border-color: var(--color-copper, #e9b96e);
-}
-
-.refresh-orders-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.orders-message {
-  padding: 24px 12px;
-  text-align: center;
-  color: var(--color-text-secondary, #aab4c3);
-  font-size: 13px;
-}
-
-.orders-error button {
-  margin-top: 8px;
-  border: none;
-  background: transparent;
-  color: var(--color-copper, #e9b96e);
-  cursor: pointer;
-}
-
-.order-status.cancelled {
-  color: #ef8585;
-  background: rgba(239, 133, 133, 0.12);
-}
-
-.chart-loading {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: #737b84;
-  font-size: 13px;
-}
-
-.chart-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #e7e1da;
-  border-top-color: #c58b5a;
-  border-radius: 50%;
-  animation: chart-spin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-@keyframes chart-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.orders-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 100px;
-}
-
-.orders-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #e7e1da;
-  border-top-color: #c58b5a;
-  border-radius: 50%;
-  animation: orders-spin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-@keyframes orders-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .popular-items-message {
   padding: 24px 12px;
   text-align: center;
@@ -980,5 +801,252 @@
 @keyframes popular-items-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+
+/* =========================================
+   9. ANALYTICS LAYOUT
+========================================= */
+
+.analytics-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.analytics-content .popular-items-card {
+  margin-top: 0;
+}
+
+
+/* =========================================
+   10. RESPONSIVE — TABLET
+========================================= */
+
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .table-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+
+/* =========================================
+   11. RESPONSIVE — TABLET AND MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+  .page-heading {
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+
+  .page-heading h1 {
+    font-size: 22px;
+  }
+
+  .page-heading p {
+    font-size: 12px;
+  }
+
+  .revenue-chart-card {
+    padding: 18px;
+  }
+
+  .chart-container {
+    height: 260px;
+  }
+
+  .orders-list {
+    max-height: 350px;
+  }
+
+  .stat-card,
+  .revenue-chart-card,
+  .recent-orders-card,
+  .table-occupancy-card,
+  .popular-items-card {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+}
+
+
+/* =========================================
+   12. RESPONSIVE — MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  /* Heading */
+  .dashboard-header {
+    margin-bottom: 22px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 22px;
+  }
+
+  /* KPI cards */
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 15px;
+  }
+
+  .stat-card-value {
+    font-size: 21px;
+    margin-top: 15px;
+  }
+
+  .stat-card-title {
+    font-size: 11px;
+  }
+
+  .stat-card-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .stat-description {
+    font-size: 10px;
+  }
+
+  /* Revenue chart */
+  .revenue-chart-card {
+    padding: 15px 10px;
+  }
+
+  .chart-header {
+    align-items: flex-start;
+  }
+
+  .chart-header h3 {
+    font-size: 13px;
+  }
+
+  .chart-header select {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
+  .chart-container {
+    height: 230px;
+  }
+
+  /* Recent orders */
+  .recent-orders-card {
+    padding: 18px 14px;
+  }
+
+  .order-row {
+    gap: 10px;
+  }
+
+  .order-details {
+    max-width: 210px;
+    line-height: 1.5;
+  }
+
+  /* Table occupancy */
+  .table-occupancy-card {
+    padding: 18px 14px;
+  }
+
+  .table-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .table-tile {
+    min-height: 85px;
+  }
+
+  .table-tile span {
+    font-size: 9px;
+  }
+
+  .occupancy-legend {
+    gap: 12px;
+  }
+
+  .occupancy-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .occupancy-summary > div {
+    padding: 11px;
+  }
+
+  .occupancy-live-label {
+    font-size: 9px;
+  }
+
+  /* Dashboard tabs */
+  .dashboard-tabs {
+    width: 100%;
+    overflow-x: auto;
+    gap: 4px;
+    margin-bottom: 20px;
+    scrollbar-width: none;
+  }
+
+  .dashboard-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dashboard-tab {
+    flex: 1 0 auto;
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 11px;
+  }
+
+  /* Popular items */
+  .popular-items-card {
+    padding: 18px 14px;
+  }
+
+  .popular-item {
+    gap: 10px;
+  }
+
+  .popular-item-performance {
+    width: 90px;
+  }
+
+  .popular-item-details strong {
+    font-size: 11px;
+  }
+}
+
+
+/* =========================================
+   13. ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-card,
+  .revenue-chart-card,
+  .recent-orders-card,
+  .table-occupancy-card,
+  .popular-items-card,
+  .dashboard-tab,
+  .refresh-orders-button {
+    transition: none;
+  }
+
+  .chart-spinner,
+  .orders-spinner,
+  .popular-items-spinner {
+    animation: none;
   }
 }
