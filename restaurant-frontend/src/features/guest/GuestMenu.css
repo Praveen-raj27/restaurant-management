@@ -544,11 +544,11 @@
 }
 
 .guest-food-indicator.veg {
-  border-color: #bd8842;
+  border-color: #218653;
 }
 
 .guest-food-indicator.veg > span {
-  background: #bd8842;
+  background: #218653;
 }
 
 .guest-food-indicator.non-veg {
