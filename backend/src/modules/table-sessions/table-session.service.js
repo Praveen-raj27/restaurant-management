@@ -1,6 +1,7 @@
 
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
+import { emitGuestTableSessionClosed } from "../../config/socket.js";
 
 // Staff manually opens a table session.
 export const openTableSession = async ({
@@ -181,7 +182,7 @@ export const closeTableSession = async ({
   tableId,
   closedById,
 }) => {
-  return withTransactionRetry(() =>
+  const closedSession = await withTransactionRetry(() =>
     prisma.$transaction(
       async (tx) => {
         const session = await tx.tableSession.findFirst({
@@ -329,4 +330,10 @@ export const closeTableSession = async ({
       }
     )
   );
+    emitGuestTableSessionClosed({
+    sessionId: closedSession.id,
+    closedAt: closedSession.closedAt,
+  });
+
+  return closedSession;
 };

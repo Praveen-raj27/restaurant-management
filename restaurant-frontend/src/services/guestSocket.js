@@ -1,4 +1,3 @@
-
 import { io } from "socket.io-client";
 
 const API_BASE_URL =
@@ -8,43 +7,53 @@ const API_BASE_URL =
 const SOCKET_URL = new URL(API_BASE_URL).origin;
 
 let guestSocket = null;
-let currentTrackingTokensKey = null;
+let currentCredentialsKey = null;
 
-export const getGuestTrackingSocket = (trackingTokens = []) => {
+export const getGuestTrackingSocket = (
+  trackingTokens = [],
+  sessionCredentials = {},
+) => {
   const uniqueTokens = [
     ...new Set(
       trackingTokens.filter(
-        (token) => typeof token === "string" && token.length > 0
-      )
+        (token) => typeof token === "string" && token.length > 0,
+      ),
     ),
   ];
 
-  if (uniqueTokens.length === 0) {
+  const { qrToken = null, sessionId = null } = sessionCredentials;
+
+  const hasSessionCredentials = Boolean(qrToken && sessionId);
+
+  if (uniqueTokens.length === 0 && !hasSessionCredentials) {
     disconnectGuestTrackingSocket();
     return null;
   }
 
-  // Reuse the connection when the authorized order tokens are unchanged.
-  const tokensKey = JSON.stringify([...uniqueTokens].sort());
+  const credentialsKey = JSON.stringify({
+    trackingTokens: [...uniqueTokens].sort(),
+    qrToken,
+    sessionId,
+  });
 
   if (
     guestSocket &&
-    currentTrackingTokensKey === tokensKey
+    currentCredentialsKey === credentialsKey
   ) {
     return guestSocket;
   }
 
-  // Replace the connection when the tracked order list changes.
   if (guestSocket) {
     guestSocket.disconnect();
     guestSocket = null;
   }
 
-  currentTrackingTokensKey = tokensKey;
+  currentCredentialsKey = credentialsKey;
 
   guestSocket = io(`${SOCKET_URL}/guest`, {
     auth: {
       trackingTokens: uniqueTokens,
+      ...(hasSessionCredentials ? { qrToken, sessionId } : {}),
     },
     withCredentials: true,
     reconnection: true,
@@ -62,5 +71,5 @@ export const disconnectGuestTrackingSocket = () => {
     guestSocket = null;
   }
 
-  currentTrackingTokensKey = null;
+  currentCredentialsKey = null;
 };

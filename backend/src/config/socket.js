@@ -1,5 +1,6 @@
 
 import { Server } from "socket.io";
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import prisma from "./prisma.js";
 
@@ -92,22 +93,20 @@ const authenticateSocket = async (socket, next) => {
 };
 
 // Guest authentication is completely separate from staff authentication.
+
+// Guest authentication is separate from staff authentication.
+// A guest can connect using order tracking tokens, a QR/session pair,
+// or both.
 const authenticateGuestSocket = async (socket, next) => {
   try {
     const secret = process.env.GUEST_ORDER_TRACKING_SECRET;
 
-    if (!secret || secret.length < 32) {
-      throw new Error("Guest tracking secret is not configured correctly");
-    }
+    const trackingTokens = socket.handshake.auth?.trackingTokens || [];
+    const qrToken = socket.handshake.auth?.qrToken;
+    const sessionId = socket.handshake.auth?.sessionId;
 
-    const trackingTokens = socket.handshake.auth?.trackingTokens;
-
-    if (
-      !Array.isArray(trackingTokens) ||
-      trackingTokens.length === 0 ||
-      trackingTokens.length > 50
-    ) {
-      return next(new Error("Valid order tracking tokens are required"));
+    if (!Array.isArray(trackingTokens) || trackingTokens.length > 50) {
+      return next(new Error("Invalid order tracking access"));
     }
 
     const uniqueTokens = [...new Set(trackingTokens)];
@@ -117,56 +116,130 @@ const authenticateGuestSocket = async (socket, next) => {
         (token) =>
           typeof token !== "string" ||
           token.length === 0 ||
-          token.length > 2048
+          token.length > 2048,
       )
     ) {
       return next(new Error("Invalid order tracking access"));
     }
 
-    const verifiedOrders = await Promise.all(
-      uniqueTokens.map(async (trackingToken) => {
-        const decoded = jwt.verify(trackingToken, secret, {
-          algorithms: ["HS256"],
-          issuer: "restora-api",
-          audience: "restora-guest-order-tracking",
-        });
+    const hasSessionCredentials = Boolean(qrToken && sessionId);
 
-        if (
-          typeof decoded !== "object" ||
-          decoded.purpose !== "guest-order-tracking" ||
-          !decoded.orderId ||
-          !decoded.sessionId ||
-          !decoded.restaurantId ||
-          decoded.sub !== decoded.orderId
-        ) {
-          throw new Error("Invalid order tracking access");
-        }
+    if (Boolean(qrToken) !== Boolean(sessionId)) {
+      return next(new Error("QR token and session ID are both required"));
+    }
 
-        const order = await prisma.order.findFirst({
-          where: {
-            id: decoded.orderId,
-            sessionId: decoded.sessionId,
-            restaurantId: decoded.restaurantId,
-          },
-          select: {
-            id: true,
-          },
-        });
+    if (uniqueTokens.length === 0 && !hasSessionCredentials) {
+      return next(new Error("Guest socket credentials are required"));
+    }
 
-        if (!order) {
-          throw new Error("Tracked order not found");
-        }
+    // Validate existing order-tracking credentials.
+    let verifiedOrders = [];
 
-        return order.id;
-      })
-    );
+    if (uniqueTokens.length > 0) {
+      if (!secret || secret.length < 32) {
+        throw new Error("Guest tracking secret is not configured correctly");
+      }
+
+      verifiedOrders = await Promise.all(
+        uniqueTokens.map(async (trackingToken) => {
+          const decoded = jwt.verify(trackingToken, secret, {
+            algorithms: ["HS256"],
+            issuer: "restora-api",
+            audience: "restora-guest-order-tracking",
+          });
+
+          if (
+            typeof decoded !== "object" ||
+            decoded.purpose !== "guest-order-tracking" ||
+            !decoded.orderId ||
+            !decoded.sessionId ||
+            !decoded.restaurantId ||
+            decoded.sub !== decoded.orderId
+          ) {
+            throw new Error("Invalid order tracking access");
+          }
+
+          const order = await prisma.order.findFirst({
+            where: {
+              id: decoded.orderId,
+              sessionId: decoded.sessionId,
+              restaurantId: decoded.restaurantId,
+            },
+            select: {
+              id: true,
+            },
+          });
+
+          if (!order) {
+            throw new Error("Tracked order not found");
+          }
+
+          return order.id;
+        }),
+      );
+    }
 
     socket.data.guestOrderIds = [...new Set(verifiedOrders)];
+
+    // Validate QR token and exact table session.
+    if (hasSessionCredentials) {
+      if (
+        typeof qrToken !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(qrToken) ||
+        typeof sessionId !== "string"
+      ) {
+        return next(new Error("Invalid table session access"));
+      }
+
+      const qrTokenHash = crypto
+        .createHash("sha256")
+        .update(qrToken)
+        .digest("hex");
+
+      const table = await prisma.restaurantTable.findFirst({
+        where: {
+          qrTokenHash,
+          isActive: true,
+          restaurant: {
+            status: "ACTIVE",
+          },
+        },
+        select: {
+          id: true,
+          restaurantId: true,
+        },
+      });
+
+      if (!table) {
+        return next(new Error("Invalid table QR code"));
+      }
+
+      const session = await prisma.tableSession.findFirst({
+        where: {
+          id: sessionId,
+          tableId: table.id,
+          restaurantId: table.restaurantId,
+        },
+        select: {
+          id: true,
+          status: true,
+        },
+      });
+
+      if (!session) {
+        return next(new Error("Invalid table session access"));
+      }
+
+      socket.data.guestSession = {
+        sessionId: session.id,
+        status: session.status,
+      };
+    }
 
     next();
   } catch (error) {
     console.error("Guest socket authentication failed:", error.message);
-    next(new Error("Invalid or expired order tracking access"));
+    next(new Error("Invalid or expired guest socket access"));
   }
 };
 
@@ -218,24 +291,50 @@ export const initializeSocket = (httpServer) => {
 
   guestNamespace.use(authenticateGuestSocket);
 
-  guestNamespace.on("connection", (socket) => {
-    const orderIds = socket.data.guestOrderIds || [];
+  guestNamespace.on("connection", async (socket) => {
+  const orderIds = socket.data.guestOrderIds || [];
+  const guestSession = socket.data.guestSession;
 
-    // A guest can join only rooms authorized by their tracking tokens.
-    orderIds.forEach((orderId) => {
-      socket.join(`guest:order:${orderId}`);
-    });
-
-    console.log(
-      `Guest socket connected: ${socket.id}, Tracked orders: ${orderIds.length}`
-    );
-
-    socket.on("disconnect", (reason) => {
-      console.log(
-        `Guest socket disconnected: ${socket.id}, Reason: ${reason}`
-      );
-    });
+  orderIds.forEach((orderId) => {
+    socket.join(`guest:order:${orderId}`);
   });
+
+  if (guestSession?.sessionId) {
+    const room = `guest:session:${guestSession.sessionId}`;
+
+    socket.join(room);
+
+    // Recheck after joining the room. This avoids missing a closure
+    // that happened between authentication and room subscription.
+    const session = await prisma.tableSession.findUnique({
+      where: {
+        id: guestSession.sessionId,
+      },
+      select: {
+        id: true,
+        status: true,
+        closedAt: true,
+      },
+    });
+
+    if (!session || session.status === "CLOSED") {
+      socket.emit("table-session:closed", {
+        sessionId: guestSession.sessionId,
+        closedAt: session?.closedAt || null,
+      });
+    }
+  }
+
+  console.log(
+    `Guest socket connected: ${socket.id}, Tracked orders: ${orderIds.length}, Session: ${guestSession?.sessionId || "none"}`,
+  );
+
+  socket.on("disconnect", (reason) => {
+    console.log(
+      `Guest socket disconnected: ${socket.id}, Reason: ${reason}`,
+    );
+  });
+});
 
   return io;
 };
@@ -273,4 +372,19 @@ export const emitGuestOrderUpdate = (order) => {
   io.of("/guest")
     .to(`guest:order:${order.id}`)
     .emit("order:updated", guestPayload);
+};
+
+
+export const emitGuestTableSessionClosed = ({
+  sessionId,
+  closedAt,
+}) => {
+  if (!guestNamespace || !sessionId) return;
+
+  guestNamespace
+    .to(`guest:session:${sessionId}`)
+    .emit("table-session:closed", {
+      sessionId,
+      closedAt: closedAt || null,
+    });
 };

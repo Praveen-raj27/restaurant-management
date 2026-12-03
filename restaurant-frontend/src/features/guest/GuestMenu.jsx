@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -206,12 +207,23 @@ function GuestMenu() {
   );
   const [showCompletedOrders, setShowCompletedOrders] = useState(false);
 
-  // Tracks whether the original guest table session has been closed.
   const [sessionClosed, setSessionClosed] = useState(false);
 
   const categoryRefs = useRef({});
   const orderSubmissionRef = useRef(false);
   const idempotencyKeyRef = useRef(null);
+
+  const currentSessionId = menu?.table?.sessionId || null;
+
+  // Centralized handling for table-session closure.
+  const handleSessionClosed = () => {
+    setSessionClosed(true);
+    setCart([]);
+    setIsCartOpen(false);
+    setIsCategoryOpen(false);
+    setOrderError("");
+    setPlacedOrder(null);
+  };
 
   // Restore tracked orders from this browser.
   // Temporary network failures do not delete stored tracking tokens.
@@ -232,7 +244,9 @@ function GuestMenu() {
       const results = await Promise.all(
         storedOrders.map(async (entry) => {
           try {
-            const response = await guestService.trackOrder(entry.trackingToken);
+            const response = await guestService.trackOrder(
+              entry.trackingToken,
+            );
 
             return {
               ...entry,
@@ -286,8 +300,6 @@ function GuestMenu() {
   }, [trackedOrders, trackingLoaded]);
 
   // Load the public menu.
-
-  // Load the public menu.
   // Reload/back-forward resumes the previous session.
   // A fresh QR navigation starts a fresh guest visit.
   useEffect(() => {
@@ -318,7 +330,6 @@ function GuestMenu() {
         try {
           savedSessionId = sessionStorage.getItem(sessionStorageKey);
 
-          // A new QR navigation must not reuse the previous visit's session.
           if (!shouldResumeSession && savedSessionId) {
             sessionStorage.removeItem(sessionStorageKey);
             savedSessionId = null;
@@ -341,16 +352,17 @@ function GuestMenu() {
 
         setMenu(menuData);
 
-        // Save the exact session returned by the backend.
         if (menuData?.table?.sessionId) {
           try {
-            sessionStorage.setItem(sessionStorageKey, menuData.table.sessionId);
+            sessionStorage.setItem(
+              sessionStorageKey,
+              menuData.table.sessionId,
+            );
           } catch (storageError) {
             console.error("Unable to save guest session:", storageError);
           }
         }
 
-        // A resumed session may already have been closed.
         setSessionClosed(menuData?.table?.hasOpenSession === false);
       } catch (err) {
         if (isMounted) {
@@ -373,21 +385,16 @@ function GuestMenu() {
     };
   }, [qrToken]);
 
-  // Monitor the exact session originally returned with this menu.
-  // This does not request a new session or reload the menu.
+  // One-time session check.
+  // Socket.IO handles live closure updates; no polling interval is needed.
   useEffect(() => {
     const sessionId = menu?.table?.sessionId;
 
     if (!qrToken || !sessionId || sessionClosed) return;
 
     let isMounted = true;
-    let checking = false;
 
     const checkSessionStatus = async () => {
-      if (checking) return;
-
-      checking = true;
-
       try {
         const response = await guestService.getSessionStatus(
           qrToken,
@@ -397,33 +404,23 @@ function GuestMenu() {
         const status = response?.data ?? response;
 
         if (isMounted && status?.hasOpenSession === false) {
-          setSessionClosed(true);
-          setCart([]);
-          setIsCartOpen(false);
-          setIsCategoryOpen(false);
-          setOrderError("");
-          setPlacedOrder(null);
+          handleSessionClosed();
         }
       } catch (err) {
-        // A temporary network failure should not end the guest session.
         console.error("Unable to check table session status:", err);
-      } finally {
-        checking = false;
       }
     };
 
     checkSessionStatus();
 
-    const intervalId = window.setInterval(checkSessionStatus, 5000);
-
     return () => {
       isMounted = false;
-      window.clearInterval(intervalId);
     };
-  }, [qrToken, menu?.table?.sessionId, sessionClosed]);
+  }, [qrToken, currentSessionId, sessionClosed]);
 
-  // Connect to the separate guest namespace.
-  // The socket is authorized only for orders whose tokens are stored here.
+  // Connect to the guest namespace.
+  // Guests can connect using either order tracking tokens or
+  // QR token + session ID, even before placing their first order.
   const trackingTokensKey = trackedOrders
     .map((entry) => entry.trackingToken)
     .filter(Boolean)
@@ -431,32 +428,68 @@ function GuestMenu() {
     .join("|");
 
   useEffect(() => {
-    if (!trackingLoaded || !trackingTokensKey) {
-      setSocketConnected(false);
-      disconnectGuestTrackingSocket();
-      return;
-    }
+    if (!trackingLoaded) return;
 
     const trackingTokens = trackedOrders
       .map((entry) => entry.trackingToken)
       .filter(Boolean);
 
-    const socket = getGuestTrackingSocket(trackingTokens);
+    if (!trackingTokens.length && (!qrToken || !currentSessionId)) {
+      setSocketConnected(false);
+      disconnectGuestTrackingSocket();
+      return;
+    }
+
+    const socket = getGuestTrackingSocket(trackingTokens, {
+      qrToken,
+      sessionId: currentSessionId,
+    });
 
     if (!socket) {
       setSocketConnected(false);
       return;
     }
 
+    let isMounted = true;
+
+    // Recover session status if the closure event was missed.
+    const checkCurrentSession = async () => {
+      if (!qrToken || !currentSessionId || sessionClosed) return;
+
+      try {
+        const response = await guestService.getSessionStatus(
+          qrToken,
+          currentSessionId,
+        );
+
+        const status = response?.data ?? response;
+
+        if (isMounted && status?.hasOpenSession === false) {
+          handleSessionClosed();
+        }
+      } catch (err) {
+        console.error(
+          "Unable to recover table session status after socket connection:",
+          err,
+        );
+      }
+    };
+
     const handleConnect = () => {
       setSocketConnected(true);
 
-      // Recover updates missed while disconnected.
+      checkCurrentSession();
+
+      // Recover order updates missed while disconnected.
       trackedOrders.forEach(async (entry) => {
         try {
-          const response = await guestService.trackOrder(entry.trackingToken);
+          const response = await guestService.trackOrder(
+            entry.trackingToken,
+          );
 
           const latestOrder = getTrackingOrder(response);
+
+          if (!isMounted) return;
 
           setTrackedOrders((current) =>
             current.map((item) =>
@@ -470,6 +503,8 @@ function GuestMenu() {
             ),
           );
         } catch (err) {
+          if (!isMounted) return;
+
           if (isInvalidTrackingToken(err)) {
             setTrackedOrders((current) =>
               current.filter((item) => item.orderId !== entry.orderId),
@@ -485,8 +520,9 @@ function GuestMenu() {
 
     const handleConnectError = () => {
       setSocketConnected(false);
+
       setTrackingError(
-        "Live order updates are temporarily unavailable. Your saved tracking access is still available.",
+        "Live updates are temporarily unavailable. Your saved tracking access is still available.",
       );
     };
 
@@ -494,43 +530,61 @@ function GuestMenu() {
       if (!payload?.id) return;
 
       setTrackedOrders((current) =>
-        current.map((entry) => {
-          if (entry.orderId !== payload.id) {
-            return entry;
-          }
-
-          return {
-            ...entry,
-            order: {
-              ...(entry.order || {}),
-              ...payload,
-            },
-            restoreFailed: false,
-          };
-        }),
+        current.map((entry) =>
+          entry.orderId === payload.id
+            ? {
+                ...entry,
+                order: {
+                  ...(entry.order || {}),
+                  ...payload,
+                },
+                restoreFailed: false,
+              }
+            : entry,
+        ),
       );
 
       setTrackingError("");
+    };
+
+    const handleTableSessionClosed = (payload) => {
+      if (
+        !payload?.sessionId ||
+        payload.sessionId !== currentSessionId
+      ) {
+        return;
+      }
+
+      handleSessionClosed();
     };
 
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
     socket.on("order:updated", handleOrderUpdate);
+    socket.on("table-session:closed", handleTableSessionClosed);
 
     if (socket.connected) {
       handleConnect();
     }
 
     return () => {
+      isMounted = false;
+
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
       socket.off("connect_error", handleConnectError);
       socket.off("order:updated", handleOrderUpdate);
+      socket.off("table-session:closed", handleTableSessionClosed);
 
       disconnectGuestTrackingSocket();
     };
-  }, [trackingLoaded, trackingTokensKey]);
+  }, [
+    trackingLoaded,
+    trackingTokensKey,
+    qrToken,
+    currentSessionId,
+  ]);
 
   const refreshTrackedOrder = async (entry) => {
     try {
@@ -728,12 +782,7 @@ function GuestMenu() {
       console.error("Guest order placement failed:", err);
 
       if (isSessionClosedError(err)) {
-        setSessionClosed(true);
-        setCart([]);
-        setIsCartOpen(false);
-        setIsCategoryOpen(false);
-        setOrderError("");
-        setPlacedOrder(null);
+        handleSessionClosed();
         return;
       }
 
@@ -817,7 +866,9 @@ function GuestMenu() {
                   <strong>{step.label}</strong>
                   <span>{step.description}</span>
 
-                  {timestamp && <small>{formatTimelineDate(timestamp)}</small>}
+                  {timestamp && (
+                    <small>{formatTimelineDate(timestamp)}</small>
+                  )}
                 </div>
               </div>
             );
@@ -886,12 +937,10 @@ function GuestMenu() {
   const { restaurant, table, categories } = menu;
 
   // Show only orders belonging to the current table session.
-  // Older orders and their tracking tokens remain stored.
   const currentSessionTrackedOrders = trackedOrders.filter(
     (entry) => entry.sessionId === table.sessionId,
   );
 
-  // Latest order and previous order groups.
   const latestTrackedOrder = currentSessionTrackedOrders[0] || null;
 
   const previousTrackedOrders = currentSessionTrackedOrders.slice(1);
@@ -995,7 +1044,9 @@ function GuestMenu() {
             <div className="guest-tracking-order-info">
               <div>
                 <span>Table</span>
-                <strong>{order.table?.tableNumber ?? table.tableNumber}</strong>
+                <strong>
+                  {order.table?.tableNumber ?? table.tableNumber}
+                </strong>
               </div>
 
               <div>
@@ -1124,7 +1175,6 @@ function GuestMenu() {
           )}
 
           <div className="guest-tracking-list">
-            {/* Latest order */}
             {latestTrackedOrder && (
               <div className="guest-tracking-latest">
                 <div className="guest-tracking-group-heading">
@@ -1135,7 +1185,6 @@ function GuestMenu() {
               </div>
             )}
 
-            {/* Previous active orders */}
             {previousActiveOrders.length > 0 && (
               <div className="guest-tracking-previous">
                 <div className="guest-tracking-group-heading">
@@ -1151,7 +1200,6 @@ function GuestMenu() {
               </div>
             )}
 
-            {/* Completed orders */}
             {completedTrackedOrders.length > 0 && (
               <div className="guest-tracking-history">
                 <button
