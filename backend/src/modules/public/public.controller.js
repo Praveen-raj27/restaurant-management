@@ -4,6 +4,7 @@ import {
   getPublicMenuByQrToken,
   placeGuestOrder,
   getGuestOrderTrackingDetails,
+  getGuestTableSessionStatus
 } from "./public.service.js";
 
 const handlePublicError = (error, res, next) => {
@@ -136,6 +137,30 @@ export const getGuestOrderTracking = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Order tracking details retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    return handlePublicError(error, res, next);
+  }
+};
+
+
+export const getGuestTableSessionStatusController = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const { qrToken, sessionId } = req.body;
+
+    const result = await getGuestTableSessionStatus(
+      qrToken,
+      sessionId,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Table session status retrieved successfully",
       data: result,
     });
   } catch (error) {

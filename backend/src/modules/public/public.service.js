@@ -613,3 +613,30 @@ export const placeGuestOrder = async ({
   // 9. Return the order with its order-specific tracking token.
   return buildGuestOrderResponse(order);
 };
+
+
+
+export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
+  if (!sessionId || typeof sessionId !== "string") {
+    throw new Error("INVALID_SESSION");
+  }
+
+  const table = await findTableByQrToken(qrToken);
+
+  const session = await prisma.tableSession.findFirst({
+    where: {
+      id: sessionId,
+      tableId: table.id,
+      restaurantId: table.restaurant.id,
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+
+  return {
+    sessionId,
+    hasOpenSession: session?.status === "OPEN",
+  };
+};

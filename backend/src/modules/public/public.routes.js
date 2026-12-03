@@ -5,6 +5,7 @@ import {
   getPublicMenu,
   createGuestOrder,
   getGuestOrderTracking,
+  getGuestTableSessionStatusController
 } from "./public.controller.js";
 import {
   validateQrRequest,
@@ -38,6 +39,11 @@ router.post(
 router.post(
   "/orders/track",
   getGuestOrderTracking,
+);
+
+router.post(
+  "/tables/session-status",
+  getGuestTableSessionStatusController,
 );
 
 export default router;

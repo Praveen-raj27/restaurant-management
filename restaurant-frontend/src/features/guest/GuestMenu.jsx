@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -96,6 +97,16 @@ const isInvalidTrackingToken = (error) => {
   return status === 401 || status === 404;
 };
 
+const isSessionClosedError = (error) => {
+  const message = error.response?.data?.message?.toLowerCase() || "";
+
+  return (
+    error.response?.status === 409 &&
+    (message.includes("session has ended") ||
+      message.includes("session is closed"))
+  );
+};
+
 const formatOrderStatus = (status) => {
   const labels = {
     PLACED: "Order placed",
@@ -190,6 +201,9 @@ function GuestMenu() {
   );
   const [showCompletedOrders, setShowCompletedOrders] = useState(false);
 
+  // Tracks whether the original guest table session has been closed.
+  const [sessionClosed, setSessionClosed] = useState(false);
+
   const categoryRefs = useRef({});
   const orderSubmissionRef = useRef(false);
   const idempotencyKeyRef = useRef(null);
@@ -282,6 +296,7 @@ function GuestMenu() {
       try {
         setLoading(true);
         setError("");
+        setSessionClosed(false);
 
         const response = await guestService.getMenu(qrToken);
 
@@ -308,6 +323,58 @@ function GuestMenu() {
       isMounted = false;
     };
   }, [qrToken]);
+
+  // Monitor the exact session originally returned with this menu.
+  // This does not request a new session or reload the menu.
+  useEffect(() => {
+    const sessionId = menu?.table?.sessionId;
+
+    if (!qrToken || !sessionId || sessionClosed) return;
+
+    let isMounted = true;
+    let checking = false;
+
+    const checkSessionStatus = async () => {
+      if (checking) return;
+
+      checking = true;
+
+      try {
+        const response = await guestService.getSessionStatus(
+          qrToken,
+          sessionId,
+        );
+
+        const status = response?.data ?? response;
+
+        if (isMounted && status?.hasOpenSession === false) {
+          setSessionClosed(true);
+          setCart([]);
+          setIsCartOpen(false);
+          setIsCategoryOpen(false);
+          setOrderError("");
+          setPlacedOrder(null);
+        }
+      } catch (err) {
+        // A temporary network failure should not end the guest session.
+        console.error("Unable to check table session status:", err);
+      } finally {
+        checking = false;
+      }
+    };
+
+    checkSessionStatus();
+
+    const intervalId = window.setInterval(
+      checkSessionStatus,
+      5000,
+    );
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
+  }, [qrToken, menu?.table?.sessionId, sessionClosed]);
 
   // Connect to the separate guest namespace.
   // The socket is authorized only for orders whose tokens are stored here.
@@ -493,7 +560,13 @@ function GuestMenu() {
   };
 
   const addToCart = (item, variant = null) => {
-    if (!menu?.table?.hasOpenSession || isPlacingOrder) return;
+    if (
+      sessionClosed ||
+      !menu?.table?.hasOpenSession ||
+      isPlacingOrder
+    ) {
+      return;
+    }
 
     const price = Number(variant ? variant.price : item.price);
 
@@ -531,7 +604,7 @@ function GuestMenu() {
   };
 
   const updateQuantity = (key, change) => {
-    if (isPlacingOrder) return;
+    if (isPlacingOrder || sessionClosed) return;
 
     setCart((currentCart) =>
       currentCart
@@ -545,7 +618,7 @@ function GuestMenu() {
   };
 
   const removeFromCart = (key) => {
-    if (isPlacingOrder) return;
+    if (isPlacingOrder || sessionClosed) return;
 
     setCart((currentCart) =>
       currentCart.filter((entry) => entry.key !== key),
@@ -580,6 +653,7 @@ function GuestMenu() {
     if (
       orderSubmissionRef.current ||
       !qrToken ||
+      sessionClosed ||
       !table?.hasOpenSession ||
       !table?.sessionId ||
       cart.length === 0
@@ -622,6 +696,16 @@ function GuestMenu() {
       idempotencyKeyRef.current = null;
     } catch (err) {
       console.error("Guest order placement failed:", err);
+
+      if (isSessionClosedError(err)) {
+        setSessionClosed(true);
+        setCart([]);
+        setIsCartOpen(false);
+        setIsCategoryOpen(false);
+        setOrderError("");
+        setPlacedOrder(null);
+        return;
+      }
 
       if (!err.response) {
         setOrderError(
@@ -722,6 +806,35 @@ function GuestMenu() {
       <div className="guest-state">
         <div className="guest-loader" />
         <p>Preparing your menu...</p>
+      </div>
+    );
+  }
+
+  // Show this screen when the original table session is closed.
+  if (sessionClosed) {
+    return (
+      <div className="guest-page guest-session-closed">
+        <div className="guest-session-closed-card">
+          <div className="guest-session-closed-icon">
+            <CheckCircle2 size={42} />
+          </div>
+
+          <span className="guest-session-closed-eyebrow">
+            SESSION COMPLETED
+          </span>
+
+          <h1>Thank You for Visiting!</h1>
+
+          <p>
+            We hope you enjoyed your experience at{" "}
+            <strong>{menu?.restaurant?.name || "our restaurant"}</strong>.
+          </p>
+
+          <span className="guest-session-closed-message">
+            Your table session has ended. We look forward to welcoming you
+            again!
+          </span>
+        </div>
       </div>
     );
   }
@@ -1169,7 +1282,9 @@ function GuestMenu() {
                                 }))
                               }
                               disabled={
-                                !table.hasOpenSession || isPlacingOrder
+                                sessionClosed ||
+                                !table.hasOpenSession ||
+                                isPlacingOrder
                               }
                             >
                               <option value="">Choose an option</option>
@@ -1188,7 +1303,9 @@ function GuestMenu() {
                             {selectedVariantQuantity > 0 ? (
                               <div className="guest-inline-quantity">
                                 <button
-                                  disabled={isPlacingOrder}
+                                  disabled={
+                                    sessionClosed || isPlacingOrder
+                                  }
                                   onClick={() =>
                                     updateQuantity(
                                       `${item.id}-${selectedVariantId}`,
@@ -1205,7 +1322,9 @@ function GuestMenu() {
                                 </strong>
 
                                 <button
-                                  disabled={isPlacingOrder}
+                                  disabled={
+                                    sessionClosed || isPlacingOrder
+                                  }
                                   onClick={() => {
                                     const variant = item.variants.find(
                                       (entry) =>
@@ -1225,6 +1344,7 @@ function GuestMenu() {
                               <button
                                 className="guest-add-button"
                                 disabled={
+                                  sessionClosed ||
                                   !table.hasOpenSession ||
                                   !selectedVariantId ||
                                   isPlacingOrder
@@ -1254,7 +1374,9 @@ function GuestMenu() {
                             {itemQuantity > 0 ? (
                               <div className="guest-inline-quantity">
                                 <button
-                                  disabled={isPlacingOrder}
+                                  disabled={
+                                    sessionClosed || isPlacingOrder
+                                  }
                                   onClick={() =>
                                     updateQuantity(
                                       `${item.id}-default`,
@@ -1269,7 +1391,9 @@ function GuestMenu() {
                                 <strong>{itemQuantity}</strong>
 
                                 <button
-                                  disabled={isPlacingOrder}
+                                  disabled={
+                                    sessionClosed || isPlacingOrder
+                                  }
                                   onClick={() => addToCart(item)}
                                   aria-label="Increase quantity"
                                 >
@@ -1280,7 +1404,9 @@ function GuestMenu() {
                               <button
                                 className="guest-add-button"
                                 disabled={
-                                  !table.hasOpenSession || isPlacingOrder
+                                  sessionClosed ||
+                                  !table.hasOpenSession ||
+                                  isPlacingOrder
                                 }
                                 onClick={() => addToCart(item)}
                               >
@@ -1349,23 +1475,25 @@ function GuestMenu() {
         </div>
       )}
 
-      {cartCount > 0 && table.hasOpenSession && (
-        <button
-          className="guest-cart-bar"
-          onClick={() => setIsCartOpen(true)}
-        >
-          <span className="guest-cart-bar-count">
-            <ShoppingCart size={19} />
-            {cartCount} {cartCount === 1 ? "item" : "items"}
-          </span>
+      {cartCount > 0 &&
+        table.hasOpenSession &&
+        !sessionClosed && (
+          <button
+            className="guest-cart-bar"
+            onClick={() => setIsCartOpen(true)}
+          >
+            <span className="guest-cart-bar-count">
+              <ShoppingCart size={19} />
+              {cartCount} {cartCount === 1 ? "item" : "items"}
+            </span>
 
-          <strong>
-            View Cart · {formatPrice(cartTotal)}
-          </strong>
-        </button>
-      )}
+            <strong>
+              View Cart · {formatPrice(cartTotal)}
+            </strong>
+          </button>
+        )}
 
-      {isCartOpen && (
+      {isCartOpen && !sessionClosed && (
         <div
           className="guest-cart-overlay"
           onClick={() => {
@@ -1479,7 +1607,7 @@ function GuestMenu() {
         </div>
       )}
 
-      {placedOrder && (
+      {placedOrder && !sessionClosed && (
         <div className="guest-order-success-overlay">
           <div className="guest-order-success">
             <CheckCircle2 size={54} />
@@ -1487,7 +1615,9 @@ function GuestMenu() {
             <h2>Order Placed Successfully!</h2>
 
             <p>Your order has been sent to the kitchen.</p>
-            <div className="guest-track-order">You can track your order on the menu page</div>
+            <div className="guest-track-order">
+              You can track your order on the menu page
+            </div>
 
             <div className="guest-order-success-details">
               <div>

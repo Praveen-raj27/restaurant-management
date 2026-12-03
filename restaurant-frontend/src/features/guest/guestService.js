@@ -33,6 +33,15 @@ const guestService = {
 
     return response.data;
   },
+
+  getSessionStatus: async (qrToken, sessionId) => {
+  const response = await api.post("/public/tables/session-status", {
+    qrToken,
+    sessionId,
+  });
+
+  return response.data;
+},
 };
 
 export default guestService;
