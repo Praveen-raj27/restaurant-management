@@ -180,6 +180,7 @@ export const getOrOpenTableSession = async ({
 export const closeTableSession = async ({
   restaurantId,
   tableId,
+  sessionId,
   closedById,
 }) => {
   const closedSession = await withTransactionRetry(() =>
@@ -188,7 +189,7 @@ export const closeTableSession = async ({
         const session = await tx.tableSession.findFirst({
           where: {
             restaurantId,
-            tableId,
+            ...(sessionId ? { id: sessionId } : { tableId }),
             status: "OPEN",
           },
           include: {

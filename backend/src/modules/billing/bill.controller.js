@@ -9,6 +9,7 @@ import {
 
 import { confirmBillPayment } from "./payment.service.js";
 import { emitGuestBillingStatusUpdated } from "../../config/socket.js";
+import { closeTableSession } from "../table-sessions/table-session.service.js";
 
 export const getOutstandingBills = async (req, res) => {
   try {
@@ -98,13 +99,50 @@ export const confirmPayment = async (req, res) => {
 
     emitGuestBillingStatusUpdated({ sessionId: result.bill.sessionId });
 
+    let sessionClosed = false;
+    let sessionClosureMessage = null;
+
+    if (result.bill.status === "PAID" && result.bill.sessionId) {
+      try {
+        await closeTableSession({
+          restaurantId: req.user.restaurantId,
+          sessionId: result.bill.sessionId,
+          closedById: req.user.id,
+        });
+        sessionClosed = true;
+      } catch (closureError) {
+        const closureMessages = {
+          SESSION_HAS_UNFINISHED_ORDERS:
+            "There are still orders being prepared or served.",
+          SESSION_HAS_UNBILLED_SERVED_ORDERS:
+            "Some served orders still need to be added to a bill.",
+          SESSION_HAS_PENDING_BILL_REQUESTS:
+            "There is still a pending bill request for this table.",
+          SESSION_HAS_UNPAID_BILLS:
+            "Other bills for this table still have a balance.",
+        };
+
+        sessionClosureMessage = closureMessages[closureError.message]
+          ? `Payment confirmed, but the session remains open. ${closureMessages[closureError.message]}`
+          : "Payment confirmed, but the session could not be closed automatically. Please close it manually.";
+
+        if (!closureMessages[closureError.message]) {
+          console.error("Unable to close table session after payment:", closureError);
+        }
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message:
         result.bill.status === "PAID"
           ? "Payment confirmed. Bill is fully paid"
           : "Payment confirmed. Bill has an outstanding balance",
-      data: result,
+      data: {
+        ...result,
+        sessionClosed,
+        sessionClosureMessage,
+      },
     });
   } catch (error) {
     const errors = {

@@ -383,9 +383,12 @@ function Cashier() {
       resetPaymentForm(updatedBill.data.remainingAmount);
 
       setSuccess(
-        response.data?.bill?.status === "PAID"
-          ? "Payment confirmed. Bill is fully paid."
-          : "Payment confirmed. Outstanding balance remains."
+        response.data?.sessionClosed
+          ? "Payment confirmed. Session closed and table is now available."
+          : response.data?.sessionClosureMessage ||
+            (response.data?.bill?.status === "PAID"
+              ? "Payment confirmed. Bill is fully paid."
+              : "Payment confirmed. Outstanding balance remains.")
       );
 
       // Fully paid bills disappear from the outstanding list.
