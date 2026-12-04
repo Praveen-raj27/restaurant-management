@@ -142,7 +142,7 @@ function RecentOrders() {
 
         <button
           type="button"
-          className="refresh-orders-button"
+          className="app-refresh-button app-refresh-button--icon"
           onClick={handleRetry}
           disabled={loading}
           aria-label="Refresh recent orders"

@@ -768,7 +768,7 @@ function WaiterOrders() {
           </div>
 
           <button
-            className="waiter-refresh-button"
+            className="app-refresh-button"
             onClick={() => fetchOrders(true)}
             disabled={refreshing || bulkUpdatingAction !== null}
           >

@@ -653,7 +653,7 @@ function Kitchen() {
           </div>
 
           <button
-            className="kitchen-refresh-button"
+            className="app-refresh-button"
             onClick={() => fetchOrders(true)}
             disabled={refreshing || bulkUpdating}
           >

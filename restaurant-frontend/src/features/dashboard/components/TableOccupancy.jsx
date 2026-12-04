@@ -49,7 +49,7 @@ function TableOccupancy({
 
           <button
             type="button"
-            className="occupancy-refresh-button"
+            className="app-refresh-button"
             onClick={onRetry}
           >
             <RefreshCw size={15} />

@@ -337,7 +337,7 @@ function Tables() {
         </select>
 
         <button
-          className="cashier-refresh-button"
+          className="app-refresh-button"
           onClick={fetchTables}
           disabled={loading}
           title="Refresh tables"

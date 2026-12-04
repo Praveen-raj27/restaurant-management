@@ -1033,7 +1033,7 @@ function GuestMenu() {
         <p>{error || "Unable to load the restaurant menu."}</p>
 
         <button
-          className="guest-retry-button"
+          className="app-refresh-button guest-retry-button"
           onClick={() => window.location.reload()}
         >
           <RefreshCw size={16} />
@@ -1120,7 +1120,7 @@ function GuestMenu() {
           ) : (
             <button
               type="button"
-              className="guest-tracking-refresh"
+              className="app-refresh-button app-refresh-button--icon"
               onClick={() => refreshTrackedOrder(entry)}
               disabled={isRefreshing}
               aria-label="Refresh order status"
@@ -1139,7 +1139,7 @@ function GuestMenu() {
             {compact && (
               <button
                 type="button"
-                className="guest-tracking-refresh guest-tracking-compact-refresh"
+                className="app-refresh-button guest-tracking-compact-refresh"
                 onClick={() => refreshTrackedOrder(entry)}
                 disabled={isRefreshing}
                 aria-label="Refresh order status"

@@ -679,7 +679,7 @@ function MenuImport() {
 
             <button
               type="button"
-              className="import-refresh-button"
+              className="app-refresh-button app-refresh-button--icon"
               onClick={fetchImports}
               title="Refresh import history"
               aria-label="Refresh import history"

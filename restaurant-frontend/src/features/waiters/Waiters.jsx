@@ -74,7 +74,7 @@ function Waiters() {
 
         <button
           type="button"
-          className="primary-button"
+          className="app-refresh-button"
           onClick={() => dispatch(fetchWaiters())}
           disabled={loading}
         >

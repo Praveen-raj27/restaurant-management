@@ -435,7 +435,7 @@ function Cashier() {
 
         <button
           type="button"
-          className="cashier-refresh-button"
+          className="app-refresh-button"
           onClick={() => refreshCashierData(true)}
           disabled={refreshing}
         >
@@ -758,7 +758,7 @@ function Cashier() {
 
                 <button
                   type="button"
-                  className="cashier-icon-button"
+                  className="app-refresh-button app-refresh-button--icon"
                   onClick={handleRefreshBill}
                   disabled={loadingBill}
                   title="Refresh bill"

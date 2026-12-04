@@ -979,8 +979,7 @@
   font-size: 13px;
 }
 
-.guest-search-empty button,
-.guest-retry-button {
+.guest-search-empty button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
