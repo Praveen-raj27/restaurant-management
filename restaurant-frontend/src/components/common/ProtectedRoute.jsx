@@ -59,8 +59,8 @@ function ProtectedRoute({ allowedRoles }) {
 
   if (isInitializing) {
    return (
-     <div className="session-loader">
-       <span className="session-spinner" />
+     <div className="session-loader app-loading app-loading--page">
+       <span className="app-spinner app-spinner-lg" />
        <span>Checking your session...</span>
      </div>
    );

@@ -8,7 +8,6 @@ import {
   ChefHat,
   CheckCircle2,
   AlertCircle,
-  LoaderCircle,
   Wifi,
   WifiOff,
   ChevronDown,
@@ -592,7 +591,7 @@ function Kitchen() {
             }
           >
             {updatingId === order.id ? (
-              <LoaderCircle className="spin" size={17} />
+              <span className="app-spinner app-spinner--inline" />
             ) : (
               <ActionIcon size={17} />
             )}
@@ -620,7 +619,7 @@ function Kitchen() {
 
   if (loading) {
     return (
-      <div className="kitchen-loading">
+      <div className="kitchen-loading app-loading app-loading--page">
        <span className="app-spinner app-spinner-sm" />
         <p>Loading kitchen orders...</p>
       </div>
@@ -719,10 +718,7 @@ function Kitchen() {
               disabled={bulkUpdating}
             >
               {bulkUpdating ? (
-                <LoaderCircle
-                  className="spin"
-                  size={17}
-                />
+                <span className="app-spinner app-spinner--inline" />
               ) : (
                 <BulkActionIcon size={17} />
               )}

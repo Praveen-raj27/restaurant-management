@@ -9,7 +9,6 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  LoaderCircle,
   X,
 } from "lucide-react";
 
@@ -473,7 +472,7 @@ function MenuImport() {
 
       case "PROCESSING":
       case "UPLOADED":
-        return <LoaderCircle size={13} />;
+        return <span className="app-spinner app-spinner--inline" />;
 
       case "REVIEW_REQUIRED":
         return <Eye size={13} />;
@@ -640,7 +639,7 @@ function MenuImport() {
           >
             {uploading ? (
               <>
-                <LoaderCircle size={15} className="import-spin" />
+                <span className="app-spinner app-spinner--inline" />
                 Uploading...
               </>
             ) : (
@@ -690,8 +689,8 @@ function MenuImport() {
         </div>
 
         {loading ? (
-          <div className="import-message">
-            <LoaderCircle size={20} className="import-spin" />
+          <div className="import-message app-loading app-loading--section">
+            <span className="app-spinner" />
             Loading imports...
           </div>
         ) : imports.length === 0 ? (
@@ -757,7 +756,7 @@ function MenuImport() {
                             onClick={() => handleReview(item.id)}
                           >
                             {reviewingId === item.id ? (
-                              <LoaderCircle size={14} className="import-spin" />
+                              <span className="app-spinner app-spinner--inline" />
                             ) : (
                               <Eye size={15} />
                             )}
@@ -1075,7 +1074,7 @@ function MenuImport() {
               >
                 {savingReview ? (
                   <>
-                    <LoaderCircle size={14} className="import-spin" />
+                    <span className="app-spinner app-spinner--inline" />
                     Saving...
                   </>
                 ) : (
@@ -1093,7 +1092,7 @@ function MenuImport() {
               >
                 {approvingImport ? (
                   <>
-                    <LoaderCircle size={14} className="import-spin" />
+                    <span className="app-spinner app-spinner--inline" />
                     Approving...
                   </>
                 ) : (

@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Printer,
-  LoaderCircle,
   QrCode,
   FileText,
 } from "lucide-react";
@@ -524,11 +523,8 @@ function Cashier() {
             </div>
 
             {loadingOutstandingBills ? (
-              <div className="cashier-loading">
-                <LoaderCircle
-                  size={22}
-                  className="cashier-spin"
-                />
+              <div className="cashier-loading app-loading app-loading--section">
+                <span className="app-spinner" />
                 <span>Loading outstanding bills...</span>
               </div>
             ) : outstandingBills.length === 0 ? (
@@ -611,10 +607,7 @@ function Cashier() {
                       >
                         {loadingBill && isSelectedBill ? (
                           <>
-                            <LoaderCircle
-                              size={16}
-                              className="cashier-spin"
-                            />
+                            <span className="app-spinner app-spinner--inline" />
                             Loading...
                           </>
                         ) : (
@@ -642,8 +635,8 @@ function Cashier() {
           </div>
 
           {loading ? (
-            <div className="cashier-loading">
-              <LoaderCircle size={24} className="cashier-spin" />
+            <div className="cashier-loading app-loading app-loading--section">
+              <span className="app-spinner app-spinner-lg" />
               <span>Loading requests...</span>
             </div>
           ) : requests.length === 0 ? (
@@ -925,10 +918,7 @@ function Cashier() {
                         disabled={generatingQr}
                       >
                         {generatingQr ? (
-                          <LoaderCircle
-                            size={16}
-                            className="cashier-spin"
-                          />
+                          <span className="app-spinner app-spinner--inline" />
                         ) : (
                           <QrCode size={16} />
                         )}
@@ -1048,10 +1038,7 @@ function Cashier() {
                     >
                       {processingPayment ? (
                         <>
-                          <LoaderCircle
-                            size={17}
-                            className="cashier-spin"
-                          />
+                          <span className="app-spinner app-spinner--inline" />
                           Confirming...
                         </>
                       ) : (
@@ -1179,10 +1166,7 @@ function Cashier() {
                 >
                   {generating ? (
                     <>
-                      <LoaderCircle
-                        size={17}
-                        className="cashier-spin"
-                      />
+                      <span className="app-spinner app-spinner--inline" />
                       Generating Bill...
                     </>
                   ) : (

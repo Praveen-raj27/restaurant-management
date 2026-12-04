@@ -10,7 +10,6 @@ import {
   ClipboardList,
   Menu,
   LogOut,
-  LoaderCircle,
   ReceiptText,
   UserRoundCheck,
   UserRoundX,
@@ -357,7 +356,9 @@ function Topbar({ onMenuClick }) {
   };
 
   return (
-    <header className="topbar">
+    <header
+      className={`topbar ${isNotificationOpen || isDropdownOpen ? "topbar-dropdown-open" : ""}`}
+    >
       <div className="topbar-left">
         <button
           type="button"
@@ -581,10 +582,7 @@ function Topbar({ onMenuClick }) {
               >
                 {isLoggingOut ? (
                   <>
-                    <LoaderCircle
-                      size={17}
-                      className="logout-spinner"
-                    />
+                    <span className="app-spinner app-spinner--inline" />
                     <span>Logging out...</span>
                   </>
                 ) : (

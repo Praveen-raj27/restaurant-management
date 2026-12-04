@@ -990,7 +990,7 @@ function GuestMenu() {
   if (loading || !trackingLoaded) {
     return (
       <div className="guest-state">
-        <div className="guest-loader" />
+        <span className="app-spinner app-spinner-lg" />
         <p>Preparing your menu...</p>
       </div>
     );

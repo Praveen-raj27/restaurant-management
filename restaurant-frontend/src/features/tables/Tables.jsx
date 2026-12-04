@@ -352,8 +352,8 @@ function Tables() {
       </div>
 
       {loading ? (
-        <div className="tables-empty-state tables-loading">
-  <span className="tables-spinner" />
+        <div className="tables-empty-state tables-loading app-loading">
+  <span className="app-spinner" />
   <span>Loading tables...</span>
 </div>
       ) : error ? (

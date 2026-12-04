@@ -12,7 +12,6 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  LoaderCircle,
   Wifi,
   WifiOff,
   PackageCheck,
@@ -570,7 +569,7 @@ function WaiterOrders() {
             }
           >
             {bulkUpdatingAction === action ? (
-              <LoaderCircle className="spin" size={16} />
+              <span className="app-spinner app-spinner--inline" />
             ) : (
               <ActionIcon size={16} />
             )}
@@ -698,7 +697,7 @@ function WaiterOrders() {
             }
           >
             {updatingId === order.id ? (
-              <LoaderCircle className="spin" size={17} />
+              <span className="app-spinner app-spinner--inline" />
             ) : (
               <ActionIcon size={17} />
             )}
@@ -733,7 +732,7 @@ function WaiterOrders() {
 
   if (loading) {
     return (
-      <div className="waiter-orders-loading">
+      <div className="waiter-orders-loading app-loading app-loading--page">
         <span className="app-spinner" />
         <p>Loading your orders...</p>
       </div>
@@ -898,7 +897,7 @@ function WaiterOrders() {
                   }
                 >
                   {requestingBillSessionId === session.sessionId ? (
-                    <LoaderCircle className="spin" size={17} />
+                    <span className="app-spinner app-spinner--inline" />
                   ) : (
                     <ReceiptText size={17} />
                   )}
