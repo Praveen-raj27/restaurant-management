@@ -526,6 +526,7 @@ model Bill {
   currency String @default("INR")
 
   status BillStatus @default(AWAITING_PAYMENT)
+  selectedPaymentMethod PaymentMethod?
 
   createdByMembershipId String @db.Uuid
 

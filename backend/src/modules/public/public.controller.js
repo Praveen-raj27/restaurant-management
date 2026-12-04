@@ -5,6 +5,8 @@ import {
   placeGuestOrder,
   getGuestOrderTrackingDetails,
   getGuestTableSessionStatus,
+  requestGuestBill,
+  selectGuestBillPaymentMethod,
 } from "./public.service.js";
 
 const handlePublicError = (error, res, next) => {
@@ -62,9 +64,25 @@ const handlePublicError = (error, res, next) => {
       status: 404,
       message: "Tracked order not found.",
     },
+    BILL_REQUEST_ALREADY_PENDING: {
+      status: 409,
+      message: "A bill has already been requested for this table session.",
+    },
+    NO_BILLABLE_ORDERS: {
+      status: 409,
+      message: "A bill can be requested after an order has been served.",
+    },
+    BILL_NOT_PAYABLE: {
+      status: 409,
+      message: "This bill is no longer awaiting payment.",
+    },
+    P2034: {
+      status: 409,
+      message: "The table was updated at the same time. Please try again.",
+    },
   };
 
-  const knownError = errors[error.message];
+  const knownError = errors[error.message] || errors[error.code];
 
   if (knownError) {
     return res.status(knownError.status).json({
@@ -74,6 +92,33 @@ const handlePublicError = (error, res, next) => {
   }
 
   return next(error);
+};
+
+export const createGuestBillRequest = async (req, res, next) => {
+  try {
+    const { qrToken, sessionId } = req.validatedBody;
+    const result = await requestGuestBill(qrToken, sessionId);
+    return res.status(201).json({
+      success: true,
+      message: "Bill request sent to the cashier",
+      data: result,
+    });
+  } catch (error) {
+    return handlePublicError(error, res, next);
+  }
+};
+
+export const setGuestBillPaymentMethod = async (req, res, next) => {
+  try {
+    const result = await selectGuestBillPaymentMethod(req.validatedBody);
+    return res.status(200).json({
+      success: true,
+      message: "Payment method saved",
+      data: result,
+    });
+  } catch (error) {
+    return handlePublicError(error, res, next);
+  }
 };
 
 export const validateQrCode = async (req, res, next) => {

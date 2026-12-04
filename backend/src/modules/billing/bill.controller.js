@@ -110,6 +110,7 @@ export const confirmPayment = async (req, res) => {
       BILL_CANCELLED: [409, "Cannot confirm payment for a cancelled bill"],
       INVALID_BILL_STATUS: [409, "Bill is not in a payable state"],
       INVALID_PAYMENT_METHOD: [400, "Unsupported payment method"],
+      PAYMENT_METHOD_MISMATCH: [409, "Use the payment method selected by the guest"],
       INVALID_PAYMENT_AMOUNT: [
         400,
         "Enter a valid positive payment amount with up to two decimal places",

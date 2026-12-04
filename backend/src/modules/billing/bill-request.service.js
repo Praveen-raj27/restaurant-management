@@ -28,6 +28,20 @@ export const createBillRequest = async ({
           throw new Error("OPEN_SESSION_NOT_FOUND");
         }
 
+        const servedUnbilledOrder = await tx.order.findFirst({
+          where: {
+            restaurantId,
+            sessionId,
+            status: "SERVED",
+            billOrder: { is: null },
+          },
+          select: { id: true },
+        });
+
+        if (!servedUnbilledOrder) {
+          throw new Error("NO_BILLABLE_ORDERS");
+        }
+
         const existingRequest = await tx.billRequest.findFirst({
           where: {
             restaurantId,

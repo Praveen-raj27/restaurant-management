@@ -20,6 +20,10 @@ import {
   ChefHat,
   Bell,
   ClipboardCheck,
+  Receipt,
+  Banknote,
+  Smartphone,
+  Clock3,
 } from "lucide-react";
 
 import guestService from "./guestService";
@@ -208,6 +212,14 @@ function GuestMenu() {
   const [showCompletedOrders, setShowCompletedOrders] = useState(false);
 
   const [sessionClosed, setSessionClosed] = useState(false);
+  const [billingStatus, setBillingStatus] = useState({
+    hasServedUnbilledOrders: false,
+    activeBillRequest: null,
+    bills: [],
+  });
+  const [requestingBill, setRequestingBill] = useState(false);
+  const [billRequestError, setBillRequestError] = useState("");
+  const [savingPaymentMethod, setSavingPaymentMethod] = useState(null);
 
   const categoryRefs = useRef({});
   const orderSubmissionRef = useRef(false);
@@ -403,6 +415,14 @@ function GuestMenu() {
 
         const status = response?.data ?? response;
 
+        if (isMounted) {
+          setBillingStatus({
+            hasServedUnbilledOrders: Boolean(status?.hasServedUnbilledOrders),
+            activeBillRequest: status?.activeBillRequest || null,
+            bills: status?.bills || [],
+          });
+        }
+
         if (isMounted && status?.hasOpenSession === false) {
           handleSessionClosed();
         }
@@ -412,11 +432,65 @@ function GuestMenu() {
     };
 
     checkSessionStatus();
+    const statusTimer = window.setInterval(checkSessionStatus, 10000);
 
     return () => {
       isMounted = false;
+      window.clearInterval(statusTimer);
     };
   }, [qrToken, currentSessionId, sessionClosed]);
+
+  const handleRequestBill = async () => {
+    if (!qrToken || !currentSessionId || requestingBill) return;
+    setRequestingBill(true);
+    setBillRequestError("");
+    try {
+      await guestService.requestBill(qrToken, currentSessionId);
+      setBillingStatus((current) => ({
+        ...current,
+        activeBillRequest: { status: "PENDING", requestedAt: new Date() },
+      }));
+    } catch (err) {
+      if (err.response?.data?.message?.toLowerCase().includes("already been requested")) {
+        setBillingStatus((current) => ({
+          ...current,
+          activeBillRequest: { status: "PENDING" },
+        }));
+      } else {
+        setBillRequestError(
+          err.response?.data?.message || "Unable to request the bill. Please try again.",
+        );
+      }
+    } finally {
+      setRequestingBill(false);
+    }
+  };
+
+  const handleSelectPaymentMethod = async (billId, method) => {
+    if (!qrToken || !currentSessionId || savingPaymentMethod) return;
+    setSavingPaymentMethod(billId);
+    setBillRequestError("");
+    try {
+      await guestService.selectBillPaymentMethod({
+        qrToken,
+        sessionId: currentSessionId,
+        billId,
+        method,
+      });
+      setBillingStatus((current) => ({
+        ...current,
+        bills: current.bills.map((bill) =>
+          bill.id === billId ? { ...bill, selectedPaymentMethod: method } : bill,
+        ),
+      }));
+    } catch (err) {
+      setBillRequestError(
+        err.response?.data?.message || "Unable to save your payment choice. Please try again.",
+      );
+    } finally {
+      setSavingPaymentMethod(null);
+    }
+  };
 
   // Connect to the guest namespace.
   // Guests can connect using either order tracking tokens or
@@ -935,6 +1009,9 @@ function GuestMenu() {
   }
 
   const { restaurant, table, categories } = menu;
+  const hasOutstandingBill = billingStatus.bills.some((bill) =>
+    ["AWAITING_PAYMENT", "PARTIALLY_PAID"].includes(bill.status),
+  );
 
   // Show only orders belonging to the current table session.
   const currentSessionTrackedOrders = trackedOrders.filter(
@@ -1146,6 +1223,106 @@ function GuestMenu() {
         </div>
       )}
 
+      {table.hasOpenSession &&
+        !sessionClosed &&
+        (billingStatus.hasServedUnbilledOrders ||
+          billingStatus.activeBillRequest ||
+          billingStatus.bills.length > 0) && (
+        <section className="guest-billing-panel">
+          <div className="guest-billing-topline">
+            <span className="guest-billing-kicker">TABLE BILLING</span>
+            <span className={`guest-billing-status ${billingStatus.activeBillRequest ? "pending" : billingStatus.hasServedUnbilledOrders ? "ready" : "settled"}`}>
+              {billingStatus.activeBillRequest ? <><Clock3 size={13} /> Request sent</> : billingStatus.hasServedUnbilledOrders ? <><CheckCircle2 size={13} /> Ready when you are</> : hasOutstandingBill ? <><Clock3 size={13} /> Payment due</> : <><CheckCircle2 size={13} /> Settled</>}
+            </span>
+          </div>
+
+          <div className="guest-billing-heading">
+            <div className="guest-billing-icon"><Receipt size={22} /></div>
+            <div className="guest-billing-copy">
+              <h2>
+                {billingStatus.activeBillRequest
+                  ? "Your bill is on its way"
+                  : billingStatus.hasServedUnbilledOrders
+                    ? "Ready for the bill?"
+                    : hasOutstandingBill
+                      ? "Complete your payment"
+                      : "Your bills are settled"}
+              </h2>
+              <p>
+                {billingStatus.activeBillRequest
+                  ? "The cashier is preparing it. You can keep ordering while you wait."
+                  : billingStatus.hasServedUnbilledOrders
+                    ? "Request a bill for served dishes. Everyone at the table can keep ordering."
+                    : hasOutstandingBill
+                      ? "Choose Cash or UPI. Staff will confirm the payment before closing your table."
+                      : "All generated bills for this table session have been paid."}
+              </p>
+            </div>
+          </div>
+
+          {billingStatus.activeBillRequest ? (
+            <div className="guest-billing-pending">
+              <span className="guest-billing-pulse" />
+              <span>We’ve notified the cashier</span>
+            </div>
+          ) : billingStatus.hasServedUnbilledOrders ? (
+            <button className="guest-billing-button" onClick={handleRequestBill} disabled={requestingBill}>
+              <Receipt size={17} />
+              {requestingBill ? "Sending request…" : "Request a bill"}
+            </button>
+          ) : null}
+          {billRequestError && <p className="guest-billing-error">{billRequestError}</p>}
+
+          {billingStatus.bills.length > 0 && (
+            <div className="guest-bills-list">
+              <div className="guest-bills-heading">
+                <span>Your bills</span>
+                <small>{billingStatus.bills.length} {billingStatus.bills.length === 1 ? "bill" : "bills"}</small>
+              </div>
+              {billingStatus.bills.map((bill) => (
+                <article className="guest-bill-entry" key={bill.id}>
+                  <div className="guest-bill-summary">
+                    <div className="guest-bill-number">
+                      <span>{bill.billNumber}</span>
+                      <small>{new Date(bill.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                    </div>
+                    <div className="guest-bill-total">
+                      <span>{formatPrice(bill.totalAmount)}</span>
+                      <small className={`guest-bill-state ${bill.status.toLowerCase().replaceAll("_", "-")}`}>
+                        {bill.status === "PAID" ? "Paid" : bill.status === "PARTIALLY_PAID" ? "Partially paid" : bill.status === "CANCELLED" ? "Cancelled" : "Awaiting payment"}
+                      </small>
+                    </div>
+                  </div>
+                  {!["PAID", "CANCELLED"].includes(bill.status) && (
+                    <div className="guest-payment-choice">
+                      <span className="guest-payment-prompt">
+                        {bill.selectedPaymentMethod ? `Payment choice: ${bill.selectedPaymentMethod}` : "Choose how you’d like to pay"}
+                      </span>
+                      <div className="guest-payment-options">
+                        {[{ value: "CASH", label: "Cash", Icon: Banknote }, { value: "UPI", label: "UPI", Icon: Smartphone }].map(({ value, label, Icon }) => (
+                          <button
+                            type="button"
+                            key={value}
+                            className={bill.selectedPaymentMethod === value ? "selected" : ""}
+                            onClick={() => handleSelectPaymentMethod(bill.id, value)}
+                            disabled={savingPaymentMethod === bill.id}
+                          >
+                            <Icon size={17} />
+                            <span>{label}</span>
+                            {bill.selectedPaymentMethod === value && <CheckCircle2 size={15} />}
+                          </button>
+                        ))}
+                      </div>
+                      <small>Staff will confirm cash or verify your UPI payment.</small>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {currentSessionTrackedOrders.length > 0 && (
         <section className="guest-tracking-section">
           <div className="guest-tracking-heading">
@@ -1201,7 +1378,7 @@ function GuestMenu() {
             )}
 
             {completedTrackedOrders.length > 0 && (
-              <div className="guest-tracking-history">
+              <div className={`guest-tracking-history ${showCompletedOrders ? "expanded" : ""}`}>
                 <button
                   type="button"
                   className="guest-tracking-history-toggle"
@@ -1222,7 +1399,7 @@ function GuestMenu() {
                 </button>
 
                 {showCompletedOrders && (
-                  <div className="guest-tracking-previous-list">
+                  <div className="guest-tracking-previous-list guest-tracking-history-list">
                     {completedTrackedOrders.map((entry) =>
                       renderTrackingCard(entry, { compact: true }),
                     )}

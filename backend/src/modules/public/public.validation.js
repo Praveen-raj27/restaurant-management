@@ -22,6 +22,11 @@ const sessionStatusSchema = z.object({
   sessionId: z.string().uuid("Invalid table session ID"),
 });
 
+const guestPaymentMethodSchema = sessionStatusSchema.extend({
+  billId: z.string().uuid("Invalid bill ID"),
+  method: z.enum(["CASH", "UPI"]),
+});
+
 const placeOrderSchema = z.object({
   qrToken: qrTokenSchema,
 
@@ -87,6 +92,9 @@ export const validatePublicMenuRequest =
 
 export const validateSessionStatusRequest =
   createValidationMiddleware(sessionStatusSchema);
+
+export const validateGuestPaymentMethod =
+  createValidationMiddleware(guestPaymentMethodSchema);
 
 export const validatePlaceOrderRequest =
   createValidationMiddleware(placeOrderSchema);

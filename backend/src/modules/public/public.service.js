@@ -6,6 +6,7 @@ import { getOrOpenTableSession } from "../table-sessions/table-session.service.j
 import { Prisma } from "@prisma/client";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import { getIO } from "../../config/socket.js";
+import { createBillRequest } from "../billing/bill-request.service.js";
 
 const hashQrToken = (qrToken) =>
   crypto.createHash("sha256").update(qrToken).digest("hex");
@@ -656,11 +657,129 @@ export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
     select: {
       id: true,
       status: true,
+      billRequests: {
+        where: { status: "PENDING" },
+        orderBy: { requestedAt: "desc" },
+        take: 1,
+        select: { id: true, status: true, requestedAt: true },
+      },
+      bills: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          billNumber: true,
+          status: true,
+          selectedPaymentMethod: true,
+          totalAmount: true,
+          currency: true,
+          createdAt: true,
+        },
+      },
     },
   });
+
+  const hasServedUnbilledOrders = session?.status === "OPEN"
+    ? Boolean(await prisma.order.findFirst({
+        where: {
+          restaurantId: table.restaurant.id,
+          sessionId,
+          status: "SERVED",
+          billOrder: { is: null },
+        },
+        select: { id: true },
+      }))
+    : false;
 
   return {
     sessionId,
     hasOpenSession: session?.status === "OPEN",
+    hasServedUnbilledOrders,
+    activeBillRequest: session?.billRequests?.[0] || null,
+    bills: (session?.bills || []).map((bill) => ({
+      ...bill,
+      totalAmount: Number(bill.totalAmount),
+    })),
   };
+};
+
+export const requestGuestBill = async (qrToken, sessionId) => {
+  const table = await findTableByQrToken(qrToken);
+  const session = await prisma.tableSession.findFirst({
+    where: {
+      id: sessionId,
+      tableId: table.id,
+      restaurantId: table.restaurant.id,
+      status: "OPEN",
+    },
+    select: { id: true },
+  });
+
+  if (!session) throw new Error("SESSION_CLOSED");
+
+  const request = await createBillRequest({
+    restaurantId: table.restaurant.id,
+    sessionId: session.id,
+    requestedByMembershipId: null,
+  });
+
+  try {
+    getIO().to(`restaurant:${table.restaurant.id}`).emit("bill:request:new", {
+      id: request.id,
+      sessionId: request.sessionId,
+      requestedAt: request.requestedAt,
+    });
+  } catch (error) {
+    console.error("Unable to emit guest bill request:", error);
+  }
+
+  return request;
+};
+
+export const selectGuestBillPaymentMethod = async ({
+  qrToken,
+  sessionId,
+  billId,
+  method,
+}) => {
+  const table = await findTableByQrToken(qrToken);
+  const bill = await prisma.bill.findFirst({
+    where: {
+      id: billId,
+      sessionId,
+      session: {
+        tableId: table.id,
+        restaurantId: table.restaurant.id,
+        status: "OPEN",
+      },
+      status: { in: ["AWAITING_PAYMENT", "PARTIALLY_PAID"] },
+    },
+    select: { id: true, restaurantId: true },
+  });
+  if (!bill) throw new Error("BILL_NOT_PAYABLE");
+
+  const updateResult = await prisma.bill.updateMany({
+    where: {
+      id: bill.id,
+      status: { in: ["AWAITING_PAYMENT", "PARTIALLY_PAID"] },
+      session: { status: "OPEN" },
+    },
+    data: { selectedPaymentMethod: method },
+  });
+  if (updateResult.count === 0) throw new Error("BILL_NOT_PAYABLE");
+
+  const updatedBill = await prisma.bill.findUnique({
+    where: { id: bill.id },
+    select: { id: true, selectedPaymentMethod: true },
+  });
+
+  try {
+    getIO().to(`restaurant:${bill.restaurantId}`).emit("bill:payment-method:selected", {
+      billId: bill.id,
+      method,
+    });
+  } catch (error) {
+    console.error("Unable to emit selected guest payment method:", error);
+  }
+
+  return updatedBill;
 };

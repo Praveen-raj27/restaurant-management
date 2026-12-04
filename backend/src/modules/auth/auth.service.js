@@ -133,6 +133,7 @@ export const registerOwner = async ({
       data: {
         name: restaurantName,
         slug: `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`,
+        waiterAssignmentMode: "OPEN",
 
         upiId: upiId || null,
         upiPayeeName: upiPayeeName || null,

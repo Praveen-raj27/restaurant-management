@@ -7,6 +7,8 @@ import {
   createGuestOrder,
   getGuestOrderTracking,
   getGuestTableSessionStatusController,
+  createGuestBillRequest,
+  setGuestBillPaymentMethod,
 } from "./public.controller.js";
 
 import {
@@ -14,6 +16,7 @@ import {
   validatePublicMenuRequest,
   validateSessionStatusRequest,
   validatePlaceOrderRequest,
+  validateGuestPaymentMethod,
 } from "./public.validation.js";
 
 const router = Router();
@@ -51,6 +54,18 @@ router.post(
   "/tables/session-status",
   validateSessionStatusRequest,
   getGuestTableSessionStatusController,
+);
+
+router.post(
+  "/tables/bill-request",
+  validateSessionStatusRequest,
+  createGuestBillRequest,
+);
+
+router.post(
+  "/bills/payment-method",
+  validateGuestPaymentMethod,
+  setGuestBillPaymentMethod,
 );
 
 export default router;

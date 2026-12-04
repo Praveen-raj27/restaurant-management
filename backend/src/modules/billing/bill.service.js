@@ -205,6 +205,7 @@ const serializeBill = (bill) => {
     id: bill.id,
     billNumber: bill.billNumber,
     status: bill.status,
+    selectedPaymentMethod: bill.selectedPaymentMethod,
     currency: bill.currency,
 
     subtotal: toNumber(bill.subtotal),

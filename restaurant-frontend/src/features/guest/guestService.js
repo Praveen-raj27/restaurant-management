@@ -43,6 +43,20 @@ const guestService = {
 
     return response.data;
   },
+
+  requestBill: async (qrToken, sessionId) => {
+    const response = await api.post("/public/tables/bill-request", {
+      qrToken,
+      sessionId,
+    });
+
+    return response.data;
+  },
+
+  selectBillPaymentMethod: async (payload) => {
+    const response = await api.post("/public/bills/payment-method", payload);
+    return response.data;
+  },
 };
 
 export default guestService;

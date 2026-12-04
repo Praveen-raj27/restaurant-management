@@ -178,11 +178,23 @@ function Cashier() {
       refreshCashierData(true);
     };
 
+    const handleGuestPaymentMethod = async ({ billId }) => {
+      if (!billId || billId !== bill?.id) return;
+      try {
+        const response = await billingService.getBillDetails(billId);
+        setBill(response.data);
+        setPaymentMethod(response.data.selectedPaymentMethod || "CASH");
+      } catch (err) {
+        console.error("Unable to refresh guest payment choice:", err);
+      }
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
 
     socket.on("bill:request:new", handleNewBillRequest);
+    socket.on("bill:payment-method:selected", handleGuestPaymentMethod);
 
     // Handle an already-connected shared socket.
     if (socket.connected) {
@@ -195,10 +207,11 @@ function Cashier() {
       socket.off("connect_error", handleConnectError);
 
       socket.off("bill:request:new", handleNewBillRequest);
+      socket.off("bill:payment-method:selected", handleGuestPaymentMethod);
 
       // Do not disconnect the shared socket here.
     };
-  }, [accessToken, refreshCashierData]);
+  }, [accessToken, bill?.id, refreshCashierData]);
 
   const resetPaymentForm = (remainingAmount) => {
     setPaymentAmount(
@@ -232,7 +245,7 @@ function Cashier() {
       setBill(response.data);
       setSelectedRequest(null);
       setReceipt(null);
-      setPaymentMethod("CASH");
+      setPaymentMethod(response.data.selectedPaymentMethod || "CASH");
 
       resetPaymentForm(response.data.remainingAmount);
 
@@ -272,6 +285,7 @@ function Cashier() {
       setBill(billResponse.data);
       setSelectedRequest(null);
       setReceipt(null);
+      setPaymentMethod(billResponse.data.selectedPaymentMethod || "CASH");
 
       resetPaymentForm(billResponse.data.remainingAmount);
 

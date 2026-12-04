@@ -63,6 +63,10 @@ const confirmPaymentTransaction = async ({
     throw new Error("INVALID_PAYMENT_METHOD");
   }
 
+  if (bill.selectedPaymentMethod && bill.selectedPaymentMethod !== method) {
+    throw new Error("PAYMENT_METHOD_MISMATCH");
+  }
+
   let paymentAmount;
 
   try {
