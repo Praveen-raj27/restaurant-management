@@ -357,11 +357,6 @@ function Cashier() {
 
     if (!bill?.id) return;
 
-    if (paymentMethod === "UPI" && !transactionReference.trim()) {
-      setError("Transaction reference is required for UPI payments.");
-      return;
-    }
-
     try {
       setProcessingPayment(true);
       setError("");
@@ -640,7 +635,7 @@ function Cashier() {
           <div className="cashier-panel-header">
             <div>
               <h2>Pending Requests</h2>
-              <p>Bill requests received from waiters</p>
+              <p>Bill requests received from guests and staff</p>
             </div>
 
             <span className="cashier-count">{requests.length}</span>
@@ -687,14 +682,16 @@ function Cashier() {
                       </div>
 
                       <span className="cashier-pending-badge">
-                        Pending
+                          {request.requestedPaymentMethod
+                            ? `${request.requestedPaymentMethod} · Pending`
+                            : "Pending"}
                       </span>
                     </div>
 
                     <div className="cashier-request-meta">
                       <span>
                         <Users size={14} />
-                        {request.requestedBy?.name || "Staff"}
+                        {request.requestedBy?.name || "Guest"}
                       </span>
 
                       <span>
@@ -999,20 +996,31 @@ function Cashier() {
                       paymentMethod === "CARD") && (
                       <div className="cashier-form-field">
                         <label htmlFor="transactionReference">
-                          Transaction Reference
+                          {paymentMethod === "UPI"
+                            ? "UPI Transaction Reference (UTR)"
+                            : "Card Transaction Reference"}
                         </label>
 
                         <input
                           id="transactionReference"
                           type="text"
                           maxLength={100}
-                          placeholder="Enter transaction reference"
+                          placeholder={
+                            paymentMethod === "UPI"
+                              ? "Optional: enter UTR from the payment receipt"
+                              : "Enter card transaction reference"
+                          }
                           value={transactionReference}
                           onChange={(event) =>
                             setTransactionReference(event.target.value)
                           }
-                          required={paymentMethod === "UPI"}
+                          required={paymentMethod === "CARD"}
                         />
+                        {paymentMethod === "UPI" && (
+                          <small className="cashier-field-help">
+                            Optional. Staff should verify the payment in the restaurant’s UPI account before confirming.
+                          </small>
+                        )}
                       </div>
                     )}
 
@@ -1121,6 +1129,13 @@ function Cashier() {
                   <span>Request time</span>
                   <strong>
                     {formatDate(selectedRequest.requestedAt)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Guest payment choice</span>
+                  <strong>
+                    {selectedRequest.requestedPaymentMethod || "Not selected"}
                   </strong>
                 </div>
 

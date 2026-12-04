@@ -733,6 +733,12 @@
   font-weight: 600;
 }
 
+.cashier-field-help {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .cashier-form-field input,
 .cashier-form-field textarea {
   width: 100%;

@@ -27,6 +27,10 @@ const guestPaymentMethodSchema = sessionStatusSchema.extend({
   method: z.enum(["CASH", "UPI"]),
 });
 
+const guestBillRequestSchema = sessionStatusSchema.extend({
+  method: z.enum(["CASH", "UPI"]),
+});
+
 const placeOrderSchema = z.object({
   qrToken: qrTokenSchema,
 
@@ -95,6 +99,9 @@ export const validateSessionStatusRequest =
 
 export const validateGuestPaymentMethod =
   createValidationMiddleware(guestPaymentMethodSchema);
+
+export const validateGuestBillRequest =
+  createValidationMiddleware(guestBillRequestSchema);
 
 export const validatePlaceOrderRequest =
   createValidationMiddleware(placeOrderSchema);

@@ -44,10 +44,11 @@ const guestService = {
     return response.data;
   },
 
-  requestBill: async (qrToken, sessionId) => {
+  requestBill: async (qrToken, sessionId, method) => {
     const response = await api.post("/public/tables/bill-request", {
       qrToken,
       sessionId,
+      method,
     });
 
     return response.data;

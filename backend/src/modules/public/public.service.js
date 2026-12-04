@@ -661,7 +661,12 @@ export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
         where: { status: "PENDING" },
         orderBy: { requestedAt: "desc" },
         take: 1,
-        select: { id: true, status: true, requestedAt: true },
+        select: {
+          id: true,
+          status: true,
+          requestedPaymentMethod: true,
+          requestedAt: true,
+        },
       },
       bills: {
         orderBy: { createdAt: "desc" },
@@ -702,7 +707,7 @@ export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
   };
 };
 
-export const requestGuestBill = async (qrToken, sessionId) => {
+export const requestGuestBill = async (qrToken, sessionId, method) => {
   const table = await findTableByQrToken(qrToken);
   const session = await prisma.tableSession.findFirst({
     where: {
@@ -720,6 +725,7 @@ export const requestGuestBill = async (qrToken, sessionId) => {
     restaurantId: table.restaurant.id,
     sessionId: session.id,
     requestedByMembershipId: null,
+    requestedPaymentMethod: method,
   });
 
   try {
@@ -753,9 +759,12 @@ export const selectGuestBillPaymentMethod = async ({
       },
       status: { in: ["AWAITING_PAYMENT", "PARTIALLY_PAID"] },
     },
-    select: { id: true, restaurantId: true },
+    select: { id: true, restaurantId: true, selectedPaymentMethod: true },
   });
   if (!bill) throw new Error("BILL_NOT_PAYABLE");
+  if (bill.selectedPaymentMethod && bill.selectedPaymentMethod !== method) {
+    throw new Error("PAYMENT_METHOD_ALREADY_SELECTED");
+  }
 
   const updateResult = await prisma.bill.updateMany({
     where: {

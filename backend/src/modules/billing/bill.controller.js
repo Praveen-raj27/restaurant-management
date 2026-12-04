@@ -117,7 +117,7 @@ export const confirmPayment = async (req, res) => {
       ],
       TRANSACTION_REFERENCE_REQUIRED: [
         400,
-        "Transaction reference is required for UPI and card payments",
+        "Transaction reference is required for card payments",
       ],
       DUPLICATE_TRANSACTION_REFERENCE: [
         409,

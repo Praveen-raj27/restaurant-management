@@ -17,6 +17,7 @@ import {
   validateSessionStatusRequest,
   validatePlaceOrderRequest,
   validateGuestPaymentMethod,
+  validateGuestBillRequest,
 } from "./public.validation.js";
 
 const router = Router();
@@ -58,7 +59,7 @@ router.post(
 
 router.post(
   "/tables/bill-request",
-  validateSessionStatusRequest,
+  validateGuestBillRequest,
   createGuestBillRequest,
 );
 

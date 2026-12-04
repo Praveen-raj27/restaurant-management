@@ -181,6 +181,12 @@ function WaiterOrders() {
       fetchOrders();
     };
 
+    const handleBillReady = (bill) => {
+      const tableLabel = bill?.tableNumber ? ` for Table ${bill.tableNumber}` : "";
+      const methodLabel = bill?.paymentMethod ? ` (${bill.paymentMethod})` : "";
+      setSuccessMessage(`Bill ${bill?.billNumber || ""}${tableLabel}${methodLabel} is ready to bring to the guest.`);
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
@@ -190,6 +196,7 @@ function WaiterOrders() {
     socket.on("waiter:order:updated", handleOrderUpdate);
     socket.on("waiter:session:assigned", handleOrderUpdate);
     socket.on("waiter:session:unassigned", handleOrderUpdate);
+    socket.on("bill:ready-for-delivery", handleBillReady);
 
     if (socket.connected) {
       handleConnect();
@@ -205,6 +212,7 @@ function WaiterOrders() {
       socket.off("waiter:order:updated", handleOrderUpdate);
       socket.off("waiter:session:assigned", handleOrderUpdate);
       socket.off("waiter:session:unassigned", handleOrderUpdate);
+      socket.off("bill:ready-for-delivery", handleBillReady);
     };
   }, [accessToken, fetchOrders]);
 

@@ -86,10 +86,7 @@ const confirmPaymentTransaction = async ({
   const normalizedReference =
     normalizeTransactionReference(transactionReference);
 
-  if (
-    (method === "UPI" || method === "CARD") &&
-    !normalizedReference
-  ) {
+  if (method === "CARD" && !normalizedReference) {
     throw new Error("TRANSACTION_REFERENCE_REQUIRED");
   }
 

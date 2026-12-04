@@ -338,6 +338,70 @@
 .guest-payment-options button:disabled { opacity: .6; cursor: wait; }
 .guest-payment-choice small { color: #939aa5; font-size: 10px; }
 
+.guest-bill-method-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3200;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 20px;
+  background: rgba(11, 19, 36, .58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.guest-bill-method-modal {
+  width: min(100%, 440px);
+  box-sizing: border-box;
+  padding: 26px;
+  border: 1px solid #ead9bd;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff 0%, #fbf7ef 100%);
+  box-shadow: 0 24px 70px rgba(7, 15, 31, .28);
+  animation: guest-bill-modal-enter .2s ease-out;
+}
+
+@keyframes guest-bill-modal-enter {
+  from { transform: translateY(8px) scale(.985); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.guest-bill-method-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(193, 145, 79, .3);
+  border-radius: 15px;
+  color: #775120;
+  background: linear-gradient(145deg, #fff5e3, #f1d9b2);
+}
+
+.guest-bill-method-eyebrow { color: #9b7747; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+.guest-bill-method-modal h2 { margin: 7px 0 8px; color: var(--guest-navy); font-size: 22px; letter-spacing: -.4px; }
+.guest-bill-method-modal > p { margin: 0; color: #727b8a; font-size: 13px; line-height: 1.55; }
+
+.guest-bill-method-options { display: grid; gap: 9px; margin-top: 20px; }
+.guest-bill-method-options button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 65px; padding: 10px 12px; border: 1px solid #e6e2da; border-radius: 12px; color: #465168; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.guest-bill-method-options button:hover { border-color: #d3b27f; }
+.guest-bill-method-options button.selected { border-color: #c69a5b; color: #76501c; background: #fff8ec; box-shadow: inset 0 0 0 1px rgba(198, 154, 91, .12); }
+.guest-bill-method-choice-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; color: #76501c; background: #f8ecd7; }
+.guest-bill-method-choice-copy { display: grid; flex: 1; gap: 4px; }
+.guest-bill-method-choice-copy strong { font-size: 13px; }
+.guest-bill-method-choice-copy small { color: #858d9a; font-size: 11px; }
+.guest-bill-method-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 21px; }
+.guest-bill-method-actions button { min-height: 40px; padding: 0 14px; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+.guest-bill-method-cancel { border: 1px solid #e1e3e8; color: #5c6678; background: #fff; }
+.guest-bill-method-submit { border: 1px solid #132342; color: #fff; background: linear-gradient(135deg, #1e3154, #101b35); }
+.guest-bill-method-actions button:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 480px) {
+  .guest-bill-method-modal { padding: 21px 18px; border-radius: 17px; }
+  .guest-bill-method-modal h2 { font-size: 20px; }
+}
+
 @media (max-width: 600px) {
   .guest-billing-panel { width: calc(100% - 28px); padding: 18px 16px; border-radius: 17px; }
   .guest-billing-heading { align-items: flex-start; gap: 12px; }

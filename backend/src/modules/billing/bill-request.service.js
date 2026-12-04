@@ -9,6 +9,7 @@ export const createBillRequest = async ({
   restaurantId,
   sessionId,
   requestedByMembershipId,
+  requestedPaymentMethod = null,
 }) => {
   return withTransactionRetry(() =>
     prisma.$transaction(
@@ -62,12 +63,14 @@ export const createBillRequest = async ({
             restaurantId,
             sessionId,
             requestedByMembershipId,
+            requestedPaymentMethod,
             status: "PENDING",
             requestedAt: new Date(),
           },
           select: {
             id: true,
             status: true,
+            requestedPaymentMethod: true,
             requestedAt: true,
             sessionId: true,
           },
@@ -98,6 +101,7 @@ export const getPendingBillRequests = async ({ restaurantId }) => {
     select: {
       id: true,
       status: true,
+      requestedPaymentMethod: true,
       requestedAt: true,
 
       requestedBy: {
@@ -159,6 +163,7 @@ export const getPendingBillRequests = async ({ restaurantId }) => {
     return {
       id: request.id,
       status: request.status,
+      requestedPaymentMethod: request.requestedPaymentMethod,
       requestedAt: request.requestedAt,
 
       requestedBy: request.requestedBy
@@ -245,6 +250,14 @@ const generateBillTransaction = async ({
           id: true,
           status: true,
           restaurantId: true,
+          assignedWaiterMembershipId: true,
+          table: {
+            select: {
+              id: true,
+              tableNumber: true,
+              name: true,
+            },
+          },
         },
       },
     },
@@ -313,6 +326,7 @@ const generateBillTransaction = async ({
 
       currency: currencies[0],
       status: "AWAITING_PAYMENT",
+      selectedPaymentMethod: billRequest.requestedPaymentMethod,
       createdByMembershipId: cashierMembershipId,
 
       orders: {
@@ -370,7 +384,17 @@ const generateBillTransaction = async ({
     },
   });
 
-  return bill;
+  return {
+    ...bill,
+    table: billRequest.session.table,
+    requestedPaymentMethod: billRequest.requestedPaymentMethod,
+    deliveryWaiterMembershipIds: [
+      ...new Set([
+        billRequest.session.assignedWaiterMembershipId,
+        ...eligibleOrders.map((order) => order.waiterMembershipId),
+      ].filter(Boolean)),
+    ],
+  };
 };
 
 export const generateBillFromRequest = async ({

@@ -76,6 +76,10 @@ const handlePublicError = (error, res, next) => {
       status: 409,
       message: "This bill is no longer awaiting payment.",
     },
+    PAYMENT_METHOD_ALREADY_SELECTED: {
+      status: 409,
+      message: "The guest has already selected a payment method for this bill.",
+    },
     P2034: {
       status: 409,
       message: "The table was updated at the same time. Please try again.",
@@ -96,8 +100,8 @@ const handlePublicError = (error, res, next) => {
 
 export const createGuestBillRequest = async (req, res, next) => {
   try {
-    const { qrToken, sessionId } = req.validatedBody;
-    const result = await requestGuestBill(qrToken, sessionId);
+    const { qrToken, sessionId, method } = req.validatedBody;
+    const result = await requestGuestBill(qrToken, sessionId, method);
     return res.status(201).json({
       success: true,
       message: "Bill request sent to the cashier",

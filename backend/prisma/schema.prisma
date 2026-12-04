@@ -485,6 +485,7 @@ model BillRequest {
   handledByMembershipId   String? @db.Uuid
 
   status BillRequestStatus @default(PENDING)
+  requestedPaymentMethod PaymentMethod?
 
   requestedAt DateTime  @default(now())
   handledAt   DateTime?

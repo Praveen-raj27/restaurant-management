@@ -218,6 +218,8 @@ function GuestMenu() {
     bills: [],
   });
   const [requestingBill, setRequestingBill] = useState(false);
+  const [isBillMethodModalOpen, setIsBillMethodModalOpen] = useState(false);
+  const [requestedPaymentMethod, setRequestedPaymentMethod] = useState(null);
   const [billRequestError, setBillRequestError] = useState("");
   const [savingPaymentMethod, setSavingPaymentMethod] = useState(null);
 
@@ -441,21 +443,27 @@ function GuestMenu() {
   }, [qrToken, currentSessionId, sessionClosed]);
 
   const handleRequestBill = async () => {
-    if (!qrToken || !currentSessionId || requestingBill) return;
+    if (!qrToken || !currentSessionId || !requestedPaymentMethod || requestingBill) return;
     setRequestingBill(true);
     setBillRequestError("");
     try {
-      await guestService.requestBill(qrToken, currentSessionId);
+      await guestService.requestBill(qrToken, currentSessionId, requestedPaymentMethod);
       setBillingStatus((current) => ({
         ...current,
-        activeBillRequest: { status: "PENDING", requestedAt: new Date() },
+        activeBillRequest: {
+          status: "PENDING",
+          requestedAt: new Date(),
+          requestedPaymentMethod,
+        },
       }));
+      setIsBillMethodModalOpen(false);
     } catch (err) {
       if (err.response?.data?.message?.toLowerCase().includes("already been requested")) {
         setBillingStatus((current) => ({
           ...current,
           activeBillRequest: { status: "PENDING" },
         }));
+        setIsBillMethodModalOpen(false);
       } else {
         setBillRequestError(
           err.response?.data?.message || "Unable to request the bill. Please try again.",
@@ -602,6 +610,32 @@ function GuestMenu() {
 
     const handleOrderUpdate = (payload) => {
       if (!payload?.id) return;
+
+      if (
+        payload.sessionId === currentSessionId &&
+        payload.status === "SERVED"
+      ) {
+        // Make billing available as soon as any guest's order is served,
+        // then reconcile with the server so already-billed orders stay hidden.
+        setBillingStatus((current) => ({
+          ...current,
+          hasServedUnbilledOrders: true,
+        }));
+
+        guestService
+          .getSessionStatus(qrToken, currentSessionId)
+          .then((response) => {
+            const status = response?.data ?? response;
+            setBillingStatus({
+              hasServedUnbilledOrders: Boolean(status?.hasServedUnbilledOrders),
+              activeBillRequest: status?.activeBillRequest || null,
+              bills: status?.bills || [],
+            });
+          })
+          .catch((err) => {
+            console.error("Unable to refresh bill status after service:", err);
+          });
+      }
 
       setTrackedOrders((current) =>
         current.map((entry) =>
@@ -1250,7 +1284,7 @@ function GuestMenu() {
               </h2>
               <p>
                 {billingStatus.activeBillRequest
-                  ? "The cashier is preparing it. You can keep ordering while you wait."
+                  ? "The cashier will prepare it and your waiter will bring it. You can keep ordering while you wait."
                   : billingStatus.hasServedUnbilledOrders
                     ? "Request a bill for served dishes. Everyone at the table can keep ordering."
                     : hasOutstandingBill
@@ -1263,12 +1297,16 @@ function GuestMenu() {
           {billingStatus.activeBillRequest ? (
             <div className="guest-billing-pending">
               <span className="guest-billing-pulse" />
-              <span>We’ve notified the cashier</span>
+              <span>
+                {billingStatus.activeBillRequest.requestedPaymentMethod
+                  ? `Requested with ${billingStatus.activeBillRequest.requestedPaymentMethod}`
+                  : "Bill request sent to the cashier"}
+              </span>
             </div>
           ) : billingStatus.hasServedUnbilledOrders ? (
-            <button className="guest-billing-button" onClick={handleRequestBill} disabled={requestingBill}>
+            <button className="guest-billing-button" onClick={() => setIsBillMethodModalOpen(true)} disabled={requestingBill}>
               <Receipt size={17} />
-              {requestingBill ? "Sending request…" : "Request a bill"}
+              Request a bill
             </button>
           ) : null}
           {billRequestError && <p className="guest-billing-error">{billRequestError}</p>}
@@ -1295,25 +1333,37 @@ function GuestMenu() {
                   </div>
                   {!["PAID", "CANCELLED"].includes(bill.status) && (
                     <div className="guest-payment-choice">
-                      <span className="guest-payment-prompt">
-                        {bill.selectedPaymentMethod ? `Payment choice: ${bill.selectedPaymentMethod}` : "Choose how you’d like to pay"}
-                      </span>
-                      <div className="guest-payment-options">
-                        {[{ value: "CASH", label: "Cash", Icon: Banknote }, { value: "UPI", label: "UPI", Icon: Smartphone }].map(({ value, label, Icon }) => (
-                          <button
-                            type="button"
-                            key={value}
-                            className={bill.selectedPaymentMethod === value ? "selected" : ""}
-                            onClick={() => handleSelectPaymentMethod(bill.id, value)}
-                            disabled={savingPaymentMethod === bill.id}
-                          >
-                            <Icon size={17} />
-                            <span>{label}</span>
-                            {bill.selectedPaymentMethod === value && <CheckCircle2 size={15} />}
-                          </button>
-                        ))}
-                      </div>
-                      <small>Staff will confirm cash or verify your UPI payment.</small>
+                      {bill.selectedPaymentMethod ? (
+                        <>
+                          <span className="guest-payment-prompt">
+                            Payment method: <strong>{bill.selectedPaymentMethod}</strong>
+                          </span>
+                          <small>
+                            {bill.selectedPaymentMethod === "CASH"
+                              ? "Your waiter will bring the bill. Staff will confirm cash payment."
+                              : "Your waiter will bring the bill. Staff will verify your UPI payment."}
+                          </small>
+                        </>
+                      ) : (
+                        <>
+                          <span className="guest-payment-prompt">Choose how you’d like to pay</span>
+                          <div className="guest-payment-options">
+                            {[{ value: "CASH", label: "Cash", Icon: Banknote }, { value: "UPI", label: "UPI", Icon: Smartphone }].map(({ value, label, Icon }) => (
+                              <button
+                                type="button"
+                                key={value}
+                                className={bill.selectedPaymentMethod === value ? "selected" : ""}
+                                onClick={() => handleSelectPaymentMethod(bill.id, value)}
+                                disabled={savingPaymentMethod === bill.id}
+                              >
+                                <Icon size={17} />
+                                <span>{label}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <small>Staff will confirm cash or verify your UPI payment.</small>
+                        </>
+                      )}
                     </div>
                   )}
                 </article>
@@ -1321,6 +1371,45 @@ function GuestMenu() {
             </div>
           )}
         </section>
+      )}
+
+      {isBillMethodModalOpen && (
+        <div className="guest-bill-method-overlay" role="presentation" onClick={() => !requestingBill && setIsBillMethodModalOpen(false)}>
+          <section
+            className="guest-bill-method-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="guest-bill-method-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="guest-bill-method-icon"><Receipt size={23} /></div>
+            <span className="guest-bill-method-eyebrow">BEFORE WE PREPARE IT</span>
+            <h2 id="guest-bill-method-title">How would you like to pay?</h2>
+            <p>Choose a payment method now. The cashier will prepare the bill and your waiter will bring it to the table.</p>
+            <div className="guest-bill-method-options">
+              {[{ value: "CASH", label: "Cash", description: "Pay your waiter at the table", Icon: Banknote }, { value: "UPI", label: "UPI", description: "Pay by UPI; staff will verify", Icon: Smartphone }].map(({ value, label, description, Icon }) => (
+                <button
+                  type="button"
+                  key={value}
+                  className={requestedPaymentMethod === value ? "selected" : ""}
+                  onClick={() => setRequestedPaymentMethod(value)}
+                  aria-pressed={requestedPaymentMethod === value}
+                >
+                  <span className="guest-bill-method-choice-icon"><Icon size={19} /></span>
+                  <span className="guest-bill-method-choice-copy"><strong>{label}</strong><small>{description}</small></span>
+                  {requestedPaymentMethod === value && <CheckCircle2 size={18} />}
+                </button>
+              ))}
+            </div>
+            {billRequestError && <p className="guest-billing-error">{billRequestError}</p>}
+            <div className="guest-bill-method-actions">
+              <button type="button" className="guest-bill-method-cancel" onClick={() => setIsBillMethodModalOpen(false)} disabled={requestingBill}>Not now</button>
+              <button type="button" className="guest-bill-method-submit" onClick={handleRequestBill} disabled={!requestedPaymentMethod || requestingBill}>
+                {requestingBill ? "Sending request…" : "Request bill"}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {currentSessionTrackedOrders.length > 0 && (

@@ -360,6 +360,7 @@ export const emitGuestOrderUpdate = (order) => {
 
   const guestPayload = {
     id: order.id,
+    sessionId: order.sessionId,
     status: order.status,
     placedAt: order.placedAt,
     preparingAt: order.preparingAt,
@@ -369,9 +370,17 @@ export const emitGuestOrderUpdate = (order) => {
     cancelledAt: order.cancelledAt,
   };
 
-  io.of("/guest")
+  const namespace = io.of("/guest");
+
+  namespace
     .to(`guest:order:${order.id}`)
     .emit("order:updated", guestPayload);
+
+  if (order.sessionId) {
+    namespace
+      .to(`guest:session:${order.sessionId}`)
+      .emit("order:updated", guestPayload);
+  }
 };
 
 

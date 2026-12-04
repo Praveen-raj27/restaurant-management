@@ -101,6 +101,28 @@ export const generateBill = async (req, res) => {
       cashierMembershipId: req.user.membershipId,
     });
 
+    try {
+      const io = getIO();
+      const deliveryNotice = {
+        billId: bill.id,
+        billNumber: bill.billNumber,
+        sessionId: bill.sessionId,
+        tableNumber: bill.table?.tableNumber,
+        paymentMethod: bill.selectedPaymentMethod,
+      };
+      const waiterMembershipIds = bill.deliveryWaiterMembershipIds || [];
+
+      const targetRooms = waiterMembershipIds.length > 0
+        ? waiterMembershipIds.map((membershipId) => `membership:${membershipId}`)
+        : [`restaurant:${req.user.restaurantId}`];
+
+      targetRooms.forEach((room) => {
+        io.to(room).emit("bill:ready-for-delivery", deliveryNotice);
+      });
+    } catch (socketError) {
+      console.error("Unable to notify waiters that the bill is ready:", socketError);
+    }
+
     return res.status(201).json({
       success: true,
       message: "Bill generated successfully",

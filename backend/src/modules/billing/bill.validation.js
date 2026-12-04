@@ -35,15 +35,11 @@ const confirmPaymentSchema = z
       .optional(),
   })
   .superRefine((data, ctx) => {
-    if (
-      (data.method === "UPI" || data.method === "CARD") &&
-      !data.transactionReference
-    ) {
+    if (data.method === "CARD" && !data.transactionReference) {
       ctx.addIssue({
         code: "custom",
         path: ["transactionReference"],
-        message:
-          "Transaction reference is required for UPI and card payments",
+        message: "Transaction reference is required for card payments",
       });
     }
   });
