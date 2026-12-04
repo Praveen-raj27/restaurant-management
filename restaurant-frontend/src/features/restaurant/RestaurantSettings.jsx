@@ -200,17 +200,17 @@ function RestaurantSettings() {
         <div className="settings-info-grid">
           <div className="settings-info-item">
             <span>Restaurant Name</span>
-            <strong>{settings.name}</strong>
+            <strong>{settings?.name}</strong>
           </div>
 
           <div className="settings-info-item">
             <span>Currency</span>
-            <strong>{settings.currency}</strong>
+            <strong>{settings?.currency}</strong>
           </div>
 
           <div className="settings-info-item">
             <span>Timezone</span>
-            <strong>{settings.timezone}</strong>
+            <strong>{settings?.timezone}</strong>
           </div>
         </div>
       </section>

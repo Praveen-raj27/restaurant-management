@@ -29,6 +29,10 @@
   font-size: 13px;
 }
 
+.dashboard{
+    width: 100%;
+}
+
 .page-heading {
   display: flex;
   flex-direction: column;
@@ -62,6 +66,7 @@
 .revenue-chart-card,
 .recent-orders-card,
 .table-occupancy-card,
+.kitchen-summary-card,
 .popular-items-card {
   background: rgba(255, 255, 255, 0.58);
   border: 1px solid rgba(255, 255, 255, 0.85);

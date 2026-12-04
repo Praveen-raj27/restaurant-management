@@ -8,6 +8,7 @@
   flex-direction: column;
   gap: 22px;
   min-width: 0;
+  width: 100%;
 }
 
 /* Header */

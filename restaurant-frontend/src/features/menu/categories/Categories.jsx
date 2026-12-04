@@ -226,7 +226,8 @@ function Categories() {
         </div>
 
         {loading ? (
-          <div className="categories-message">
+          <div className="categories-message app-loading">
+             <span className="app-spinner app-spinner-sm" />
             Loading categories...
           </div>
         ) : error ? (

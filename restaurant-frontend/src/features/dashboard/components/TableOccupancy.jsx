@@ -68,10 +68,7 @@ function TableOccupancy({
           <p>Current table availability</p>
         </div>
 
-        <span className="occupancy-live-label">
-          <span className="occupancy-live-dot" />
-          Auto refresh: 15s
-        </span>
+        
       </div>
 
       <div className="occupancy-summary">

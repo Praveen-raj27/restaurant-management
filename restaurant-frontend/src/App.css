@@ -258,6 +258,7 @@ body {
 .page-content {
   min-height: calc(100vh - 76px);
   padding: 36px;
+  display: flex;
 }
 
 .page-content h1 {

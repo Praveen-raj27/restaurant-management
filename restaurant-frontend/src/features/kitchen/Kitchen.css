@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
 }
 
 .kitchen-header {
@@ -69,7 +70,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 20px;
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
 }
@@ -627,6 +627,7 @@
   justify-content: center;
   gap: 12px;
   color: var(--color-text-secondary);
+  width: 100%;
 }
 
 .kitchen-loading p {

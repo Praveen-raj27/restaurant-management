@@ -448,7 +448,9 @@ function Items() {
         </div>
 
         {loading ? (
-          <div className="items-message">Loading menu items...</div>
+          <div className="items-message app-loading">
+             <span className="app-spinner app-spinner-sm" />
+            Loading menu items...</div>
         ) : error ? (
           <div className="items-message error-message">
             {error}
