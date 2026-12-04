@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 import { getOrOpenTableSession } from "../table-sessions/table-session.service.js";
 import { Prisma } from "@prisma/client";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
-import { getIO } from "../../config/socket.js";
+import { emitGuestBillingStatusUpdated, getIO } from "../../config/socket.js";
 import { createBillRequest } from "../billing/bill-request.service.js";
 
 const hashQrToken = (qrToken) =>
@@ -738,6 +738,8 @@ export const requestGuestBill = async (qrToken, sessionId, method) => {
     console.error("Unable to emit guest bill request:", error);
   }
 
+  emitGuestBillingStatusUpdated({ sessionId: session.id });
+
   return request;
 };
 
@@ -759,7 +761,7 @@ export const selectGuestBillPaymentMethod = async ({
       },
       status: { in: ["AWAITING_PAYMENT", "PARTIALLY_PAID"] },
     },
-    select: { id: true, restaurantId: true, selectedPaymentMethod: true },
+    select: { id: true, sessionId: true, restaurantId: true, selectedPaymentMethod: true },
   });
   if (!bill) throw new Error("BILL_NOT_PAYABLE");
   if (bill.selectedPaymentMethod && bill.selectedPaymentMethod !== method) {
@@ -789,6 +791,8 @@ export const selectGuestBillPaymentMethod = async ({
   } catch (error) {
     console.error("Unable to emit selected guest payment method:", error);
   }
+
+  emitGuestBillingStatusUpdated({ sessionId: bill.sessionId });
 
   return updatedBill;
 };

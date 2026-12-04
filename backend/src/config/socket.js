@@ -397,3 +397,11 @@ export const emitGuestTableSessionClosed = ({
       closedAt: closedAt || null,
     });
 };
+
+export const emitGuestBillingStatusUpdated = ({ sessionId }) => {
+  if (!guestNamespace || !sessionId) return;
+
+  guestNamespace
+    .to(`guest:session:${sessionId}`)
+    .emit("billing:status:updated", { sessionId });
+};

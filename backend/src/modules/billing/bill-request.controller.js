@@ -5,7 +5,7 @@ import {
   generateBillFromRequest,
 } from "./bill-request.service.js";
 
-import { getIO } from "../../config/socket.js";
+import { emitGuestBillingStatusUpdated, getIO } from "../../config/socket.js";
 
 export const requestBill = async (req, res) => {
   try {
@@ -100,6 +100,8 @@ export const generateBill = async (req, res) => {
       restaurantId: req.user.restaurantId,
       cashierMembershipId: req.user.membershipId,
     });
+
+    emitGuestBillingStatusUpdated({ sessionId: bill.sessionId });
 
     try {
       const io = getIO();

@@ -434,11 +434,9 @@ function GuestMenu() {
     };
 
     checkSessionStatus();
-    const statusTimer = window.setInterval(checkSessionStatus, 10000);
 
     return () => {
       isMounted = false;
-      window.clearInterval(statusTimer);
     };
   }, [qrToken, currentSessionId, sessionClosed]);
 
@@ -534,7 +532,7 @@ function GuestMenu() {
 
     let isMounted = true;
 
-    // Recover session status if the closure event was missed.
+    // Refresh billing and session state after connecting or reconnecting.
     const checkCurrentSession = async () => {
       if (!qrToken || !currentSessionId || sessionClosed) return;
 
@@ -545,6 +543,14 @@ function GuestMenu() {
         );
 
         const status = response?.data ?? response;
+
+        if (!isMounted) return;
+
+        setBillingStatus({
+          hasServedUnbilledOrders: Boolean(status?.hasServedUnbilledOrders),
+          activeBillRequest: status?.activeBillRequest || null,
+          bills: status?.bills || [],
+        });
 
         if (isMounted && status?.hasOpenSession === false) {
           handleSessionClosed();
@@ -622,19 +628,7 @@ function GuestMenu() {
           hasServedUnbilledOrders: true,
         }));
 
-        guestService
-          .getSessionStatus(qrToken, currentSessionId)
-          .then((response) => {
-            const status = response?.data ?? response;
-            setBillingStatus({
-              hasServedUnbilledOrders: Boolean(status?.hasServedUnbilledOrders),
-              activeBillRequest: status?.activeBillRequest || null,
-              bills: status?.bills || [],
-            });
-          })
-          .catch((err) => {
-            console.error("Unable to refresh bill status after service:", err);
-          });
+        checkCurrentSession();
       }
 
       setTrackedOrders((current) =>
@@ -666,10 +660,16 @@ function GuestMenu() {
       handleSessionClosed();
     };
 
+    const handleBillingStatusUpdate = (payload) => {
+      if (payload?.sessionId !== currentSessionId) return;
+      checkCurrentSession();
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
     socket.on("order:updated", handleOrderUpdate);
+    socket.on("billing:status:updated", handleBillingStatusUpdate);
     socket.on("table-session:closed", handleTableSessionClosed);
 
     if (socket.connected) {
@@ -683,6 +683,7 @@ function GuestMenu() {
       socket.off("disconnect", handleDisconnect);
       socket.off("connect_error", handleConnectError);
       socket.off("order:updated", handleOrderUpdate);
+      socket.off("billing:status:updated", handleBillingStatusUpdate);
       socket.off("table-session:closed", handleTableSessionClosed);
 
       disconnectGuestTrackingSocket();

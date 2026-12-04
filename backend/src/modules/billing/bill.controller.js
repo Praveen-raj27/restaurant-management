@@ -8,6 +8,7 @@ import {
 } from "./bill.service.js";
 
 import { confirmBillPayment } from "./payment.service.js";
+import { emitGuestBillingStatusUpdated } from "../../config/socket.js";
 
 export const getOutstandingBills = async (req, res) => {
   try {
@@ -94,6 +95,8 @@ export const confirmPayment = async (req, res) => {
       transactionReference,
       notes,
     });
+
+    emitGuestBillingStatusUpdated({ sessionId: result.bill.sessionId });
 
     return res.status(200).json({
       success: true,
