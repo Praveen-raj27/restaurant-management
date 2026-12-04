@@ -1,24 +1,9 @@
 
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import Login from "./features/auth/Login";
-import Register from "./features/auth/Register";
-import Dashboard from "./features/dashboard/Dashboard";
-
 import ProtectedRoute from "./components/common/ProtectedRoute";
-import Employees from "./features/employees/Employees";
-import Tables from "./features/tables/Tables";
-import Categories from "./features/menu/categories/Categories";
-import Items from "./features/menu/items/Items";
-import MenuImport from "./features/menu/import/MenuImport";
-import Kitchen from "./features/kitchen/Kitchen";
-import GuestMenu from "./features/guest/GuestMenu";
-import Waiters from "./features/waiters/Waiters";
-import WaiterOrders from "./features/waiters/WaiterOrders";
-import Cashier from "./features/billing/Cashier";
-import RestaurantSettings from "./features/restaurant/RestaurantSettings";
 
 import authService from "./features/auth/authService";
 
@@ -29,6 +14,36 @@ import {
 } from "./features/auth/authSlice";
 
 import AppLayout from "./components/layout/AppLayout";
+
+const Login = lazy(() => import("./features/auth/Login"));
+const Register = lazy(() => import("./features/auth/Register"));
+const Dashboard = lazy(() => import("./features/dashboard/Dashboard"));
+const Employees = lazy(() => import("./features/employees/Employees"));
+const Tables = lazy(() => import("./features/tables/Tables"));
+const Categories = lazy(() => import("./features/menu/categories/Categories"));
+const Items = lazy(() => import("./features/menu/items/Items"));
+const MenuImport = lazy(() => import("./features/menu/import/MenuImport"));
+const Kitchen = lazy(() => import("./features/kitchen/Kitchen"));
+const GuestMenu = lazy(() => import("./features/guest/GuestMenu"));
+const Waiters = lazy(() => import("./features/waiters/Waiters"));
+const WaiterOrders = lazy(() => import("./features/waiters/WaiterOrders"));
+const Cashier = lazy(() => import("./features/billing/Cashier"));
+const RestaurantSettings = lazy(() =>
+  import("./features/restaurant/RestaurantSettings"),
+);
+
+const renderPage = (Page) => (
+  <Suspense
+    fallback={
+      <div className="app-loading app-loading--page">
+        <span className="app-spinner app-spinner-lg" />
+        <span>Loading page...</span>
+      </div>
+    }
+  >
+    <Page />
+  </Suspense>
+);
 
 // Prevent duplicate refresh calls during React StrictMode checks
 let sessionInitializationPromise = null;
@@ -71,53 +86,53 @@ function App() {
   return (
     <Routes>
       {/* Public routes */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/menu" element={<GuestMenu />} />
+      <Route path="/login" element={renderPage(Login)} />
+      <Route path="/register" element={renderPage(Register)} />
+      <Route path="/menu" element={renderPage(GuestMenu)} />
 
       {/* Authentication protection */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           {/* Dashboard access */}
           <Route element={<ProtectedRoute allowedRoles={DASHBOARD_ROLES} />}>
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dashboard" element={renderPage(Dashboard)} />
           </Route>
 
           {/* OWNER and MANAGER only */}
           <Route element={<ProtectedRoute allowedRoles={MANAGEMENT_ROLES} />}>
-            <Route path="/employees" element={<Employees />} />
-            <Route path="/waiters" element={<Waiters />} />
-            <Route path="/menu/categories" element={<Categories />} />
-            <Route path="/menu/items" element={<Items />} />
-            <Route path="/menu/import" element={<MenuImport />} />
+            <Route path="/employees" element={renderPage(Employees)} />
+            <Route path="/waiters" element={renderPage(Waiters)} />
+            <Route path="/menu/categories" element={renderPage(Categories)} />
+            <Route path="/menu/items" element={renderPage(Items)} />
+            <Route path="/menu/import" element={renderPage(MenuImport)} />
           </Route>
 
           {/* OWNER only */}
           <Route element={<ProtectedRoute allowedRoles={OWNER_ROLES} />}>
             <Route
               path="/settings"
-              element={<RestaurantSettings />}
+              element={renderPage(RestaurantSettings)}
             />
           </Route>
 
           {/* OWNER, MANAGER and WAITER */}
           <Route element={<ProtectedRoute allowedRoles={TABLE_ROLES} />}>
-            <Route path="/tables" element={<Tables />} />
+            <Route path="/tables" element={renderPage(Tables)} />
           </Route>
 
           {/* OWNER, MANAGER and KITCHEN_STAFF */}
           <Route element={<ProtectedRoute allowedRoles={KITCHEN_ROLES} />}>
-            <Route path="/kitchen" element={<Kitchen />} />
+            <Route path="/kitchen" element={renderPage(Kitchen)} />
           </Route>
 
           {/* WAITER only */}
           <Route element={<ProtectedRoute allowedRoles={WAITER_ROLES} />}>
-            <Route path="/waiter/orders" element={<WaiterOrders />} />
+            <Route path="/waiter/orders" element={renderPage(WaiterOrders)} />
           </Route>
 
           {/* OWNER, MANAGER and CASHIER */}
           <Route element={<ProtectedRoute allowedRoles={CASHIER_ROLES} />}>
-            <Route path="/cashier" element={<Cashier />} />
+            <Route path="/cashier" element={renderPage(Cashier)} />
           </Route>
         </Route>
       </Route>
