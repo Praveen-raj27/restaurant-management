@@ -39,7 +39,7 @@ function Login() {
       const landingPages = {
         OWNER: "/dashboard",
         MANAGER: "/dashboard",
-        WAITER: "/tables",
+        WAITER: "/waiter/orders",
         KITCHEN_STAFF: "/kitchen",
         CASHIER: "/cashier",
       };
