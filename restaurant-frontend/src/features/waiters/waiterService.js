@@ -32,6 +32,16 @@ const waiterService = {
     return response.data;
   },
 
+  getWaiterCalls: async () => {
+    const response = await api.get("/waiters/calls");
+    return response.data;
+  },
+
+  handleWaiterCall: async (callId) => {
+    const response = await api.patch(`/waiters/calls/${callId}/handle`);
+    return response.data;
+  },
+
   // Claim one unassigned order.
   claimOrder: async (orderId) => {
     const response = await api.patch(

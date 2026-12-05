@@ -9,6 +9,7 @@ import {
   getGuestTableSessionStatusController,
   createGuestBillRequest,
   setGuestBillPaymentMethod,
+  createGuestWaiterCall,
 } from "./public.controller.js";
 
 import {
@@ -18,6 +19,7 @@ import {
   validatePlaceOrderRequest,
   validateGuestPaymentMethod,
   validateGuestBillRequest,
+  validateGuestWaiterCall,
 } from "./public.validation.js";
 
 const router = Router();
@@ -55,6 +57,12 @@ router.post(
   "/tables/session-status",
   validateSessionStatusRequest,
   getGuestTableSessionStatusController,
+);
+
+router.post(
+  "/tables/waiter-call",
+  validateGuestWaiterCall,
+  createGuestWaiterCall,
 );
 
 router.post(

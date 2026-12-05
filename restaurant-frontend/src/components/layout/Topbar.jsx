@@ -111,6 +111,14 @@ const createNotification = (eventName, payload) => {
       icon: ClipboardList,
     },
 
+    "waiter:call:new": {
+      title: "Guest needs you",
+      message: tableLabel
+        ? `A guest at ${tableLabel} is calling for assistance.`
+        : "A guest is calling for assistance.",
+      icon: Bell,
+    },
+
     "waiter:session:assigned": {
       title: "Table session assigned",
       message: tableLabel
@@ -192,6 +200,7 @@ function Topbar({ onMenuClick }) {
       "waiter:order:updated",
       "waiter:session:assigned",
       "waiter:session:unassigned",
+      "waiter:call:new",
     ];
 
     const handlers = {};

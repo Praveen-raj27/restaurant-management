@@ -214,9 +214,13 @@ function GuestMenu() {
   const [sessionClosed, setSessionClosed] = useState(false);
   const [billingStatus, setBillingStatus] = useState({
     hasServedUnbilledOrders: false,
+    hasAssignedWaiter: false,
+    activeWaiterCall: null,
     activeBillRequest: null,
     bills: [],
   });
+  const [requestingWaiterCall, setRequestingWaiterCall] = useState(false);
+  const [waiterCallError, setWaiterCallError] = useState("");
   const [requestingBill, setRequestingBill] = useState(false);
   const [isBillMethodModalOpen, setIsBillMethodModalOpen] = useState(false);
   const [requestedPaymentMethod, setRequestedPaymentMethod] = useState(null);
@@ -420,6 +424,8 @@ function GuestMenu() {
         if (isMounted) {
           setBillingStatus({
             hasServedUnbilledOrders: Boolean(status?.hasServedUnbilledOrders),
+            hasAssignedWaiter: Boolean(status?.hasAssignedWaiter),
+            activeWaiterCall: status?.activeWaiterCall || null,
             activeBillRequest: status?.activeBillRequest || null,
             bills: status?.bills || [],
           });
@@ -439,6 +445,23 @@ function GuestMenu() {
       isMounted = false;
     };
   }, [qrToken, currentSessionId, sessionClosed]);
+
+  const handleCallWaiter = async () => {
+    if (!qrToken || !currentSessionId || requestingWaiterCall) return;
+    setRequestingWaiterCall(true);
+    setWaiterCallError("");
+    try {
+      const response = await guestService.callWaiter(qrToken, currentSessionId);
+      const call = response?.data ?? response;
+      setBillingStatus((current) => ({ ...current, activeWaiterCall: call }));
+    } catch (err) {
+      setWaiterCallError(
+        err.response?.data?.message || "Unable to call your waiter. Please try again.",
+      );
+    } finally {
+      setRequestingWaiterCall(false);
+    }
+  };
 
   const handleRequestBill = async () => {
     if (!qrToken || !currentSessionId || !requestedPaymentMethod || requestingBill) return;
@@ -548,6 +571,8 @@ function GuestMenu() {
 
         setBillingStatus({
           hasServedUnbilledOrders: Boolean(status?.hasServedUnbilledOrders),
+          hasAssignedWaiter: Boolean(status?.hasAssignedWaiter),
+          activeWaiterCall: status?.activeWaiterCall || null,
           activeBillRequest: status?.activeBillRequest || null,
           bills: status?.bills || [],
         });
@@ -1250,6 +1275,26 @@ function GuestMenu() {
           {table.hasOpenSession ? "Ready to order" : "Waiting for staff"}
         </span>
       </section>
+
+      {table.hasOpenSession && !sessionClosed &&
+        (billingStatus.hasAssignedWaiter || billingStatus.activeWaiterCall) && (
+          <section className="guest-waiter-call">
+            <div className="guest-waiter-call-copy">
+              <strong>{billingStatus.activeWaiterCall ? "Your waiter has been notified" : "Need anything?"}</strong>
+              <span>{billingStatus.activeWaiterCall ? "They’ll come to your table shortly." : "Call your waiter directly from here."}</span>
+            </div>
+            <button
+              type="button"
+              className="guest-waiter-call-button"
+              onClick={handleCallWaiter}
+              disabled={requestingWaiterCall || Boolean(billingStatus.activeWaiterCall)}
+            >
+              <Bell size={17} />
+              {requestingWaiterCall ? "Calling…" : billingStatus.activeWaiterCall ? "Waiter notified" : "Call waiter"}
+            </button>
+            {waiterCallError && <p className="guest-waiter-call-error">{waiterCallError}</p>}
+          </section>
+        )}
 
       {!table.hasOpenSession && (
         <div className="guest-notice">

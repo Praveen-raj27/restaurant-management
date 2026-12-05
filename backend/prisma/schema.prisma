@@ -72,6 +72,11 @@ enum WaiterAvailability {
   OFFLINE
 }
 
+enum WaiterCallStatus {
+  PENDING
+  HANDLED
+}
+
 // Billing enums
 
 enum BillRequestStatus {
@@ -149,6 +154,7 @@ model Restaurant {
   bills        Bill[]
   billRequests BillRequest[]
   payments     Payment[]
+  waiterCalls  WaiterCall[]
 }
 
 model Role {
@@ -211,6 +217,8 @@ model RestaurantMembership {
   billRequestsHandled BillRequest[] @relation("BillRequestHandledBy")
   billsCreated        Bill[]        @relation("BillCreatedBy")
   paymentsVerified    Payment[]     @relation("PaymentVerifiedBy")
+  waiterCallsAssigned WaiterCall[]  @relation("WaiterCallAssignedTo")
+  waiterCallsHandled  WaiterCall[]  @relation("WaiterCallHandledBy")
 
   @@unique([userId, restaurantId])
   @@index([restaurantId, status])
@@ -467,12 +475,35 @@ model TableSession {
   // Billing relationships
   billRequests BillRequest[]
   bills        Bill[]
+  waiterCalls  WaiterCall[]
 
   @@index([restaurantId, status])
   @@index([tableId, status])
   @@index([openedById])
   @@index([closedById])
   @@index([assignedWaiterMembershipId, status])
+}
+
+model WaiterCall {
+  id                    String          @id @default(uuid()) @db.Uuid
+  restaurantId          String          @db.Uuid
+  sessionId             String          @db.Uuid
+  waiterMembershipId    String          @db.Uuid
+  activeSessionId       String?         @unique @db.Uuid
+  handledByMembershipId String?         @db.Uuid
+  status                WaiterCallStatus @default(PENDING)
+  requestedAt           DateTime        @default(now())
+  handledAt             DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  restaurant Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  session    TableSession          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  waiter     RestaurantMembership  @relation("WaiterCallAssignedTo", fields: [waiterMembershipId], references: [id], onDelete: Restrict)
+  handledBy  RestaurantMembership? @relation("WaiterCallHandledBy", fields: [handledByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, waiterMembershipId, status, requestedAt])
+  @@index([sessionId, status])
 }
 
 // Customer bill request

@@ -11,6 +11,8 @@ import {
   changeWaiterAvailability,
   assignWaiter,
   listWaiterOrders,
+  listWaiterCalls,
+  handleWaiterCall,
   claimOrderForWaiter,
   pickupOrderForWaiter,
   serveOrderForWaiter,
@@ -65,6 +67,20 @@ router.get(
   authenticate,
   authorize("waiters.orders.view"),
   listWaiterOrders
+);
+
+router.get(
+  "/calls",
+  authenticate,
+  authorize("waiters.orders.view"),
+  listWaiterCalls,
+);
+
+router.patch(
+  "/calls/:callId/handle",
+  authenticate,
+  authorize("waiters.orders.serve"),
+  handleWaiterCall,
 );
 
 // Bulk order actions.

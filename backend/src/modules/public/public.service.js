@@ -657,6 +657,7 @@ export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
     select: {
       id: true,
       status: true,
+      assignedWaiterMembershipId: true,
       billRequests: {
         where: { status: "PENDING" },
         orderBy: { requestedAt: "desc" },
@@ -680,11 +681,18 @@ export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
           createdAt: true,
         },
       },
+      waiterCalls: {
+        where: { status: "PENDING" },
+        orderBy: { requestedAt: "desc" },
+        take: 1,
+        select: { id: true, status: true, requestedAt: true },
+      },
     },
   });
 
-  const hasServedUnbilledOrders = session?.status === "OPEN"
-    ? Boolean(await prisma.order.findFirst({
+  const [servedUnbilledOrder, assignedOrder] = await Promise.all([
+    session?.status === "OPEN"
+      ? prisma.order.findFirst({
         where: {
           restaurantId: table.restaurant.id,
           sessionId,
@@ -692,18 +700,121 @@ export const getGuestTableSessionStatus = async (qrToken, sessionId) => {
           billOrder: { is: null },
         },
         select: { id: true },
-      }))
-    : false;
+      })
+      : null,
+    session?.status === "OPEN"
+      ? prisma.order.findFirst({
+        where: {
+          restaurantId: table.restaurant.id,
+          sessionId,
+          waiterMembershipId: { not: null },
+          status: { in: ["PLACED", "PREPARING", "READY", "PICKED_UP", "SERVED"] },
+        },
+        orderBy: { updatedAt: "desc" },
+        select: { id: true },
+      })
+      : null,
+  ]);
+  const hasServedUnbilledOrders = Boolean(servedUnbilledOrder);
 
   return {
     sessionId,
     hasOpenSession: session?.status === "OPEN",
     hasServedUnbilledOrders,
+    hasAssignedWaiter: Boolean(session?.assignedWaiterMembershipId || assignedOrder),
+    activeWaiterCall: session?.waiterCalls?.[0] || null,
     activeBillRequest: session?.billRequests?.[0] || null,
     bills: (session?.bills || []).map((bill) => ({
       ...bill,
       totalAmount: Number(bill.totalAmount),
     })),
+  };
+};
+
+export const requestGuestWaiterCall = async (qrToken, sessionId) => {
+  const table = await findTableByQrToken(qrToken);
+  const session = await prisma.tableSession.findFirst({
+    where: {
+      id: sessionId,
+      tableId: table.id,
+      restaurantId: table.restaurant.id,
+      status: "OPEN",
+    },
+    select: {
+      id: true,
+      assignedWaiterMembershipId: true,
+      waiterCalls: {
+        where: { status: "PENDING" },
+        take: 1,
+        select: { id: true, waiterMembershipId: true, requestedAt: true },
+      },
+    },
+  });
+
+  if (!session) throw new Error("SESSION_CLOSED");
+
+  let waiterMembershipId = session.assignedWaiterMembershipId;
+  if (!waiterMembershipId) {
+    const acceptedOrder = await prisma.order.findFirst({
+      where: {
+        restaurantId: table.restaurant.id,
+        sessionId,
+        waiterMembershipId: { not: null },
+        status: { in: ["PLACED", "PREPARING", "READY", "PICKED_UP", "SERVED"] },
+      },
+      orderBy: { updatedAt: "desc" },
+      select: { waiterMembershipId: true },
+    });
+    waiterMembershipId = acceptedOrder?.waiterMembershipId;
+  }
+  if (!waiterMembershipId) throw new Error("WAITER_NOT_ASSIGNED");
+
+  let call = session.waiterCalls[0];
+  let isNewCall = false;
+  if (!call) {
+    try {
+      call = await prisma.waiterCall.create({
+        data: {
+          restaurantId: table.restaurant.id,
+          sessionId,
+          waiterMembershipId,
+          activeSessionId: sessionId,
+        },
+        select: { id: true, sessionId: true, waiterMembershipId: true, requestedAt: true },
+      });
+      isNewCall = true;
+    } catch (error) {
+      if (error.code !== "P2002") throw error;
+      call = await prisma.waiterCall.findFirst({
+        where: { activeSessionId: sessionId },
+        select: { id: true, sessionId: true, waiterMembershipId: true, requestedAt: true },
+      });
+    }
+  }
+
+  if (!call) throw new Error("WAITER_CALL_FAILED");
+
+  if (isNewCall) {
+    try {
+      getIO().to(`membership:${call.waiterMembershipId}`).emit("waiter:call:new", {
+        id: call.id,
+        sessionId,
+        tableNumber: table.tableNumber,
+        tableName: table.name,
+        requestedAt: call.requestedAt,
+      });
+      getIO().to(`restaurant:${table.restaurant.id}`).emit("waiter:call:updated", { sessionId });
+      emitGuestBillingStatusUpdated({ sessionId });
+    } catch (error) {
+      console.error("Failed to emit guest waiter call:", error);
+    }
+  }
+
+  return {
+    id: call.id,
+    sessionId: call.sessionId,
+    status: "PENDING",
+    requestedAt: call.requestedAt,
   };
 };
 

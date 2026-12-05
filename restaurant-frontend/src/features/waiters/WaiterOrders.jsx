@@ -21,6 +21,7 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
+  Bell,
 } from "lucide-react";
 
 import { getRestaurantSocket } from "../../services/socket";
@@ -78,6 +79,8 @@ function WaiterOrders() {
   );
 
   const [orders, setOrders] = useState([]);
+  const [waiterCalls, setWaiterCalls] = useState([]);
+  const [handlingCallId, setHandlingCallId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
@@ -146,6 +149,30 @@ function WaiterOrders() {
     }
   }, []);
 
+  const fetchWaiterCalls = useCallback(async () => {
+    try {
+      const response = await waiterService.getWaiterCalls();
+      const callList = Array.isArray(response) ? response : response?.data || [];
+      setWaiterCalls(callList);
+    } catch (err) {
+      console.error("Unable to retrieve guest calls:", err);
+    }
+  }, []);
+
+  const handleWaiterCall = async (callId) => {
+    try {
+      setHandlingCallId(callId);
+      await waiterService.handleWaiterCall(callId);
+      await fetchWaiterCalls();
+      setSuccessMessage("Guest call marked as handled.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to update this guest call.");
+      await fetchWaiterCalls();
+    } finally {
+      setHandlingCallId(null);
+    }
+  };
+
   // Use the shared restaurant Socket.IO connection.
   useEffect(() => {
     if (!accessToken) {
@@ -161,6 +188,7 @@ function WaiterOrders() {
     const handleConnect = () => {
       setSocketConnected(true);
       fetchOrders();
+      fetchWaiterCalls();
     };
 
     const handleDisconnect = () => {
@@ -180,6 +208,15 @@ function WaiterOrders() {
       fetchOrders();
     };
 
+    const handleNewWaiterCall = (call) => {
+      fetchWaiterCalls();
+      setSuccessMessage(
+        `Guest at ${call?.tableName || `Table ${call?.tableNumber || "your table"}`} is calling you.`,
+      );
+    };
+
+    const handleWaiterCallUpdate = () => fetchWaiterCalls();
+
     const handleBillReady = (bill) => {
       const tableLabel = bill?.tableNumber ? ` for Table ${bill.tableNumber}` : "";
       const methodLabel = bill?.paymentMethod ? ` (${bill.paymentMethod})` : "";
@@ -195,10 +232,14 @@ function WaiterOrders() {
     socket.on("waiter:order:updated", handleOrderUpdate);
     socket.on("waiter:session:assigned", handleOrderUpdate);
     socket.on("waiter:session:unassigned", handleOrderUpdate);
+    socket.on("waiter:call:new", handleNewWaiterCall);
+    socket.on("waiter:call:updated", handleWaiterCallUpdate);
     socket.on("bill:ready-for-delivery", handleBillReady);
 
     if (socket.connected) {
       handleConnect();
+    } else {
+      fetchWaiterCalls();
     }
 
     return () => {
@@ -211,9 +252,11 @@ function WaiterOrders() {
       socket.off("waiter:order:updated", handleOrderUpdate);
       socket.off("waiter:session:assigned", handleOrderUpdate);
       socket.off("waiter:session:unassigned", handleOrderUpdate);
+      socket.off("waiter:call:new", handleNewWaiterCall);
+      socket.off("waiter:call:updated", handleWaiterCallUpdate);
       socket.off("bill:ready-for-delivery", handleBillReady);
     };
-  }, [accessToken, fetchOrders]);
+  }, [accessToken, fetchOrders, fetchWaiterCalls]);
 
   // Keep selections only for orders that are still eligible.
   // This does not select newly received orders automatically.
@@ -768,7 +811,7 @@ function WaiterOrders() {
 
           <button
             className="app-refresh-button"
-            onClick={() => fetchOrders(true)}
+            onClick={() => { fetchOrders(true); fetchWaiterCalls(); }}
             disabled={refreshing || bulkUpdatingAction !== null}
           >
             <RefreshCw
@@ -796,6 +839,41 @@ function WaiterOrders() {
           <strong>{pickedUpCount}</strong>
         </div>
       </div>
+
+      {waiterCalls.length > 0 && (
+        <section className="waiter-calls-panel" aria-live="polite">
+          <div className="waiter-calls-heading">
+            <div className="waiter-calls-icon"><Bell size={18} /></div>
+            <div>
+              <h2>Guests calling you</h2>
+              <p>These requests stay here until you mark them handled.</p>
+            </div>
+            <span className="waiter-calls-count">{waiterCalls.length}</span>
+          </div>
+          <div className="waiter-calls-list">
+            {waiterCalls.map((call) => {
+              const table = call.session?.table;
+              const tableName = table?.name || `Table ${table?.tableNumber ?? "—"}`;
+              return (
+                <article className="waiter-call-card" key={call.id}>
+                  <div className="waiter-call-card-copy">
+                    <strong>{tableName}</strong>
+                    <span>Guest needs assistance · {formatTime(call.requestedAt)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleWaiterCall(call.id)}
+                    disabled={handlingCallId === call.id}
+                  >
+                    <CheckCircle2 size={16} />
+                    {handlingCallId === call.id ? "Saving…" : "Mark handled"}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {error && (
         <div className="waiter-orders-error">

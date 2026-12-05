@@ -813,6 +813,52 @@
   font-size: 13px;
 }
 
+.waiter-calls-panel {
+  margin: 18px 0 24px;
+  overflow: hidden;
+  border: 1px solid #ecd7b6;
+  border-radius: 14px;
+  background: #fffdf8;
+  box-shadow: 0 5px 18px rgba(28, 42, 63, .05);
+}
+
+.waiter-calls-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #f0e5d3;
+}
+
+.waiter-calls-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #805d2f;
+  background: #f8edd9;
+}
+
+.waiter-calls-heading h2 { margin: 0; color: #18243a; font-size: 15px; }
+.waiter-calls-heading p { margin: 4px 0 0; color: #758096; font-size: 12px; }
+.waiter-calls-count { display: grid; place-items: center; min-width: 25px; height: 25px; margin-left: auto; padding: 0 7px; border-radius: 20px; color: #fff; background: #b9874f; font-size: 12px; font-weight: 700; }
+.waiter-calls-list { display: grid; }
+.waiter-call-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #f1eee8; }
+.waiter-call-card:last-child { border-bottom: 0; }
+.waiter-call-card-copy { display: grid; gap: 4px; }
+.waiter-call-card-copy strong { color: #18243a; font-size: 14px; }
+.waiter-call-card-copy span { color: #758096; font-size: 12px; }
+.waiter-call-card button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 12px; border: 1px solid #d8e8df; border-radius: 9px; color: #176447; background: #f0faf4; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.waiter-call-card button:disabled { opacity: .65; cursor: default; }
+
+@media (max-width: 600px) {
+  .waiter-calls-heading { padding: 14px; }
+  .waiter-call-card { align-items: stretch; flex-direction: column; padding: 14px; }
+  .waiter-call-card button { width: 100%; min-height: 42px; }
+}
+
 /* Responsive bulk controls */
 
 @media (max-width: 900px) {

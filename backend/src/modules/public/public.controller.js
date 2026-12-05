@@ -7,6 +7,7 @@ import {
   getGuestTableSessionStatus,
   requestGuestBill,
   selectGuestBillPaymentMethod,
+  requestGuestWaiterCall,
 } from "./public.service.js";
 
 const handlePublicError = (error, res, next) => {
@@ -80,6 +81,10 @@ const handlePublicError = (error, res, next) => {
       status: 409,
       message: "The guest has already selected a payment method for this bill.",
     },
+    WAITER_NOT_ASSIGNED: {
+      status: 409,
+      message: "A waiter needs to accept an order before you can call them.",
+    },
     P2034: {
       status: 409,
       message: "The table was updated at the same time. Please try again.",
@@ -105,6 +110,20 @@ export const createGuestBillRequest = async (req, res, next) => {
     return res.status(201).json({
       success: true,
       message: "Bill request sent to the cashier",
+      data: result,
+    });
+  } catch (error) {
+    return handlePublicError(error, res, next);
+  }
+};
+
+export const createGuestWaiterCall = async (req, res, next) => {
+  try {
+    const { qrToken, sessionId } = req.validatedBody;
+    const result = await requestGuestWaiterCall(qrToken, sessionId);
+    return res.status(201).json({
+      success: true,
+      message: "Your waiter has been notified",
       data: result,
     });
   } catch (error) {

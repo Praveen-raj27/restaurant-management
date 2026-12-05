@@ -4,6 +4,8 @@ import {
   updateWaiterAvailability as updateAvailability,
   assignWaiterToSession as assignSessionWaiter,
   getWaiterOrders as fetchWaiterOrders,
+  getWaiterCalls as fetchWaiterCalls,
+  markWaiterCallHandled,
   claimWaiterOrder as claimOrder,
   pickupWaiterOrder as pickupOrder,
   serveWaiterOrder as serveOrder,
@@ -117,6 +119,45 @@ export const listWaiterOrders = async (req, res, next) => {
       data: orders,
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+export const listWaiterCalls = async (req, res, next) => {
+  try {
+    const calls = await fetchWaiterCalls({
+      restaurantId: req.user.restaurantId,
+      membershipId: req.user.membershipId,
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Waiter calls retrieved successfully",
+      data: calls,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const handleWaiterCall = async (req, res, next) => {
+  try {
+    const call = await markWaiterCallHandled({
+      restaurantId: req.user.restaurantId,
+      membershipId: req.user.membershipId,
+      callId: req.params.callId,
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Guest call marked as handled",
+      data: call,
+    });
+  } catch (error) {
+    if (error.message === "WAITER_CALL_NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: "This guest call is no longer pending.",
+      });
+    }
     next(error);
   }
 };

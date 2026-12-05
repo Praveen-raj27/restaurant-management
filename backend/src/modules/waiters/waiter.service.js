@@ -4,6 +4,7 @@ import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import {
   getIO,
   emitGuestOrderUpdate,
+  emitGuestBillingStatusUpdated,
 } from "../../config/socket.js";
 
 const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
@@ -289,6 +290,7 @@ export const assignWaiterToSession = async ({
     );
 
     io.to(`restaurant:${restaurantId}`).emit("waiter:session:updated", result);
+    emitGuestBillingStatusUpdated({ sessionId: result.id });
   } catch (error) {
     console.error("Failed to emit waiter assignment update:", error);
   }
@@ -403,6 +405,67 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
       },
     },
   });
+};
+
+export const getWaiterCalls = async ({ restaurantId, membershipId }) => {
+  return prisma.waiterCall.findMany({
+    where: {
+      restaurantId,
+      waiterMembershipId: membershipId,
+      status: "PENDING",
+      session: { is: { status: "OPEN" } },
+    },
+    orderBy: { requestedAt: "asc" },
+    select: {
+      id: true,
+      sessionId: true,
+      requestedAt: true,
+      session: {
+        select: {
+          table: { select: { tableNumber: true, name: true } },
+        },
+      },
+    },
+  });
+};
+
+export const markWaiterCallHandled = async ({
+  restaurantId,
+  membershipId,
+  callId,
+}) => {
+  const call = await prisma.waiterCall.findFirst({
+    where: {
+      id: callId,
+      restaurantId,
+      waiterMembershipId: membershipId,
+      status: "PENDING",
+    },
+    select: { id: true, sessionId: true },
+  });
+  if (!call) throw new Error("WAITER_CALL_NOT_FOUND");
+
+  const updated = await prisma.waiterCall.update({
+    where: { id: call.id },
+    data: {
+      status: "HANDLED",
+      activeSessionId: null,
+      handledByMembershipId: membershipId,
+      handledAt: new Date(),
+    },
+    select: { id: true, sessionId: true, status: true, handledAt: true },
+  });
+
+  try {
+    emitGuestBillingStatusUpdated({ sessionId: call.sessionId });
+    getIO().to(`restaurant:${restaurantId}`).emit("waiter:call:updated", {
+      sessionId: call.sessionId,
+    });
+  } catch (error) {
+    console.error("Failed to emit waiter call handled update:", error);
+  }
+
+  return updated;
 };
 
 // Shared bulk update implementation.
@@ -702,6 +765,7 @@ export const claimWaiterOrder = async ({
   );
 
   emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
+  emitGuestBillingStatusUpdated({ sessionId: updatedOrder.sessionId });
 
   return updatedOrder;
 };

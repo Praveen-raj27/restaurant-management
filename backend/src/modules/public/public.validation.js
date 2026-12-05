@@ -97,6 +97,9 @@ export const validatePublicMenuRequest =
 export const validateSessionStatusRequest =
   createValidationMiddleware(sessionStatusSchema);
 
+export const validateGuestWaiterCall =
+  createValidationMiddleware(sessionStatusSchema);
+
 export const validateGuestPaymentMethod =
   createValidationMiddleware(guestPaymentMethodSchema);
 
