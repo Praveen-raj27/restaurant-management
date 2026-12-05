@@ -390,22 +390,49 @@
 }
 
 @media (max-width: 600px) {
+  .waiter-orders-page {
+    gap: 18px;
+  }
+
+  .waiter-orders-header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
   .waiter-orders-summary {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .waiter-orders-summary-card {
-    padding: 15px;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 12px 8px;
+    text-align: center;
+  }
+
+  .waiter-orders-summary-card span {
+    display: flex;
+    min-height: 2.5em;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .waiter-orders-summary-card strong {
+    font-size: 23px;
   }
 
   .waiter-orders-header-actions {
     width: 100%;
     justify-content: space-between;
+    gap: 10px;
   }
 
   .waiter-order-card {
-    padding: 16px;
+    padding: 15px;
   }
 
   .waiter-order-meta {
@@ -414,6 +441,26 @@
 
   .waiter-order-meta strong {
     font-size: 12px;
+  }
+
+  .waiter-order-action,
+  .waiter-bulk-action-button,
+  .waiter-refresh-button {
+    min-height: 44px;
+  }
+
+  .waiter-orders-error,
+  .waiter-orders-success,
+  .waiter-order-message {
+    align-items: flex-start;
+    min-width: 0;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .waiter-order-footer {
+    align-items: flex-start;
+    line-height: 1.4;
   }
 }
 
@@ -603,6 +650,12 @@
     gap: 12px;
     padding: 12px;
   }
+
+  .waiter-session-group,
+  .waiter-session-orders,
+  .waiter-order-card {
+    min-width: 0;
+  }
 }
 
 /* Bulk order actions */
@@ -783,7 +836,26 @@
   }
 
   .waiter-bulk-action-button {
-    min-height: 42px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .waiter-orders-summary {
+    gap: 6px;
+  }
+
+  .waiter-orders-summary-card {
+    padding: 10px 6px;
+  }
+
+  .waiter-orders-summary-card span {
+    font-size: 10px;
+  }
+
+  .waiter-session-header {
+    padding-right: 10px;
+    padding-left: 10px;
   }
 }
 
