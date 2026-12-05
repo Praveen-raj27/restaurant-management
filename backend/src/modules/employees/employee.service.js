@@ -1,6 +1,7 @@
 
 import bcrypt from "bcrypt";
 import prisma from "../../config/prisma.js";
+import { PASSWORD_HASH_ROUNDS } from "../../config/password.js";
 
 export const createEmployee = async ({
   name,
@@ -33,7 +34,7 @@ export const createEmployee = async ({
     throw new Error("MANAGER_ROLE_ASSIGNMENT_FORBIDDEN");
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
   try {
     const employee = await prisma.$transaction(async (tx) => {

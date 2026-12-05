@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
 import { performance } from "node:perf_hooks";
+import { PASSWORD_HASH_ROUNDS } from "../../config/password.js";
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -110,7 +111,7 @@ export const registerOwner = async ({
   }
 
   // 2. Hash password before storing it
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
   return prisma.$transaction(async (tx) => {
     // 3. Create user
@@ -331,6 +332,30 @@ export const loginUser = async ({ email, password }) => {
   // 4. Check active restaurant memberships
   if (user.memberships.length === 0) {
     throw new Error("NO_ACTIVE_MEMBERSHIP");
+  }
+
+  // Upgrade older hashes after a successful login. This applies the target
+  // cost once per existing account without changing login credentials.
+  const storedPasswordRounds = bcrypt.getRounds(user.passwordHash);
+  if (storedPasswordRounds > PASSWORD_HASH_ROUNDS) {
+    const passwordUpgradeStartedAt = performance.now();
+    try {
+      const upgradedPasswordHash = await bcrypt.hash(
+        password,
+        PASSWORD_HASH_ROUNDS
+      );
+      await prisma.user.updateMany({
+        where: {
+          id: user.id,
+          passwordHash: user.passwordHash,
+        },
+        data: { passwordHash: upgradedPasswordHash },
+      });
+      serverTimings.passwordUpgrade =
+        performance.now() - passwordUpgradeStartedAt;
+    } catch (error) {
+      console.error("Unable to upgrade password hash cost:", error);
+    }
   }
 
   // 5. Select membership
