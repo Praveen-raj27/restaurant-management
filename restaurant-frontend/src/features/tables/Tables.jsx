@@ -284,6 +284,95 @@ function Tables() {
     }
   };
 
+  const renderSessionButton = (table) => {
+    if (table.status === "AVAILABLE") {
+      return (
+        <button
+          className="secondary-button session-button open-session-button"
+          onClick={() => handleOpenSession(table)}
+          disabled={processingId === table.id}
+        >
+          <DoorOpen size={16} />
+          {processingId === table.id ? "Opening..." : "Open Session"}
+        </button>
+      );
+    }
+
+    if (table.status === "OCCUPIED") {
+      return (
+        <button
+          className="secondary-button session-button close-session-button"
+          onClick={() => setConfirmCloseSession(table)}
+          disabled={processingId === table.id}
+        >
+          <DoorClosed size={16} />
+          {processingId === table.id ? "Closing..." : "Close Session"}
+        </button>
+      );
+    }
+
+    return null;
+  };
+
+  const renderTableIconActions = (table) => (
+    <>
+      <button
+        className="table-icon-button"
+        onClick={() => openEditForm(table)}
+        title="Edit table"
+        aria-label="Edit table"
+        disabled={processingId === table.id}
+      >
+        <Pencil size={16} />
+      </button>
+
+      <button
+        className="table-icon-button"
+        onClick={() => setConfirmRegenerateQr(table)}
+        title="Regenerate QR code"
+        aria-label="Regenerate QR code"
+        disabled={processingId === table.id}
+      >
+        <RefreshCw size={16} />
+      </button>
+
+      <button
+        className="table-icon-button table-delete-button"
+        onClick={() => setConfirmDelete(table)}
+        title="Deactivate table"
+        aria-label="Deactivate table"
+        disabled={processingId === table.id}
+      >
+        <Trash2 size={16} />
+      </button>
+    </>
+  );
+
+  const renderTableActions = (table, mobile = false) => {
+    const sessionButton = renderSessionButton(table);
+    const iconActions = renderTableIconActions(table);
+
+    if (mobile) {
+      return (
+        <div className="table-mobile-card-actions">
+          {sessionButton && (
+            <div className="table-mobile-session-action">
+              {sessionButton}
+            </div>
+          )}
+          <div className="table-mobile-icon-actions">{iconActions}</div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="table-actions">
+        {sessionButton}
+        {iconActions}
+      </div>
+    );
+  };
+
   return (
     <div className="tables-page">
       <div className="tables-page-header">
@@ -353,9 +442,9 @@ function Tables() {
 
       {loading ? (
         <div className="tables-empty-state tables-loading app-loading">
-  <span className="app-spinner" />
-  <span>Loading tables...</span>
-</div>
+          <span className="app-spinner" />
+          <span>Loading tables...</span>
+        </div>
       ) : error ? (
         <div className="tables-empty-state tables-error">
           <p>{error}</p>
@@ -383,112 +472,88 @@ function Tables() {
           )}
         </div>
       ) : (
-        <div className="tables-list-container">
-          <table className="tables-list">
-            <thead>
-              <tr>
-                <th>Table</th>
-                <th>Capacity</th>
-                <th>Status</th>
-                {canManage && <th>Actions</th>}
-              </tr>
-            </thead>
-
-            <tbody>
-              {tables.map((table) => (
-                <tr key={table.id}>
-                  <td>
-                    <div className="table-name-cell">
-                      <div className="table-icon">
-                        <Armchair size={18} />
-                      </div>
-
-                      <div>
-                        <strong>
-                          {table.name || `Table ${table.tableNumber}`}
-                        </strong>
-
-                        <span>Table #{table.tableNumber}</span>
-                      </div>
+        <>
+          <div className="tables-mobile-list">
+            {tables.map((table) => (
+              <article className="table-mobile-card" key={table.id}>
+                <div className="table-mobile-card-header">
+                  <div className="table-name-cell">
+                    <div className="table-icon">
+                      <Armchair size={18} />
                     </div>
-                  </td>
 
-                  <td>{table.capacity} seats</td>
+                    <div>
+                      <strong>
+                        {table.name || `Table ${table.tableNumber}`}
+                      </strong>
+                      <span>Table #{table.tableNumber}</span>
+                    </div>
+                  </div>
 
-                  <td>
-                    <span
-                      className={`table-status-badge table-status-${table.status?.toLowerCase()}`}
-                    >
-                      {table.status}
-                    </span>
-                  </td>
+                  <span
+                    className={`table-status-badge table-status-${table.status?.toLowerCase()}`}
+                  >
+                    {table.status}
+                  </span>
+                </div>
 
-                  {canManage && (
+                <div className="table-mobile-card-capacity">
+                  <span>Capacity</span>
+                  <strong>{table.capacity} seats</strong>
+                </div>
+
+                {canManage && renderTableActions(table, true)}
+              </article>
+            ))}
+          </div>
+
+          <div className="tables-list-container">
+            <table className="tables-list">
+              <thead>
+                <tr>
+                  <th>Table</th>
+                  <th>Capacity</th>
+                  <th>Status</th>
+                  {canManage && <th>Actions</th>}
+                </tr>
+              </thead>
+
+              <tbody>
+                {tables.map((table) => (
+                  <tr key={table.id}>
                     <td>
-                      <div className="table-actions">
-                        {table.status === "AVAILABLE" && (
-                          <button
-                            className="secondary-button session-button open-session-button"
-                            onClick={() => handleOpenSession(table)}
-                            disabled={processingId === table.id}
-                          >
-                            <DoorOpen size={16} />
-                            {processingId === table.id
-                              ? "Opening..."
-                              : "Open Session"}
-                          </button>
-                        )}
+                      <div className="table-name-cell">
+                        <div className="table-icon">
+                          <Armchair size={18} />
+                        </div>
 
-                        {table.status === "OCCUPIED" && (
-                          <button
-                            className="secondary-button session-button close-session-button"
-                            onClick={() => setConfirmCloseSession(table)}
-                            disabled={processingId === table.id}
-                          >
-                            <DoorClosed size={16} />
-                            {processingId === table.id
-                              ? "Closing..."
-                              : "Close Session"}
-                          </button>
-                        )}
+                        <div>
+                          <strong>
+                            {table.name || `Table ${table.tableNumber}`}
+                          </strong>
 
-                        <button
-                          className="table-icon-button"
-                          onClick={() => openEditForm(table)}
-                          title="Edit table"
-                          aria-label="Edit table"
-                          disabled={processingId === table.id}
-                        >
-                          <Pencil size={16} />
-                        </button>
-
-                        <button
-                          className="table-icon-button"
-                          onClick={() => setConfirmRegenerateQr(table)}
-                          title="Regenerate QR code"
-                          aria-label="Regenerate QR code"
-                          disabled={processingId === table.id}
-                        >
-                          <RefreshCw size={16} />
-                        </button>
-
-                        <button
-                          className="table-icon-button table-delete-button"
-                          onClick={() => setConfirmDelete(table)}
-                          title="Deactivate table"
-                          aria-label="Deactivate table"
-                          disabled={processingId === table.id}
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                          <span>Table #{table.tableNumber}</span>
+                        </div>
                       </div>
                     </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+
+                    <td>{table.capacity} seats</td>
+
+                    <td>
+                      <span
+                        className={`table-status-badge table-status-${table.status?.toLowerCase()}`}
+                      >
+                        {table.status}
+                      </span>
+                    </td>
+
+                    {canManage && <td>{renderTableActions(table)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {!loading && !error && pagination.totalPages > 1 && (
@@ -556,14 +621,15 @@ function Tables() {
               <strong>
                 {confirmCloseSession.name ||
                   `Table ${confirmCloseSession.tableNumber}`}
-              </strong>?
+              </strong>
+              ?
             </p>
 
             <div className="table-qr-warning">
               <strong>Before you continue</strong>
               <p>
-                Closing this session will make the table available for the
-                next customer. Any active orders must be completed first.
+                Closing this session will make the table available for the next
+                customer. Any active orders must be completed first.
               </p>
             </div>
 
@@ -612,14 +678,15 @@ function Tables() {
               <strong>
                 {confirmRegenerateQr.name ||
                   `Table ${confirmRegenerateQr.tableNumber}`}
-              </strong>.
+              </strong>
+              .
             </p>
 
             <div className="table-qr-warning">
               <strong>Important</strong>
               <p>
-                The previous QR code will immediately stop working.
-                Any printed QR codes must be replaced with the new one.
+                The previous QR code will immediately stop working. Any printed
+                QR codes must be replaced with the new one.
               </p>
             </div>
 
