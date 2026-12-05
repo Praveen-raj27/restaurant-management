@@ -52,6 +52,7 @@ function Cashier() {
 
   const [requests, setRequests] = useState([]);
   const [outstandingBills, setOutstandingBills] = useState([]);
+  const [queueTab, setQueueTab] = useState("requests");
 
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [bill, setBill] = useState(null);
@@ -453,6 +454,17 @@ function Cashier() {
   };
 
   const isPaid = bill?.status === "PAID";
+  const activeQueueTab =
+    queueTab === "outstanding" &&
+    !loadingOutstandingBills &&
+    outstandingBills.length === 0 &&
+    requests.length > 0
+      ? "requests"
+      : queueTab === "requests" &&
+          requests.length === 0 &&
+          outstandingBills.length > 0
+        ? "outstanding"
+        : queueTab;
 
   return (
     <div className="cashier-page">
@@ -540,7 +552,33 @@ function Cashier() {
       <div className="cashier-layout">
         {/* Pending requests and outstanding bills */}
         <section className="cashier-panel cashier-requests-panel">
+          <div className="cashier-queue-tabs" role="tablist" aria-label="Cashier bill queues">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeQueueTab === "requests"}
+              className={activeQueueTab === "requests" ? "active" : ""}
+              onClick={() => setQueueTab("requests")}
+            >
+              <span>Pending Requests</span>
+              <span className={`cashier-queue-count ${requests.length > 0 ? "has-items" : ""}`}>
+                {requests.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeQueueTab === "outstanding"}
+              className={activeQueueTab === "outstanding" ? "active" : ""}
+              onClick={() => setQueueTab("outstanding")}
+            >
+              <span>Outstanding Bills</span>
+              <span className="cashier-queue-count">{outstandingBills.length}</span>
+            </button>
+          </div>
+
           {/* Outstanding bills */}
+          {activeQueueTab === "outstanding" ? (
           <div className="cashier-outstanding-section">
             <div className="cashier-panel-header">
               <div>
@@ -654,8 +692,8 @@ function Cashier() {
               </div>
             )}
           </div>
-
-          {/* Pending bill requests */}
+          ) : (
+          <div className="cashier-pending-section">
           <div className="cashier-panel-header">
             <div>
               <h2>Pending Requests</h2>
@@ -755,6 +793,8 @@ function Cashier() {
               })}
             </div>
           )}
+          </div>
+          )}
         </section>
 
         {/* Bill details and payment */}
@@ -780,18 +820,32 @@ function Cashier() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  className="app-refresh-button app-refresh-button--icon"
-                  onClick={handleRefreshBill}
-                  disabled={loadingBill}
-                  title="Refresh bill"
-                >
-                  <RefreshCw
-                    size={17}
-                    className={loadingBill ? "cashier-spin" : ""}
-                  />
-                </button>
+                <div className="cashier-bill-header-actions">
+                  {!isPaid && bill.status !== "CANCELLED" && (
+                    <button
+                      type="button"
+                      className="cashier-secondary-button cashier-print-bill-button"
+                      onClick={() => window.print()}
+                    >
+                      <Printer size={16} />
+                      {bill.selectedPaymentMethod === "UPI"
+                        ? "Print Bill with QR"
+                        : "Print Bill"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="app-refresh-button app-refresh-button--icon"
+                    onClick={handleRefreshBill}
+                    disabled={loadingBill}
+                    title="Refresh bill"
+                  >
+                    <RefreshCw
+                      size={17}
+                      className={loadingBill ? "cashier-spin" : ""}
+                    />
+                  </button>
+                </div>
               </div>
 
               <div className="cashier-bill-status-row">
@@ -973,14 +1027,6 @@ function Cashier() {
                             UPI or bank account before confirming.
                           </p>
 
-                          <button
-                            type="button"
-                            className="cashier-secondary-button cashier-print-bill-button"
-                            onClick={() => window.print()}
-                          >
-                            <Printer size={16} />
-                            Print Bill with QR
-                          </button>
                         </div>
                       )}
                     </div>
@@ -1209,8 +1255,8 @@ function Cashier() {
         </section>
       </div>
 
-      {/* Printable bill with UPI QR */}
-      {bill && upiQr && (
+      {/* Printable bill for Cash or UPI; the QR is included for UPI bills. */}
+      {bill && bill.status !== "PAID" && bill.status !== "CANCELLED" && (
         <section className="cashier-print-bill">
           <div className="receipt-heading">
             <h2>
@@ -1227,6 +1273,7 @@ function Cashier() {
             <p>Bill: {bill.billNumber || "—"}</p>
             <p>Table: {bill.table?.tableNumber ?? "—"}</p>
             <p>Date: {formatDate(bill.createdAt)}</p>
+            <p>Payment mode: {bill.selectedPaymentMethod || paymentMethod}</p>
           </div>
 
           <div className="receipt-items">
@@ -1271,19 +1318,24 @@ function Cashier() {
             </strong>
           </div>
 
-          <div className="receipt-upi">
-            <h3>SCAN TO PAY</h3>
-            <img src={upiQr.qrCodeDataUrl} alt="UPI payment QR code" />
-            <p><strong>Payee:</strong> {upiQr.payeeName}</p>
-            <p><strong>UPI ID:</strong> {upiQr.upiId}</p>
-            <p>
-              <strong>Amount:</strong>{" "}
-              {formatCurrency(upiQr.remainingAmount, upiQr.currency)}
-            </p>
-            <p>
-              After payment, please show the payment confirmation to the cashier.
-            </p>
-          </div>
+          <p className="receipt-payment-instructions">
+            {bill.selectedPaymentMethod === "CASH"
+              ? "Please pay the cash to your waiter. The cashier will confirm your payment."
+              : "Please complete payment using the UPI QR and show the confirmation to the cashier."}
+          </p>
+
+          {bill.selectedPaymentMethod === "UPI" && upiQr && (
+            <div className="receipt-upi">
+              <h3>SCAN TO PAY</h3>
+              <img src={upiQr.qrCodeDataUrl} alt="UPI payment QR code" />
+              <p><strong>Payee:</strong> {upiQr.payeeName}</p>
+              <p><strong>UPI ID:</strong> {upiQr.upiId}</p>
+              <p>
+                <strong>Amount:</strong>{" "}
+                {formatCurrency(upiQr.remainingAmount, upiQr.currency)}
+              </p>
+            </div>
+          )}
 
           <p className="receipt-thank-you">
             Thank you for dining with us!

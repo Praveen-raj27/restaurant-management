@@ -82,7 +82,7 @@
 
 .cashier-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -148,6 +148,65 @@
   box-shadow: 0 4px 18px rgba(37, 53, 47, 0.035);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+}
+
+.cashier-queue-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid rgba(37, 53, 47, 0.08);
+  border-radius: 11px;
+  background: rgba(37, 53, 47, 0.045);
+}
+
+.cashier-queue-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cashier-queue-tabs button.active {
+  border-color: rgba(37, 53, 47, 0.08);
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 7px rgba(37, 53, 47, 0.07);
+}
+
+.cashier-queue-tabs button:focus-visible {
+  outline: 2px solid var(--color-copper);
+  outline-offset: 2px;
+}
+
+.cashier-queue-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 20px;
+  color: #6d756f;
+  background: rgba(37, 53, 47, 0.08);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.cashier-queue-count.has-items {
+  color: #fff;
+  background: #b9874f;
 }
 
 .cashier-panel-header {
@@ -852,6 +911,26 @@
   width: 100%;
   justify-content: center;
   margin-top: 12px;
+}
+
+.cashier-bill-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.cashier-bill-header-actions .cashier-print-bill-button {
+  width: auto;
+  min-height: 40px;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.receipt-payment-instructions {
+  margin: 14px 0;
+  text-align: center;
+  font-size: 9px;
 }
 
 .receipt-upi {
