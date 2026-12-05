@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
+import { performance } from "node:perf_hooks";
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -265,6 +266,7 @@ export const registerOwner = async ({
 
 
 export const loginUser = async ({ email, password }) => {
+  const serverTimings = {};
   // 1. Validate refresh-token expiration configuration
   const refreshTokenDays = Number(process.env.REFRESH_TOKEN_EXPIRES_DAYS || 7);
 
@@ -273,9 +275,15 @@ export const loginUser = async ({ email, password }) => {
   }
 
   // 2. Find user by email
+  const userLookupStartedAt = performance.now();
   const user = await prisma.user.findUnique({
     where: { email },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      passwordHash: true,
+      isActive: true,
       memberships: {
         where: {
           status: "ACTIVE",
@@ -283,20 +291,38 @@ export const loginUser = async ({ email, password }) => {
             status: "ACTIVE",
           },
         },
-        include: {
-          restaurant: true,
-          role: true,
+        take: 1,
+        select: {
+          id: true,
+          status: true,
+          restaurantId: true,
+          restaurant: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+          role: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
     },
   });
+  serverTimings.userLookup = performance.now() - userLookupStartedAt;
 
   // 3. Validate credentials
   if (!user || !user.isActive) {
     throw new Error("INVALID_CREDENTIALS");
   }
 
+  const passwordCheckStartedAt = performance.now();
   const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+  serverTimings.passwordCheck = performance.now() - passwordCheckStartedAt;
 
   if (!isPasswordValid) {
     throw new Error("INVALID_CREDENTIALS");
@@ -325,6 +351,7 @@ export const loginUser = async ({ email, password }) => {
   const tokenHash = hashRefreshToken(refreshToken);
 
   // 8. Store refresh token in database
+  const tokenWriteStartedAt = performance.now();
   await prisma.refreshToken.create({
     data: {
       userId: user.id,
@@ -333,6 +360,7 @@ export const loginUser = async ({ email, password }) => {
       expiresAt: new Date(Date.now() + refreshTokenDays * 24 * 60 * 60 * 1000),
     },
   });
+  serverTimings.refreshTokenWrite = performance.now() - tokenWriteStartedAt;
 
   // 9. Return authentication result
   return {
@@ -356,6 +384,7 @@ export const loginUser = async ({ email, password }) => {
     },
     accessToken,
     refreshToken,
+    serverTimings,
   };
 };
 

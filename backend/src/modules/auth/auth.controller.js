@@ -64,16 +64,26 @@ export const login = async (req, res, next) => {
   try {
     const result = await loginUser(req.body);
 
-    setRefreshTokenCookie(res, result.refreshToken);
+    const { serverTimings, ...loginResult } = result;
+    if (serverTimings) {
+      res.setHeader(
+        "Server-Timing",
+        Object.entries(serverTimings)
+          .map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`)
+          .join(", ")
+      );
+    }
+
+    setRefreshTokenCookie(res, loginResult.refreshToken);
 
     return res.status(200).json({
       success: true,
       message: "Login successful",
       data: {
-        user: result.user,
-        restaurant: result.restaurant,
-        membership: result.membership,
-        accessToken: result.accessToken,
+        user: loginResult.user,
+        restaurant: loginResult.restaurant,
+        membership: loginResult.membership,
+        accessToken: loginResult.accessToken,
       },
     });
   } catch (error) {

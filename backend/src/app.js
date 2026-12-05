@@ -39,6 +39,7 @@ app.use(
 
       return callback(new Error(`CORS blocked for origin: ${origin}`));
     },
+    exposedHeaders: ["Server-Timing"],
     credentials: true,
   })
 );
