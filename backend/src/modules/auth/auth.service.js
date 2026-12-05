@@ -101,16 +101,7 @@ export const registerOwner = async ({
   upiPayeeName,
   upiEnabled,
 }) => {
-  // 1. Validate refresh-token expiration configuration
-  const refreshTokenDays = Number(
-    process.env.REFRESH_TOKEN_EXPIRES_DAYS || 7
-  );
-
-  if (!Number.isInteger(refreshTokenDays) || refreshTokenDays <= 0) {
-    throw new Error("Invalid refresh token expiration configuration");
-  }
-
-  // 2. Hash password before storing it
+  // 1. Hash password before storing it
   const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
   return prisma.$transaction(async (tx) => {
@@ -214,32 +205,7 @@ export const registerOwner = async ({
       },
     });
 
-    // 9. Generate access token
-    const accessToken = generateAccessToken({
-      userId: user.id,
-      restaurantId: restaurant.id,
-      membershipId: membership.id,
-    });
-
-    // 10. Generate refresh token
-    const refreshToken = generateRefreshToken();
-
-    // 11. Hash refresh token before storing it
-    const tokenHash = hashRefreshToken(refreshToken);
-
-    // 12. Store refresh token in database
-    await tx.refreshToken.create({
-      data: {
-        userId: user.id,
-        tokenHash,
-        familyId: crypto.randomUUID(),
-        expiresAt: new Date(
-          Date.now() + refreshTokenDays * 24 * 60 * 60 * 1000
-        ),
-      },
-    });
-
-    // 13. Return registration result
+    // 9. Return the created account details. The owner signs in separately.
     return {
       user: {
         id: user.id,
@@ -259,8 +225,6 @@ export const registerOwner = async ({
           name: membership.role.name,
         },
       },
-      accessToken,
-      refreshToken,
     };
   });
 };

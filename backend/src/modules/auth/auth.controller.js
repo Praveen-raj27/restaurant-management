@@ -32,8 +32,6 @@ export const register = async (req, res, next) => {
   try {
     const result = await registerOwner(req.body);
 
-    setRefreshTokenCookie(res, result.refreshToken);
-
     return res.status(201).json({
       success: true,
       message: "Restaurant registered successfully",
@@ -41,7 +39,6 @@ export const register = async (req, res, next) => {
         user: result.user,
         restaurant: result.restaurant,
         membership: result.membership,
-        accessToken: result.accessToken,
       },
     });
   } catch (error) {

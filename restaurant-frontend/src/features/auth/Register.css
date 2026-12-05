@@ -32,6 +32,60 @@
   margin-top: 24px;
 }
 
+.registration-success-container {
+  max-width: 420px;
+}
+
+.registration-success-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 18px;
+  background: rgba(35, 133, 91, 0.1);
+  color: #23855b;
+}
+
+.registration-success .login-welcome {
+  margin-top: 24px;
+}
+
+.registration-success h2 {
+  line-height: 1.25;
+}
+
+.registration-success-account {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #f8f9fa;
+}
+
+.registration-success-account span {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.registration-success-account strong {
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.registration-success-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 22px;
+  text-decoration: none;
+}
+
 @media (max-width: 768px) {
   .register-form-container {
     padding-top: 24px;

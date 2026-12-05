@@ -1,23 +1,19 @@
 
 import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
+  CheckCircle2,
   Eye,
   EyeOff,
   Utensils,
 } from "lucide-react";
 
 import authService from "./authService";
-import { setCredentials } from "./authSlice";
 
 import "./Login.css";
 import "./Register.css";
 
 function Register() {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     name: "",
     restaurantName: "",
@@ -34,6 +30,7 @@ function Register() {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [registrationSuccess, setRegistrationSuccess] = useState(null);
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -72,9 +69,11 @@ function Register() {
         upiEnabled: formData.upiEnabled,
       });
 
-      dispatch(setCredentials(response.data));
-
-      navigate("/dashboard", { replace: true });
+      setRegistrationSuccess({
+        email: response.data?.user?.email || formData.email.trim(),
+        restaurantName:
+          response.data?.restaurant?.name || formData.restaurantName.trim(),
+      });
     } catch (error) {
       const validationErrors = error.response?.data?.errors;
 
@@ -127,12 +126,46 @@ function Register() {
 
       {/* Registration Form */}
       <div className="login-form-panel">
-        <div className="login-form-container register-form-container">
+        <div
+          className={`login-form-container register-form-container${
+            registrationSuccess ? " registration-success-container" : ""
+          }`}
+        >
           <div className="login-mobile-brand">
             <Utensils size={24} />
             <span>Restora</span>
           </div>
 
+          {registrationSuccess ? (
+            <section className="registration-success" role="status">
+              <div className="registration-success-icon" aria-hidden="true">
+                <CheckCircle2 size={30} />
+              </div>
+
+              <span className="login-welcome">REGISTRATION COMPLETE</span>
+
+              <h2>Restaurant registered successfully</h2>
+
+              <p className="login-subtitle">
+                {registrationSuccess?.restaurantName} is ready. Sign in with
+                your new account to continue to your dashboard.
+              </p>
+
+              <div className="registration-success-account">
+                <span>Sign in email</span>
+                <strong>{registrationSuccess?.email}</strong>
+              </div>
+
+              <Link
+                to="/login"
+                state={{ email: registrationSuccess?.email }}
+                className="login-button registration-success-button"
+              >
+                Go to sign in
+              </Link>
+            </section>
+          ) : (
+            <>
           <span className="login-welcome">
             GET STARTED
           </span>
@@ -374,6 +407,8 @@ function Register() {
             Already have an account?
             <Link to="/login"> Sign in</Link>
           </p>
+            </>
+          )}
         </div>
       </div>
     </div>
