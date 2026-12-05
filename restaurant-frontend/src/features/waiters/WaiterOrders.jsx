@@ -853,11 +853,16 @@ function WaiterOrders() {
           <div className="waiter-calls-list">
             {waiterCalls.map((call) => {
               const table = call.session?.table;
-              const tableName = table?.name || `Table ${table?.tableNumber ?? "—"}`;
+              const tableNumber = table?.tableNumber ?? "—";
+              const tableName = table?.name;
               return (
                 <article className="waiter-call-card" key={call.id}>
                   <div className="waiter-call-card-copy">
-                    <strong>{tableName}</strong>
+                    <strong>
+                      {tableName
+                        ? `${tableName} · Table ${tableNumber}`
+                        : `Table ${tableNumber}`}
+                    </strong>
                     <span>Guest needs assistance · {formatTime(call.requestedAt)}</span>
                   </div>
                   <button
