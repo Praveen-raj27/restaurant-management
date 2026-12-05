@@ -991,59 +991,62 @@
     left: 0;
     display: block !important;
     width: 100%;
-    padding: 24px;
+    max-width: 74mm;
+    padding: 0;
     margin: 0;
     color: #000000 !important;
     background: #FFFFFF !important;
     font-family: Arial, sans-serif;
-    font-size: 13px;
+    font-size: 10px;
   }
 
   .receipt-heading {
-    margin-bottom: 20px;
+    margin-bottom: 10px;
     text-align: center;
   }
 
   .receipt-heading h2 {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     color: #000000;
-    font-size: 22px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
   }
 
   .receipt-heading h3 {
-    margin-top: 16px;
-    font-size: 17px;
+    margin-top: 9px;
+    font-size: 13px;
     letter-spacing: 1px;
   }
 
   .receipt-heading p {
     margin-top: 5px;
-    font-size: 11px;
+    font-size: 9px;
   }
 
   .receipt-meta {
-    margin: 22px 0 20px;
-    padding: 12px 0;
+    margin: 10px 0;
+    padding: 7px 0;
     border-top: 1px dashed #777777;
     border-bottom: 1px dashed #777777;
   }
 
   .receipt-meta p {
-    margin: 5px 0;
-    font-size: 11px;
+    margin: 3px 0;
+    font-size: 9px;
   }
 
   .receipt-items {
-    margin-bottom: 20px;
+    margin-bottom: 10px;
   }
 
   .receipt-items > div {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
+    gap: 6px;
+    padding: 5px 0;
     border-bottom: 1px solid #DDDDDD;
-    font-size: 11px;
+    font-size: 9px;
+    break-inside: avoid;
   }
 
   .receipt-items strong {
@@ -1051,8 +1054,8 @@
   }
 
   .receipt-total {
-    margin-top: 20px;
-    padding-top: 12px;
+    margin-top: 10px;
+    padding-top: 7px;
     border-top: 1px dashed #777777;
     text-align: right;
   }
@@ -1060,44 +1063,45 @@
   .receipt-total p {
     display: flex;
     justify-content: space-between;
-    margin: 7px 0;
-    font-size: 12px;
+    margin: 4px 0;
+    font-size: 9px;
   }
 
   .receipt-total strong {
     display: block;
-    margin-top: 12px;
-    font-size: 16px;
+    margin-top: 7px;
+    font-size: 12px;
   }
 
   .receipt-upi {
-    margin-top: 24px;
-    padding-top: 18px;
+    margin-top: 12px;
+    padding-top: 9px;
     border-top: 1px dashed #777777;
     color: #000000;
     text-align: center;
   }
 
   .receipt-upi h3 {
-    margin-bottom: 12px;
-    font-size: 18px;
+    margin-bottom: 7px;
+    font-size: 12px;
   }
 
   .receipt-upi img {
     display: block;
-    width: 190px;
-    height: 190px;
+    width: 34mm;
+    height: 34mm;
+    max-width: 100%;
     object-fit: contain;
-    margin: 12px auto;
+    margin: 8px auto;
   }
 
   .receipt-upi p {
     margin: 5px 0;
-    font-size: 13px;
+    font-size: 9px;
   }
 
   .receipt-thank-you {
-    margin-top: 24px;
+    margin-top: 12px;
     text-align: center;
     font-size: 11px;
     font-weight: 600;
@@ -1114,6 +1118,6 @@
 
   @page {
     size: auto;
-    margin: 10mm;
+    margin: 3mm;
   }
 }

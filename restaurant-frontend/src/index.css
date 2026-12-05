@@ -61,6 +61,62 @@ button {
   cursor: pointer;
 }
 
+.primary-button,
+.secondary-button,
+.delete-confirm-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.primary-button {
+  border: 1px solid rgba(37, 53, 47, 0.12);
+  background: var(--color-midnight);
+  color: white;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #344b40;
+  box-shadow: 0 4px 12px rgba(37, 53, 47, 0.12);
+}
+
+.secondary-button {
+  border: 1px solid rgba(37, 53, 47, 0.12);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--color-text-primary);
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: rgba(37, 53, 47, 0.2);
+  background: rgba(37, 53, 47, 0.06);
+}
+
+.delete-confirm-button {
+  border: 1px solid transparent;
+  background: var(--color-danger);
+  color: white;
+}
+
+.delete-confirm-button:hover:not(:disabled) {
+  background: #B94742;
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.delete-confirm-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .app-refresh-button {
   display: inline-flex;
   min-height: 40px;

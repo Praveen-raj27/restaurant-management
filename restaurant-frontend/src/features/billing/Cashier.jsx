@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Printer,
-  QrCode,
   FileText,
 } from "lucide-react";
 
@@ -126,6 +125,28 @@ function Cashier() {
     ]);
   }, [fetchRequests, fetchOutstandingBills]);
 
+  const loadUpiQr = useCallback(async (billId) => {
+    if (!billId) return null;
+    try {
+      setGeneratingQr(true);
+      setError("");
+      setUpiQr(null);
+      const response = await billingService.generateUpiQr(billId);
+      setUpiQr(response.data);
+      setPaymentAmount(Number(response.data.remainingAmount).toFixed(2));
+      return response.data;
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to prepare the UPI QR for this bill."
+      );
+      setUpiQr(null);
+      return null;
+    } finally {
+      setGeneratingQr(false);
+    }
+  }, []);
+
   // Initial cashier data fetch.
   useEffect(() => {
     refreshCashierData();
@@ -183,6 +204,9 @@ function Cashier() {
         const response = await billingService.getBillDetails(billId);
         setBill(response.data);
         setPaymentMethod(response.data.selectedPaymentMethod || "CASH");
+        if (response.data.selectedPaymentMethod === "UPI") {
+          await loadUpiQr(response.data.id);
+        }
       } catch (err) {
         console.error("Unable to refresh guest payment choice:", err);
       }
@@ -210,7 +234,7 @@ function Cashier() {
 
       // Do not disconnect the shared socket here.
     };
-  }, [accessToken, bill?.id, refreshCashierData]);
+  }, [accessToken, bill?.id, refreshCashierData, loadUpiQr]);
 
   const resetPaymentForm = (remainingAmount) => {
     setPaymentAmount(
@@ -248,9 +272,14 @@ function Cashier() {
 
       resetPaymentForm(response.data.remainingAmount);
 
-      setSuccess(
-        `Bill ${response.data.billNumber} loaded successfully.`
-      );
+      const hasUpiQr =
+        response.data.selectedPaymentMethod === "UPI"
+          ? await loadUpiQr(response.data.id)
+          : true;
+
+      if (hasUpiQr) {
+        setSuccess(`Bill ${response.data.billNumber} loaded successfully.`);
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -288,7 +317,18 @@ function Cashier() {
 
       resetPaymentForm(billResponse.data.remainingAmount);
 
-      setSuccess("Bill generated successfully.");
+      const hasUpiQr =
+        billResponse.data.selectedPaymentMethod === "UPI"
+          ? await loadUpiQr(billResponse.data.id)
+          : true;
+
+      if (hasUpiQr) {
+        setSuccess(
+          billResponse.data.selectedPaymentMethod === "UPI"
+            ? "Bill generated with UPI QR."
+            : "Bill generated successfully."
+        );
+      }
 
       await refreshCashierData(true);
     } catch (err) {
@@ -313,6 +353,14 @@ function Cashier() {
       setBill(response.data);
       resetPaymentForm(response.data.remainingAmount);
 
+      if (
+        response.data.selectedPaymentMethod === "UPI" &&
+        response.data.status !== "PAID" &&
+        response.data.status !== "CANCELLED"
+      ) {
+        await loadUpiQr(response.data.id);
+      }
+
       await fetchOutstandingBills();
     } catch (err) {
       setError(
@@ -321,33 +369,6 @@ function Cashier() {
       );
     } finally {
       setLoadingBill(false);
-    }
-  };
-
-  const handleGenerateQr = async () => {
-    if (!bill?.id) return;
-
-    try {
-      setGeneratingQr(true);
-      setError("");
-      setSuccess("");
-
-      const response = await billingService.generateUpiQr(bill.id);
-
-      setUpiQr(response.data);
-      setPaymentMethod("UPI");
-      setPaymentAmount(
-        Number(response.data.remainingAmount).toFixed(2)
-      );
-
-      setSuccess("UPI QR generated. Verify payment before confirming.");
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to generate UPI QR."
-      );
-    } finally {
-      setGeneratingQr(false);
     }
   };
 
@@ -381,6 +402,13 @@ function Cashier() {
       setReceipt(null);
 
       resetPaymentForm(updatedBill.data.remainingAmount);
+
+      if (
+        updatedBill.data.selectedPaymentMethod === "UPI" &&
+        updatedBill.data.status !== "PAID"
+      ) {
+        await loadUpiQr(updatedBill.data.id);
+      }
 
       setSuccess(
         response.data?.sessionClosed
@@ -901,8 +929,12 @@ function Cashier() {
                           }`}
                           onClick={() => {
                             setPaymentMethod(method.value);
-                            setUpiQr(null);
                             setError("");
+                            if (method.value === "UPI") {
+                              if (!upiQr) loadUpiQr(bill.id);
+                            } else {
+                              setUpiQr(null);
+                            }
                           }}
                         >
                           <Icon size={17} />
@@ -914,20 +946,12 @@ function Cashier() {
 
                   {paymentMethod === "UPI" && (
                     <div className="cashier-upi-section">
-                      <button
-                        type="button"
-                        className="cashier-secondary-button"
-                        onClick={handleGenerateQr}
-                        disabled={generatingQr}
-                      >
-                        {generatingQr ? (
-                          <span className="app-spinner app-spinner--inline" />
-                        ) : (
-                          <QrCode size={16} />
-                        )}
-                        Generate UPI QR
-                      </button>
-
+                      {generatingQr && !upiQr && (
+                        <div className="cashier-qr-loading app-loading app-loading--section">
+                          <span className="app-spinner" />
+                          <span>Preparing bill QR...</span>
+                        </div>
+                      )}
                       {upiQr && (
                         <div className="cashier-qr-card">
                           <img
