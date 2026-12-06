@@ -398,7 +398,9 @@ export const loginUser = async ({ email, password }) => {
         id: membership.role.id,
         name: membership.role.name,
       },
-      waiterAvailability: membership.waiterAvailability ?? null,
+      ...(membership.role.name === "WAITER" && {
+        waiterAvailability: membership.waiterAvailability,
+      }),
     },
     accessToken,
     refreshToken,
@@ -518,8 +520,6 @@ export const refreshUserSession = async (rawRefreshToken) => {
 
       const membership = user.memberships[0];
 
-      // Include the current availability when restoring an existing session.
-
       // 6. Generate new tokens
       const accessToken = generateAccessToken({
         userId: user.id,
@@ -559,7 +559,9 @@ export const refreshUserSession = async (rawRefreshToken) => {
             id: membership.role.id,
             name: membership.role.name,
           },
-          waiterAvailability: membership.waiterAvailability ?? null,
+          ...(membership.role.name === "WAITER" && {
+            waiterAvailability: membership.waiterAvailability,
+          }),
         },
         accessToken,
         refreshToken: newRefreshToken,
