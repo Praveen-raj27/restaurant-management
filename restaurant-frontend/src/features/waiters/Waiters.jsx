@@ -79,7 +79,6 @@ function Waiters() {
 
   return (
     <div className="employees-page">
-      {/* Page Header */}
       <div className="employees-header">
         <div>
           <h1>Waiters</h1>
