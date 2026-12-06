@@ -42,6 +42,34 @@ api.interceptors.request.use((config) => {
 
 let refreshPromise = null;
 
+// Share refresh-token rotation between proactive refreshes and API retries.
+// The refresh token is single-use, so parallel refresh calls could otherwise
+// revoke the same token family as a reuse attack.
+export const refreshAuthSession = () => {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post("/auth/refresh")
+      .then((response) => {
+        const credentials = response.data.data;
+        store.dispatch(setCredentials(credentials));
+        return credentials;
+      })
+      .catch((refreshError) => {
+        // Preserve the current session on transient network/server failures.
+        // Clear it only when the server says the refresh credential is invalid.
+        if ([401, 403].includes(refreshError.response?.status)) {
+          store.dispatch(clearCredentials());
+        }
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+};
+
 // Handle expired access tokens.
 api.interceptors.response.use(
   (response) => response,
@@ -64,29 +92,10 @@ api.interceptors.response.use(
     originalRequest._retry = true;
 
     try {
-      if (!refreshPromise) {
-        refreshPromise = api
-          .post("/auth/refresh")
-          .then((response) => {
-            const credentials = response.data.data;
-
-            store.dispatch(setCredentials(credentials));
-
-            return credentials.accessToken;
-          })
-          .catch((refreshError) => {
-            store.dispatch(clearCredentials());
-            throw refreshError;
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
-
-      const newAccessToken = await refreshPromise;
+      const credentials = await refreshAuthSession();
 
       originalRequest.headers.Authorization =
-        `Bearer ${newAccessToken}`;
+        `Bearer ${credentials.accessToken}`;
 
       return api(originalRequest);
     } catch (refreshError) {

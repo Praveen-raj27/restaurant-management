@@ -1,5 +1,6 @@
 
 import { io } from "socket.io-client";
+import { refreshAuthSession } from "./api";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
@@ -40,6 +41,25 @@ export const getRestaurantSocket = (accessToken) => {
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 5000,
+  });
+
+  let isRefreshingAfterAuthError = false;
+  socket.on("connect_error", async (error) => {
+    if (
+      isRefreshingAfterAuthError ||
+      !/token|required|expired|unauthoriz|jwt/i.test(error?.message || "")
+    ) {
+      return;
+    }
+
+    isRefreshingAfterAuthError = true;
+    try {
+      await refreshAuthSession();
+    } catch (refreshError) {
+      console.error("Unable to renew the session for live updates:", refreshError.message);
+    } finally {
+      isRefreshingAfterAuthError = false;
+    }
   });
 
   return socket;

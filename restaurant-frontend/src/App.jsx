@@ -1,15 +1,13 @@
 
-import { lazy, Suspense, useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
 
-import authService from "./features/auth/authService";
+import { refreshAuthSession } from "./services/api";
 
 import {
-  setCredentials,
-  clearCredentials,
   setInitializing,
 } from "./features/auth/authSlice";
 
@@ -66,22 +64,61 @@ const CASHIER_ROLES = ["OWNER", "MANAGER", "CASHIER"];
 
 function App() {
   const dispatch = useDispatch();
+  const accessToken = useSelector((state) => state.auth.accessToken);
+  const lastProactiveRefreshAt = useRef(0);
 
   useEffect(() => {
     if (!sessionInitializationPromise) {
-      sessionInitializationPromise = authService
-        .refresh()
-        .then((response) => {
-          dispatch(setCredentials(response.data));
-        })
-        .catch(() => {
-          dispatch(clearCredentials());
+      sessionInitializationPromise = refreshAuthSession()
+        .catch((error) => {
+          if (!error.response) {
+            console.warn("Unable to restore the session while the server is unavailable.");
+          }
         })
         .finally(() => {
           dispatch(setInitializing(false));
         });
     }
   }, [dispatch]);
+
+  // Renew a staff session when returning to a long-running tab.
+  useEffect(() => {
+    if (!accessToken) return undefined;
+
+    lastProactiveRefreshAt.current = Date.now();
+    let isRefreshing = false;
+    const refreshSession = async () => {
+      if (
+        isRefreshing ||
+        Date.now() - lastProactiveRefreshAt.current < 60 * 1000
+      ) return;
+      isRefreshing = true;
+      try {
+        await refreshAuthSession();
+        lastProactiveRefreshAt.current = Date.now();
+      } catch (error) {
+        if (!error.response) {
+          console.warn("Session refresh will retry after a network error.");
+        } else if (![401, 403].includes(error.response.status)) {
+          console.warn("Session refresh failed; the session remains active.");
+        }
+      } finally {
+        isRefreshing = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshSession();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", refreshSession);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", refreshSession);
+    };
+  }, [accessToken]);
 
   return (
     <Routes>

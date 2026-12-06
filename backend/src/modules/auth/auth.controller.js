@@ -1,4 +1,6 @@
 
+import { performance } from "node:perf_hooks";
+
 import {
   registerOwner,
   loginUser,
@@ -100,12 +102,17 @@ export const login = async (req, res, next) => {
 
 // Refresh user session
 export const refresh = async (req, res, next) => {
+  const refreshStartedAt = performance.now();
   try {
     const rawRefreshToken = req.cookies?.refreshToken;
 
     const result = await refreshUserSession(rawRefreshToken);
 
     setRefreshTokenCookie(res, result.refreshToken);
+    res.setHeader(
+      "Server-Timing",
+      `refreshSession;dur=${(performance.now() - refreshStartedAt).toFixed(1)}`,
+    );
 
     return res.status(200).json({
       success: true,
@@ -118,6 +125,10 @@ export const refresh = async (req, res, next) => {
       },
     });
   } catch (error) {
+    res.setHeader(
+      "Server-Timing",
+      `refreshSession;dur=${(performance.now() - refreshStartedAt).toFixed(1)}`,
+    );
     if (
       error.message === "INVALID_REFRESH_TOKEN" ||
       error.message === "REFRESH_TOKEN_REUSE"
