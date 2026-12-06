@@ -77,6 +77,12 @@ function WaiterOrders() {
   const accessToken = useSelector(
     (state) => state.auth.accessToken
   );
+  const membership = useSelector((state) => state.auth.membership);
+  const [availability, setAvailability] = useState(
+    membership?.waiterAvailability || "AVAILABLE"
+  );
+  const [updatingAvailability, setUpdatingAvailability] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
 
   const [orders, setOrders] = useState([]);
   const [waiterCalls, setWaiterCalls] = useState([]);
@@ -102,6 +108,28 @@ function WaiterOrders() {
   const [billRequestMessage, setBillRequestMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
+
+  useEffect(() => {
+    if (membership?.waiterAvailability) {
+      setAvailability(membership.waiterAvailability);
+    }
+  }, [membership?.waiterAvailability]);
+
+  const handleAvailabilityChange = async (event) => {
+    const nextAvailability = event.target.value;
+    setUpdatingAvailability(true);
+    setAvailabilityError("");
+    try {
+      const response = await waiterService.updateOwnAvailability(nextAvailability);
+      setAvailability(response?.data?.waiterAvailability || nextAvailability);
+    } catch (err) {
+      setAvailabilityError(
+        err.response?.data?.message || "Unable to update your availability."
+      );
+    } finally {
+      setUpdatingAvailability(false);
+    }
+  };
 
   // Automatically dismiss successful messages.
   useEffect(() => {
@@ -223,6 +251,12 @@ function WaiterOrders() {
       setSuccessMessage(`Bill ${bill?.billNumber || ""}${tableLabel}${methodLabel} is ready to bring to the guest.`);
     };
 
+    const handleAvailabilityUpdate = (waiter) => {
+      if (waiter?.id === membership?.id && waiter.waiterAvailability) {
+        setAvailability(waiter.waiterAvailability);
+      }
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
@@ -235,6 +269,7 @@ function WaiterOrders() {
     socket.on("waiter:call:new", handleNewWaiterCall);
     socket.on("waiter:call:updated", handleWaiterCallUpdate);
     socket.on("bill:ready-for-delivery", handleBillReady);
+    socket.on("waiter:availability:updated", handleAvailabilityUpdate);
 
     if (socket.connected) {
       handleConnect();
@@ -255,8 +290,9 @@ function WaiterOrders() {
       socket.off("waiter:call:new", handleNewWaiterCall);
       socket.off("waiter:call:updated", handleWaiterCallUpdate);
       socket.off("bill:ready-for-delivery", handleBillReady);
+      socket.off("waiter:availability:updated", handleAvailabilityUpdate);
     };
-  }, [accessToken, fetchOrders, fetchWaiterCalls]);
+  }, [accessToken, fetchOrders, fetchWaiterCalls, membership?.id]);
 
   // Keep selections only for orders that are still eligible.
   // This does not select newly received orders automatically.
@@ -793,6 +829,20 @@ function WaiterOrders() {
         </div>
 
         <div className="waiter-orders-header-actions">
+          <label className="waiter-self-availability">
+            <span>My status</span>
+            <select
+              value={availability}
+              onChange={handleAvailabilityChange}
+              disabled={updatingAvailability}
+              aria-label="Update my availability"
+            >
+              <option value="AVAILABLE">Available</option>
+              <option value="BUSY">Busy</option>
+              <option value="ON_BREAK">On break</option>
+              <option value="OFFLINE">Offline</option>
+            </select>
+          </label>
           <div
             className={`waiter-connection-status ${
               socketConnected ? "connected" : "disconnected"
@@ -822,6 +872,12 @@ function WaiterOrders() {
           </button>
         </div>
       </div>
+
+      {availabilityError && (
+        <div className="waiter-availability-error" role="alert">
+          {availabilityError}
+        </div>
+      )}
 
       <div className="waiter-orders-summary">
         <div className="waiter-orders-summary-card">

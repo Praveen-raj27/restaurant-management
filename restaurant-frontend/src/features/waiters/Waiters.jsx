@@ -7,6 +7,7 @@ import {
   updateWaiterAvailability,
   clearWaiterError,
 } from "./waiterSlice";
+import { getRestaurantSocket } from "../../services/socket";
 
 import "../employees/Employees.css";
 import "./Waiters.css";
@@ -24,6 +25,9 @@ function Waiters() {
   const { waiters, loading, updating, error } = useSelector(
     (state) => state.waiters,
   );
+  const role = useSelector((state) => state.auth.membership?.role?.name);
+  const accessToken = useSelector((state) => state.auth.accessToken);
+  const canUpdateAvailability = role === "MANAGER";
 
   useEffect(() => {
     dispatch(fetchWaiters());
@@ -32,6 +36,16 @@ function Waiters() {
       dispatch(clearWaiterError());
     };
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    const socket = getRestaurantSocket(accessToken);
+    if (!socket) return undefined;
+
+    const refreshAvailability = () => dispatch(fetchWaiters());
+    socket.on("waiter:availability:updated", refreshAvailability);
+    return () => socket.off("waiter:availability:updated", refreshAvailability);
+  }, [accessToken, dispatch]);
 
   const handleAvailabilityChange = async (membershipId, availability) => {
     try {
@@ -69,7 +83,11 @@ function Waiters() {
       <div className="employees-header">
         <div>
           <h1>Waiters</h1>
-          <p>Manage waiter availability and restaurant floor operations.</p>
+          <p>
+            {canUpdateAvailability
+              ? "Review waiter status and update availability for your team."
+              : "Review waiter availability and restaurant floor operations."}
+          </p>
         </div>
 
         <button
@@ -168,23 +186,25 @@ function Waiters() {
                           {getAvailabilityLabel(waiter.waiterAvailability)}
                         </span>
 
-                        <select
-                          value={waiter.waiterAvailability}
-                          disabled={updating}
-                          aria-label={`Update availability for ${waiter.user.name}`}
-                          onChange={(event) =>
-                            handleAvailabilityChange(
-                              waiter.id,
-                              event.target.value,
-                            )
-                          }
-                        >
-                          {availabilityOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
+                        {canUpdateAvailability && (
+                          <select
+                            value={waiter.waiterAvailability}
+                            disabled={updating}
+                            aria-label={`Update availability for ${waiter.user.name}`}
+                            onChange={(event) =>
+                              handleAvailabilityChange(
+                                waiter.id,
+                                event.target.value,
+                              )
+                            }
+                          >
+                            {availabilityOptions.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                     </td>
 

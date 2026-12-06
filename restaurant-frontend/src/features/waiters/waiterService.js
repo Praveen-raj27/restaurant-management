@@ -17,6 +17,13 @@ const waiterService = {
     return response.data;
   },
 
+  updateOwnAvailability: async (availability) => {
+    const response = await api.patch("/waiters/availability", {
+      availability,
+    });
+    return response.data;
+  },
+
   // Assign or reassign a waiter to a table session.
   assignWaiter: async (sessionId, waiterMembershipId) => {
     const response = await api.patch(

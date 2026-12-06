@@ -121,12 +121,15 @@ export const updateWaiterAvailability = async ({
     throw new Error("WAITER_NOT_FOUND");
   }
 
-  // Waiters can update only their own availability.
-  if (actorRole === "WAITER" && waiter.id !== actorMembershipId) {
+  // Waiters can update only themselves; managers can update any waiter.
+  if (
+    (actorRole === "WAITER" && waiter.id !== actorMembershipId) ||
+    !["WAITER", "MANAGER"].includes(actorRole)
+  ) {
     throw new Error("FORBIDDEN");
   }
 
-  return prisma.restaurantMembership.update({
+  const updatedWaiter = await prisma.restaurantMembership.update({
     where: {
       id: waiter.id,
     },
@@ -146,6 +149,17 @@ export const updateWaiterAvailability = async ({
       },
     },
   });
+
+  try {
+    getIO().to(`restaurant:${restaurantId}`).emit(
+      "waiter:availability:updated",
+      updatedWaiter,
+    );
+  } catch (error) {
+    console.error("Failed to emit waiter availability update:", error);
+  }
+
+  return updatedWaiter;
 };
 
 // Assign or reassign a waiter to an open table session.

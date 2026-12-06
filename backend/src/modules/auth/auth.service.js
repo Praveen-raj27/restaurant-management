@@ -3,6 +3,7 @@ import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { PASSWORD_HASH_ROUNDS } from "../../config/password.js";
+import { getIO } from "../../config/socket.js";
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -325,7 +326,34 @@ export const loginUser = async ({ email, password }) => {
   // 5. Select membership
   // For now, automatically select the first active membership.
   // We'll support restaurant selection when users belong to multiple restaurants.
-  const membership = user.memberships[0];
+  let membership = user.memberships[0];
+
+  // A waiter signing in starts their shift as available. They can change this
+  // from their waiter page, and managers can adjust it from waiter management.
+  if (membership.role.name === "WAITER") {
+    const updatedMembership = await prisma.restaurantMembership.update({
+      where: { id: membership.id },
+      data: {
+        waiterAvailability: "AVAILABLE",
+        availabilityUpdatedAt: new Date(),
+      },
+      select: { waiterAvailability: true },
+    });
+    membership = { ...membership, ...updatedMembership };
+
+    try {
+      getIO().to(`restaurant:${membership.restaurantId}`).emit(
+        "waiter:availability:updated",
+        {
+          id: membership.id,
+          waiterAvailability: membership.waiterAvailability,
+          availabilityUpdatedAt: new Date(),
+        },
+      );
+    } catch (error) {
+      console.error("Failed to emit waiter availability update:", error);
+    }
+  }
 
   // 6. Generate access token
   const accessToken = generateAccessToken({
@@ -370,6 +398,7 @@ export const loginUser = async ({ email, password }) => {
         id: membership.role.id,
         name: membership.role.name,
       },
+      waiterAvailability: membership.waiterAvailability ?? null,
     },
     accessToken,
     refreshToken,
@@ -489,6 +518,8 @@ export const refreshUserSession = async (rawRefreshToken) => {
 
       const membership = user.memberships[0];
 
+      // Include the current availability when restoring an existing session.
+
       // 6. Generate new tokens
       const accessToken = generateAccessToken({
         userId: user.id,
@@ -528,6 +559,7 @@ export const refreshUserSession = async (rawRefreshToken) => {
             id: membership.role.id,
             name: membership.role.name,
           },
+          waiterAvailability: membership.waiterAvailability ?? null,
         },
         accessToken,
         refreshToken: newRefreshToken,

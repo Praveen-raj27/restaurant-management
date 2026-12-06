@@ -29,6 +29,17 @@ import {
 
 const router = Router();
 
+const allowRoles = (...roles) => (req, res, next) => {
+  if (!roles.includes(req.user?.role)) {
+    return res.status(403).json({
+      success: false,
+      message: "You do not have permission to update waiter availability",
+    });
+  }
+
+  next();
+};
+
 router.get(
   "/",
   authenticate,
@@ -40,6 +51,7 @@ router.get(
 router.patch(
   "/availability",
   authenticate,
+  allowRoles("WAITER"),
   authorize("waiters.availability.update"),
   validateUpdateAvailability,
   changeWaiterAvailability
@@ -49,6 +61,7 @@ router.patch(
 router.patch(
   "/:membershipId/availability",
   authenticate,
+  allowRoles("MANAGER"),
   authorize("waiters.availability.update"),
   validateUpdateAvailability,
   changeWaiterAvailability
