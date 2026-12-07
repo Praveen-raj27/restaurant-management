@@ -1752,6 +1752,18 @@
   border-bottom: 1px solid var(--guest-border);
 }
 
+.guest-tracking-pending-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff8eb;
+  color: #765420;
+  font-size: 0.9rem;
+}
+
 .guest-tracking-order-info > div {
   display: grid;
   gap: 5px;

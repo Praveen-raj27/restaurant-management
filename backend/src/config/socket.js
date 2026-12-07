@@ -363,6 +363,7 @@ export const emitGuestOrderUpdate = (order) => {
     sessionId: order.sessionId,
     status: order.status,
     placedAt: order.placedAt,
+    waiterConfirmedAt: order.waiterConfirmedAt,
     preparingAt: order.preparingAt,
     readyAt: order.readyAt,
     pickedUpAt: order.pickedUpAt,

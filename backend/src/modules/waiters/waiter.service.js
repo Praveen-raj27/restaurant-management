@@ -25,9 +25,11 @@ const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
     console.error("Failed to emit waiter order update:", error);
   }
 
-  // Notify the guest only when their order status changes.
-  // Claiming an order does not change its guest-visible status.
-  if (["PICKED_UP", "SERVED"].includes(order?.status)) {
+  // Notify guests when confirmation or a guest-visible status changes.
+  if (
+    ["PICKED_UP", "SERVED", "CANCELLED"].includes(order?.status) ||
+    (order?.status === "PLACED" && order?.waiterConfirmedAt)
+  ) {
     try {
       emitGuestOrderUpdate(order);
     } catch (error) {
@@ -498,9 +500,9 @@ const bulkUpdateWaiterOrders = async ({
     prisma.$transaction(
       async (tx) => {
         // Run action-specific checks inside the transaction.
-        if (beforeUpdate) {
-          await beforeUpdate(tx);
-        }
+        const actionContext = beforeUpdate
+          ? await beforeUpdate(tx)
+          : undefined;
 
         const updatedRows = await tx.order.updateManyAndReturn({
           where: {
@@ -508,9 +510,11 @@ const bulkUpdateWaiterOrders = async ({
             id: {
               in: orderIds,
             },
-            ...where,
+            ...(typeof where === "function"
+              ? where(actionContext)
+              : where),
           },
-          data,
+          data: typeof data === "function" ? data(actionContext) : data,
           select: {
             id: true,
           },
@@ -568,15 +572,17 @@ export const bulkClaimWaiterOrders = async ({
     membershipId,
     orderIds,
 
-    where: {
+    where: (assignmentMode) => ({
       status: {
         in: ["PLACED", "PREPARING", "READY"],
       },
-      waiterMembershipId: null,
-    },
+      waiterMembershipId:
+        assignmentMode === "OPEN" ? null : membershipId,
+    }),
 
     data: {
       waiterMembershipId: membershipId,
+      waiterConfirmedAt: new Date(),
     },
 
     beforeUpdate: async (tx) => {
@@ -593,8 +599,8 @@ export const bulkClaimWaiterOrders = async ({
         throw new Error("RESTAURANT_NOT_FOUND");
       }
 
-      if (restaurant.waiterAssignmentMode !== "OPEN") {
-        throw new Error("OPEN_MODE_REQUIRED");
+      if (!["OPEN", "ASSIGNED"].includes(restaurant.waiterAssignmentMode)) {
+        throw new Error("INVALID_ASSIGNMENT_MODE");
       }
 
       const waiter = await tx.restaurantMembership.findFirst({
@@ -617,6 +623,8 @@ export const bulkClaimWaiterOrders = async ({
       if (!waiter) {
         throw new Error("WAITER_NOT_AVAILABLE");
       }
+
+      return restaurant.waiterAssignmentMode;
     },
   });
 };
@@ -691,10 +699,6 @@ export const claimWaiterOrder = async ({
           throw new Error("RESTAURANT_NOT_FOUND");
         }
 
-        if (restaurant.waiterAssignmentMode !== "OPEN") {
-          throw new Error("OPEN_MODE_REQUIRED");
-        }
-
         const waiter = await tx.restaurantMembership.findFirst({
           where: {
             id: membershipId,
@@ -729,6 +733,8 @@ export const claimWaiterOrder = async ({
           select: {
             id: true,
             waiterMembershipId: true,
+            status: true,
+            waiterConfirmedAt: true,
           },
         });
 
@@ -736,8 +742,15 @@ export const claimWaiterOrder = async ({
           throw new Error("ORDER_NOT_CLAIMABLE");
         }
 
-        if (order.waiterMembershipId) {
+        const alreadyAssignedToThisWaiter =
+          order.waiterMembershipId === membershipId;
+
+        if (order.waiterMembershipId && !alreadyAssignedToThisWaiter) {
           throw new Error("ORDER_ALREADY_ASSIGNED");
+        }
+
+        if (!alreadyAssignedToThisWaiter && restaurant.waiterAssignmentMode !== "OPEN") {
+          throw new Error("OPEN_MODE_REQUIRED");
         }
 
         const result = await tx.order.updateMany({
@@ -747,10 +760,13 @@ export const claimWaiterOrder = async ({
             status: {
               in: claimableStatuses,
             },
-            waiterMembershipId: null,
+            waiterMembershipId: alreadyAssignedToThisWaiter ? membershipId : null,
           },
           data: {
             waiterMembershipId: membershipId,
+            ...(order.status === "PLACED" && {
+              waiterConfirmedAt: order.waiterConfirmedAt || new Date(),
+            }),
           },
         });
 
@@ -781,6 +797,38 @@ export const claimWaiterOrder = async ({
   emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
   emitGuestBillingStatusUpdated({ sessionId: updatedOrder.sessionId });
 
+  return updatedOrder;
+};
+
+export const cancelWaiterOrder = async ({ restaurantId, orderId, membershipId }) => {
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        restaurantId,
+        status: "PLACED",
+        OR: [
+          { waiterMembershipId: membershipId },
+          { waiterMembershipId: null },
+        ],
+      },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: new Date(),
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new Error("ORDER_NOT_CANCELLABLE");
+    }
+
+    return tx.order.findUnique({
+      where: { id: orderId },
+      include: waiterOrderInclude,
+    });
+  });
+
+  emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
   return updatedOrder;
 };
 

@@ -42,6 +42,7 @@ export const changeKitchenOrderStatus = async (
     const statusCodes = {
       ORDER_NOT_FOUND: 404,
       INVALID_ORDER_STATUS_TRANSITION: 409,
+      ORDER_NOT_WAITER_CONFIRMED: 409,
     };
 
     const statusCode = statusCodes[error.message];
@@ -49,7 +50,9 @@ export const changeKitchenOrderStatus = async (
     if (statusCode) {
       return res.status(statusCode).json({
         success: false,
-        message: error.message,
+        message: error.message === "ORDER_NOT_WAITER_CONFIRMED"
+          ? "Waiter must confirm the table before preparation starts"
+          : error.message,
       });
     }
 

@@ -22,6 +22,12 @@ import { getRestaurantSocket } from "../../services/socket";
 import kitchenService from "./kitchenService";
 import "./Kitchen.css";
 
+const isKitchenOrderVisible = (order) =>
+  ["PLACED", "PREPARING", "READY"].includes(order?.status) &&
+  (order?.source === "STAFF" ||
+    ["PREPARING", "READY"].includes(order?.status) ||
+    Boolean(order?.waiterConfirmedAt));
+
 function Kitchen() {
   const accessToken = useSelector(
     (state) => state.auth.accessToken
@@ -102,6 +108,8 @@ function Kitchen() {
     const handleNewOrder = (newOrder) => {
       console.log("New kitchen order received:", newOrder);
 
+      if (!isKitchenOrderVisible(newOrder)) return;
+
       setOrders((currentOrders) => {
         const alreadyExists = currentOrders.some(
           (order) => order.id === newOrder.id
@@ -118,13 +126,21 @@ function Kitchen() {
     };
 
     const handleOrderUpdated = (updatedOrder) => {
-      setOrders((currentOrders) =>
-        currentOrders.map((order) =>
-          order.id === updatedOrder.id
-            ? updatedOrder
-            : order
-        )
-      );
+      setOrders((currentOrders) => {
+        if (!isKitchenOrderVisible(updatedOrder)) {
+          return currentOrders.filter((order) => order.id !== updatedOrder.id);
+        }
+
+        const alreadyExists = currentOrders.some(
+          (order) => order.id === updatedOrder.id
+        );
+
+        return alreadyExists
+          ? currentOrders.map((order) =>
+              order.id === updatedOrder.id ? updatedOrder : order
+            )
+          : [updatedOrder, ...currentOrders];
+      });
     };
 
     socket.on("connect", handleConnect);

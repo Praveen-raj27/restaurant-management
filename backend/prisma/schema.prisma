@@ -373,6 +373,7 @@ model Order {
   notes    String?
 
   placedAt    DateTime  @default(now())
+  waiterConfirmedAt DateTime?
   preparingAt DateTime?
   readyAt     DateTime?
   pickedUpAt  DateTime?

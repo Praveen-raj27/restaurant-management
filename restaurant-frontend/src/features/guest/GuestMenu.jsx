@@ -1197,6 +1197,13 @@ function GuestMenu() {
               </div>
             </div>
 
+            {order.status === "PLACED" && !order.waiterConfirmedAt && (
+              <div className="guest-tracking-pending-confirmation">
+                <Clock size={16} />
+                Waiter will confirm the order and table before the kitchen starts.
+              </div>
+            )}
+
             {Array.isArray(order.items) && order.items.length > 0 && (
               <div className="guest-tracking-items">
                 {order.items.map((item, index) => (

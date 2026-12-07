@@ -31,7 +31,7 @@ import "./WaiterOrders.css";
 
 const BULK_ACTIONS = {
   claim: {
-    label: "Claim Selected",
+    label: "Confirm & Accept Selected",
     icon: Hand,
     description: "Unassigned orders",
   },
@@ -49,9 +49,14 @@ const BULK_ACTIONS = {
 
 const isEligibleForAction = (order, action) => {
   if (action === "claim") {
+    const needsQrConfirmation =
+      order.source === "QR" &&
+      order.status === "PLACED" &&
+      !order.waiterConfirmedAt;
+
     return (
       ["PLACED", "PREPARING", "READY"].includes(order.status) &&
-      !order.waiterMembershipId
+      (needsQrConfirmation || !order.waiterMembershipId)
     );
   }
 
@@ -72,6 +77,9 @@ const isEligibleForAction = (order, action) => {
 
   return false;
 };
+
+const isBulkEligibleForAction = (order, action) =>
+  isEligibleForAction(order, action);
 
 function WaiterOrders() {
   const accessToken = useSelector(
@@ -310,7 +318,7 @@ function WaiterOrders() {
             (item) => item.id === orderId
           );
 
-          if (order && isEligibleForAction(order, action)) {
+          if (order && isBulkEligibleForAction(order, action)) {
             next[action].add(orderId);
           }
         });
@@ -329,6 +337,8 @@ function WaiterOrders() {
 
       if (action === "claim") {
         await waiterService.claimOrder(orderId);
+      } else if (action === "cancel") {
+        await waiterService.cancelOrder(orderId);
       } else if (action === "pickup") {
         await waiterService.pickupOrder(orderId);
       } else if (action === "serve") {
@@ -368,7 +378,10 @@ function WaiterOrders() {
   const eligibleOrderIds = useMemo(() => {
     return {
       claim: orders
-        .filter((order) => isEligibleForAction(order, "claim"))
+        .filter(
+          (order) =>
+            isBulkEligibleForAction(order, "claim")
+        )
         .map((order) => order.id),
 
       pickup: orders
@@ -505,7 +518,7 @@ function WaiterOrders() {
   const getOrderAction = (order) => {
     if (isEligibleForAction(order, "claim")) {
       return {
-        label: "This Order Is for Me",
+        label: "Confirm Table & Accept",
         action: "claim",
         icon: Hand,
       };
@@ -666,7 +679,8 @@ function WaiterOrders() {
     const action = getOrderAction(order);
     const ActionIcon = action?.icon;
 
-    const isSelected = action
+    const canBulkSelect = action && isBulkEligibleForAction(order, action.action);
+    const isSelected = canBulkSelect
       ? selectedOrders[action.action].has(order.id)
       : false;
 
@@ -675,7 +689,7 @@ function WaiterOrders() {
         className={`waiter-order-card status-${order.status.toLowerCase()}`}
         key={order.id}
       >
-        {action && (
+        {canBulkSelect && (
           <label className="waiter-order-select">
             <input
               type="checkbox"
@@ -692,12 +706,25 @@ function WaiterOrders() {
             <span>
               Select for{" "}
               {action.action === "claim"
-                ? "claim"
+                ? order.source === "QR" && !order.waiterConfirmedAt
+                  ? "confirm & accept"
+                  : "claim"
                 : action.action === "pickup"
                   ? "pickup"
                   : "serving"}
             </span>
           </label>
+        )}
+
+        {order.status === "PLACED" &&
+          (!order.waiterMembershipId || order.waiterMembershipId === membership?.id) && (
+          <button
+            className="waiter-order-action action-cancel"
+            onClick={() => handleOrderAction(order.id, "cancel")}
+            disabled={updatingId === order.id || bulkUpdatingAction !== null}
+          >
+            Cancel Order
+          </button>
         )}
 
         <div className="waiter-order-header">
@@ -790,7 +817,9 @@ function WaiterOrders() {
         {order.status === "PLACED" && (
           <div className="waiter-order-message">
             <Clock size={17} />
-            Waiting for kitchen to start preparing
+            {order.waiterConfirmedAt
+              ? "Waiting for kitchen to start preparing"
+              : "Waiting for waiter to confirm the table"}
           </div>
         )}
 

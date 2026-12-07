@@ -57,6 +57,11 @@ const waiterService = {
     return response.data;
   },
 
+  cancelOrder: async (orderId) => {
+    const response = await api.patch(`/waiters/orders/${orderId}/cancel`);
+    return response.data;
+  },
+
   // Pick up one assigned order.
   pickupOrder: async (orderId) => {
     const response = await api.patch(

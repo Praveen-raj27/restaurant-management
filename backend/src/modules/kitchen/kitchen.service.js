@@ -59,6 +59,11 @@ export const getKitchenOrders = async ({ restaurantId }) => {
       status: {
         in: ["PLACED", "PREPARING", "READY"],
       },
+      OR: [
+        { source: "STAFF" },
+        { status: { in: ["PREPARING", "READY"] } },
+        { waiterConfirmedAt: { not: null } },
+      ],
     },
     include: orderInclude,
     orderBy: {
@@ -84,6 +89,7 @@ export const updateKitchenOrderStatus = async ({
       select: {
         id: true,
         status: true,
+        waiterConfirmedAt: true,
       },
     });
 
@@ -100,6 +106,10 @@ export const updateKitchenOrderStatus = async ({
       throw new Error("INVALID_ORDER_STATUS_TRANSITION");
     }
 
+    if (status === "PREPARING" && !order.waiterConfirmedAt) {
+      throw new Error("ORDER_NOT_WAITER_CONFIRMED");
+    }
+
     const timestamp = new Date();
 
     const result = await tx.order.updateMany({
@@ -107,6 +117,9 @@ export const updateKitchenOrderStatus = async ({
         id: orderId,
         restaurantId,
         status: order.status,
+        ...(status === "PREPARING" && {
+          waiterConfirmedAt: { not: null },
+        }),
       },
       data: {
         status,
@@ -164,6 +177,9 @@ export const bulkUpdateKitchenOrderStatus = async ({
         },
         restaurantId,
         status: expectedStatus,
+        ...(status === "PREPARING" && {
+          waiterConfirmedAt: { not: null },
+        }),
       },
       data: {
         status,

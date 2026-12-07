@@ -178,6 +178,7 @@ export const createOrder = async ({
             createdById,
             source,
             status: "PLACED",
+            waiterConfirmedAt: source === "STAFF" ? new Date() : null,
             subtotal,
             taxAmount,
             discountAmount,

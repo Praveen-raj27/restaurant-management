@@ -7,6 +7,7 @@ import {
   getWaiterCalls as fetchWaiterCalls,
   markWaiterCallHandled,
   claimWaiterOrder as claimOrder,
+  cancelWaiterOrder as cancelOrder,
   pickupWaiterOrder as pickupOrder,
   serveWaiterOrder as serveOrder,
   bulkClaimWaiterOrders as bulkClaimOrders,
@@ -293,6 +294,22 @@ export const claimOrderForWaiter = async (req, res, next) => {
       });
     }
 
+    next(error);
+  }
+};
+
+export const cancelOrderForWaiter = async (req, res, next) => {
+  try {
+    const order = await cancelOrder({
+      restaurantId: req.user.restaurantId,
+      orderId: req.params.orderId,
+      membershipId: req.user.membershipId,
+    });
+    return res.status(200).json({ success: true, message: "Order cancelled successfully", data: order });
+  } catch (error) {
+    if (error.message === "ORDER_NOT_CANCELLABLE") {
+      return res.status(409).json({ success: false, message: "Only placed orders can be cancelled before preparation begins" });
+    }
     next(error);
   }
 };

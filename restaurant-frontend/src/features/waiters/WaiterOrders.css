@@ -335,6 +335,13 @@
   background: #9b713f;
 }
 
+.waiter-order-action.action-cancel {
+  margin-top: 8px;
+  color: #a3322b;
+  background: #fff5f3;
+  border: 1px solid #e9c2bd;
+}
+
 .waiter-order-action:disabled {
   opacity: 0.6;
   cursor: not-allowed;
