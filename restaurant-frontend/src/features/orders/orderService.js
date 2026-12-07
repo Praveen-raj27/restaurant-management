@@ -10,9 +10,11 @@ const orderService = {
     const response = await api.get("/orders/recent");
     return response.data;
   },
-  // Fetch this week's popular menu items.
-  getPopularMenuItems: async () => {
-    const response = await api.get("/orders/popular-items");
+  // Fetch popular menu items for the selected analytics period.
+  getPopularMenuItems: async (period = "week") => {
+    const response = await api.get("/orders/popular-items", {
+      params: { period },
+    });
     return response.data;
   },
 };

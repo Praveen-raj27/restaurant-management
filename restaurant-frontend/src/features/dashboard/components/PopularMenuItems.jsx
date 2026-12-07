@@ -4,6 +4,7 @@ import orderService from "../../orders/orderService";
 
 function PopularMenuItems() {
   const [popularItems, setPopularItems] = useState([]);
+  const [period, setPeriod] = useState("week");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -12,7 +13,7 @@ function PopularMenuItems() {
       setLoading(true);
       setError("");
 
-      const response = await orderService.getPopularMenuItems();
+      const response = await orderService.getPopularMenuItems(period);
 
       setPopularItems(response.data || []);
     } catch (err) {
@@ -27,7 +28,7 @@ function PopularMenuItems() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [period]);
 
   useEffect(() => {
     fetchPopularItems();
@@ -38,8 +39,19 @@ function PopularMenuItems() {
       <div className="section-card-header">
         <div>
           <h3>Popular Menu Items</h3>
-          <p>Best-performing dishes this week</p>
+          <p>Best-performing dishes this {period}</p>
         </div>
+        <label className="popular-items-period-control">
+          <select
+            className="popular-items-period-select"
+            value={period}
+            onChange={(event) => setPeriod(event.target.value)}
+            aria-label="Popular menu period"
+          >
+            <option value="week">This week</option>
+            <option value="month">This month</option>
+          </select>
+        </label>
       </div>
 
       {loading ? (
@@ -53,7 +65,7 @@ function PopularMenuItems() {
         </div>
       ) : popularItems.length === 0 ? (
         <div className="popular-items-message">
-          No orders found for this week.
+          No orders found for this {period}.
         </div>
       ) : (
         <div className="popular-items-list">

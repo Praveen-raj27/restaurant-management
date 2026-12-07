@@ -122,6 +122,7 @@ export const listPopularMenuItems = async (req, res, next) => {
   try {
     const items = await getPopularMenuItems({
       restaurantId: req.user.restaurantId,
+      period: req.query.period === "month" ? "month" : "week",
     });
 
     return res.status(200).json({

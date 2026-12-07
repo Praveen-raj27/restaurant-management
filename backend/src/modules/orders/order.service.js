@@ -318,21 +318,23 @@ const getIndiaDateStart = (dateKey) => {
   );
 };
 
-export const getPopularMenuItems = async ({ restaurantId }) => {
+export const getPopularMenuItems = async ({ restaurantId, period = "week" }) => {
   const todayKey = getIndiaDateKey();
   const [year, month, day] = todayKey.split("-").map(Number);
 
   const todayUtc = new Date(Date.UTC(year, month - 1, day));
 
-  // Find Monday of the current week.
-  const daysSinceMonday = (todayUtc.getUTCDay() + 6) % 7;
+  let periodStart = todayUtc;
+  if (period === "month") {
+    periodStart = new Date(Date.UTC(year, month - 1, 1));
+  } else {
+    // Find Monday of the current week.
+    const daysSinceMonday = (todayUtc.getUTCDay() + 6) % 7;
+    periodStart = new Date(todayUtc);
+    periodStart.setUTCDate(periodStart.getUTCDate() - daysSinceMonday);
+  }
 
-  const monday = new Date(todayUtc);
-  monday.setUTCDate(monday.getUTCDate() - daysSinceMonday);
-
-  const startDate = getIndiaDateStart(
-    monday.toISOString().slice(0, 10)
-  );
+  const startDate = getIndiaDateStart(periodStart.toISOString().slice(0, 10));
 
   const endDate = getIndiaDateStart(todayKey) ;
   const tomorrowDate = new Date(endDate.getTime() + 24 * 60 * 60 * 1000);

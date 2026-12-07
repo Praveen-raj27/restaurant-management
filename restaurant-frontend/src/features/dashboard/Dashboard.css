@@ -692,6 +692,28 @@
   padding: 24px;
 }
 
+.popular-items-period-control {
+  flex: 0 0 auto;
+}
+
+.popular-items-period-select {
+  min-height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.popular-items-period-select:focus-visible {
+  outline: 3px solid rgba(173, 126, 76, 0.2);
+  outline-offset: 2px;
+}
+
 .popular-items-list {
   display: flex;
   flex-direction: column;
