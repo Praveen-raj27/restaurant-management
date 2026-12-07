@@ -1,0 +1,1066 @@
+/* Shared RESTORA visual system: ivory, charcoal, and bronze. */
+
+:root {
+  --color-background: #fff;
+  --color-surface: #faf9f6;
+  --color-sidebar: #fff;
+  --color-midnight: #2d2d2a;
+  --color-text-primary: #2d2d2a;
+  --color-text-secondary: #85847c;
+  --color-border: #e9e6de;
+  --color-copper: #ad7e4c;
+  --color-accent-soft: #f3ebdd;
+  --color-surface-muted: #fbfaf7;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-card: none;
+}
+
+:root body,
+:root body button,
+:root body input,
+:root body select,
+:root body textarea {
+  font-family: Manrope, sans-serif;
+}
+
+:root body #root * {
+  font-family: Manrope, sans-serif;
+}
+
+:root body button {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+:root body button:focus-visible,
+:root body a:focus-visible,
+:root body input:focus-visible,
+:root body select:focus-visible,
+:root body textarea:focus-visible {
+  outline: 3px solid rgba(153, 106, 63, 0.28);
+  outline-offset: 2px;
+}
+
+:root body button:disabled {
+  cursor: not-allowed;
+}
+
+/* Consistent bronze primary actions across staff screens. */
+:root body #root button.primary-button,
+:root body #root .login-page .login-button,
+:root body #root .register-form .login-button,
+:root body #root button.settings-save-button,
+:root body #root button.cashier-primary-button,
+:root body #root button.kitchen-action-button,
+:root body #root button.kitchen-bulk-action-button,
+:root body #root button.open-session-button,
+:root body #root .app .session-button.open-session-button,
+:root body #root button.waiter-order-action:not(.action-cancel),
+:root body #root button.waiter-bulk-action-button,
+:root body #root button.registration-success-button,
+:root body #root a.access-denied-button,
+:root body #root button.access-denied-button,
+:root body #root .app .primary-button,
+:root body #root .app .login-button,
+:root body #root .app .settings-save-button,
+:root body #root .app .cashier-primary-button,
+:root body #root .app .kitchen-action-button,
+:root body #root .app .waiter-order-action:not(.action-cancel),
+:root body #root .app .waiter-bulk-action-button,
+:root body #root .app .registration-success-button,
+:root body #root .app .access-denied-button {
+  min-height: 44px;
+  border: 1px solid #ad7e4c;
+  border-radius: 12px;
+  background: #ad7e4c;
+  color: #fff;
+  font-weight: 650;
+  box-shadow: none;
+}
+
+:root body #root button.primary-button:hover:not(:disabled),
+:root body #root .login-page .login-button:hover:not(:disabled),
+:root body #root .register-form .login-button:hover:not(:disabled),
+:root body #root button.settings-save-button:hover:not(:disabled),
+:root body #root button.cashier-primary-button:hover:not(:disabled),
+:root body #root button.kitchen-action-button:hover:not(:disabled),
+:root body #root button.kitchen-bulk-action-button:hover:not(:disabled),
+:root body #root button.open-session-button:hover:not(:disabled),
+:root body #root .app .session-button.open-session-button:hover:not(:disabled),
+:root body #root button.waiter-order-action:not(.action-cancel):hover:not(:disabled),
+:root body #root button.waiter-bulk-action-button:hover:not(:disabled),
+:root body #root button.registration-success-button:hover:not(:disabled),
+:root body #root a.access-denied-button:hover:not(:disabled),
+:root body #root button.access-denied-button:hover:not(:disabled),
+:root body #root .app .primary-button:hover:not(:disabled),
+:root body #root .app .login-button:hover:not(:disabled),
+:root body #root .app .settings-save-button:hover:not(:disabled),
+:root body #root .app .cashier-primary-button:hover:not(:disabled),
+:root body #root .app .kitchen-action-button:hover:not(:disabled),
+:root body #root .app .waiter-order-action:not(.action-cancel):hover:not(:disabled),
+:root body #root .app .waiter-bulk-action-button:hover:not(:disabled),
+:root body #root .app .registration-success-button:hover:not(:disabled),
+:root body #root .app .access-denied-button:hover:not(:disabled) {
+  border-color: #966a40;
+  background: #966a40;
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(91, 63, 34, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Outlined and refresh controls. */
+:root body #root .app .secondary-button,
+:root body #root .app .app-refresh-button,
+:root body #root .app .cashier-refresh-button,
+:root body #root .app .cashier-secondary-button,
+:root body #root .app .kitchen-refresh-button,
+:root body #root .app .kitchen-clear-selection-button,
+:root body #root .app .waiter-call-card button,
+:root body #root .app .waiter-refresh-button,
+:root body #root .app .refresh-orders-button,
+:root body #root .app .occupancy-refresh-button,
+:root body #root .app .import-refresh-button {
+  min-height: 42px;
+  border: 1px solid #e3dfd6;
+  border-radius: 12px;
+  background: #fff;
+  color: #45443f;
+  box-shadow: none;
+}
+
+:root body #root .app .secondary-button:hover:not(:disabled),
+:root body #root .app .app-refresh-button:hover:not(:disabled),
+:root body #root .app .cashier-refresh-button:hover:not(:disabled),
+:root body #root .app .cashier-secondary-button:hover:not(:disabled),
+:root body #root .app .kitchen-refresh-button:hover:not(:disabled),
+:root body #root .app .kitchen-clear-selection-button:hover:not(:disabled),
+:root body #root .app .waiter-call-card button:hover:not(:disabled),
+:root body #root .app .waiter-refresh-button:hover:not(:disabled),
+:root body #root .app .refresh-orders-button:hover:not(:disabled),
+:root body #root .app .occupancy-refresh-button:hover:not(:disabled),
+:root body #root .app .import-refresh-button:hover:not(:disabled) {
+  border-color: #c8a57e;
+  background: #faf8f3;
+  color: #805b36;
+}
+
+:root body #root .app .cashier-method-button,
+:root body #root .app .category-action-button,
+:root body #root .app .import-action-button,
+:root body #root .app .employee-action-button,
+:root body #root .app .item-action-button,
+:root body #root .app .table-icon-button,
+:root body #root .app .session-button,
+:root body #root .app .add-variant-button,
+:root body #root .app .remove-variant-button,
+:root body #root .app .cashier-print-bill-button {
+  border-radius: 10px;
+}
+
+:root body #root .app .cashier-print-bill-button {
+  border-color: #e3dfd6;
+  background: #fff;
+  color: #45443f;
+}
+
+:root body #root .app .cashier-print-bill-button:hover:not(:disabled) {
+  border-color: #c8a57e;
+  background: #faf8f3;
+  color: #805b36;
+}
+
+:root body #root .app .import-action-button,
+:root body #root .app .cashier-method-button,
+:root body #root .app .session-button,
+:root body #root .app .add-variant-button,
+:root body #root .app .remove-variant-button {
+  border-color: #e3dfd6;
+  background: #fff;
+  color: #58574f;
+}
+
+:root body #root .app .import-action-button:hover:not(:disabled),
+:root body #root .app .cashier-method-button:hover:not(:disabled),
+:root body #root .app .session-button:hover:not(:disabled),
+:root body #root .app .add-variant-button:hover:not(:disabled),
+:root body #root .app .remove-variant-button:hover:not(:disabled) {
+  border-color: #c8a57e;
+  background: #faf8f3;
+  color: #805b36;
+}
+
+/* Selected tabs and payment choices use a soft bronze surface. */
+:root body #root .app .cashier-queue-tabs button.active,
+:root body #root .app .cashier-method-button.active,
+:root body #root .app .nav-link.active {
+  border-color: #e4d5c1;
+  background: #f3ebdd;
+  color: #795735;
+}
+
+/* Calm, low contrast icon and destructive controls. */
+:root body #root .app .cashier-icon-button,
+:root body #root .app .employee-action-button,
+:root body #root .app .item-action-button,
+:root body #root .app .table-icon-button,
+:root body #root .app .notification-button,
+:root body #root .app .mark-all-read-button,
+:root body #root .app .notification-close-button,
+:root body #root .app .profile-button {
+  border-radius: 10px;
+}
+
+:root body #root .app .notification-read-button,
+:root body #root .app .mark-all-read-button,
+:root body #root .app .notification-close-button,
+:root body #root .app .profile-logout-button,
+:root body #root .app .mobile-menu-button {
+  border-radius: 10px;
+}
+
+:root body #root .app .danger-button,
+:root body #root .app .delete-confirm-button,
+:root body #root .app .table-delete-button,
+:root body #root .app .waiter-order-action.action-cancel {
+  border-radius: 12px;
+}
+
+/* Normalize form controls across staff workflows. */
+:root body #root .app input:not([type="checkbox"]):not([type="radio"]),
+:root body #root .app select,
+:root body #root .app textarea {
+  border-color: #e4e0d8;
+  border-radius: 11px;
+  background-color: #fff;
+  color: #2d2d2a;
+}
+
+:root body #root .app input:focus,
+:root body #root .app select:focus,
+:root body #root .app textarea:focus {
+  border-color: #b8946d;
+  box-shadow: 0 0 0 3px rgba(153, 106, 63, 0.1);
+}
+
+/* Guest ordering follows the same palette, including bespoke controls. */
+:root body #root .guest-page {
+  --guest-navy: #2d2d2a;
+  --guest-navy-2: #41403b;
+  --guest-blue: #6f6b61;
+  --guest-blue-soft: #f2efe8;
+  --guest-gold: #c4a074;
+  --guest-gold-deep: #996a3f;
+  --guest-ivory: #f6f5f1;
+  --guest-white: #fff;
+  --guest-ink: #2d2d2a;
+  --guest-muted: #85847c;
+  --guest-border: #e9e6de;
+  background: #f6f5f1;
+  color: #2d2d2a;
+}
+
+:root body #root .guest-page .guest-menu-heading {
+  border-color: #e9e6de;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 88% 12%, rgba(196, 160, 116, 0.12), transparent 35%),
+    linear-gradient(120deg, #fff 0%, #faf9f6 100%);
+  box-shadow: 0 4px 20px rgba(45, 45, 42, 0.04);
+}
+
+:root body #root .guest-page .guest-menu-heading h2 {
+  color: #2d2d2a;
+}
+
+:root body #root .guest-page .guest-menu-heading > span,
+:root body #root .guest-page .guest-category-heading::before {
+  color: #996a3f;
+}
+
+:root body #root .guest-page .guest-menu-heading::before,
+:root body #root .guest-page .guest-menu-heading::after {
+  border-color: rgba(153, 106, 63, 0.1);
+  box-shadow: none;
+}
+
+:root body #root .guest-page .guest-menu-item {
+  border-color: #e9e6de;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(45, 45, 42, 0.035);
+}
+
+:root body #root .guest-page .guest-menu-item:hover {
+  border-color: #c8a57e;
+  box-shadow: 0 8px 20px rgba(45, 45, 42, 0.07);
+}
+
+:root body #root .guest-page .guest-billing-panel {
+  border-color: #e9e6de;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 3px 18px rgba(45, 45, 42, 0.045);
+}
+
+:root body #root .guest-page .guest-billing-icon,
+:root body #root .guest-page .guest-bill-method-icon {
+  border-color: #eee5d8;
+  border-radius: 14px;
+  background: #f5f0e7;
+  color: #996a3f;
+  box-shadow: none;
+}
+
+:root body #root .guest-page .guest-bill-method-modal {
+  border-color: #e9e6de;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 54px rgba(45, 45, 42, 0.16);
+}
+
+:root body #root .guest-page .guest-bill-method-actions .guest-bill-method-cancel {
+  border: 1px solid #e3dfd6;
+  border-radius: 11px;
+  background: #fff;
+  color: #45443f;
+}
+
+:root body #root .guest-page .guest-bill-method-actions .guest-bill-method-submit {
+  border: 1px solid #ad7e4c;
+  border-radius: 11px;
+  background: #ad7e4c;
+  color: #fff;
+}
+
+:root body #root .guest-page .guest-item-placeholder {
+  background: #f3f1eb;
+  color: #9b8b76;
+}
+
+:root body #root .guest-page .guest-footer {
+  border-top-color: #e9e6de;
+  background: #fff;
+  color: #85847c;
+}
+
+:root body #root .guest-page .guest-category-popup-header {
+  border-bottom-color: #e9e6de;
+  background: #faf9f6;
+  color: #2d2d2a;
+}
+
+:root body #root .guest-page .guest-category-popup-header button {
+  border-color: #e9e6de;
+  background: #fff;
+  color: #6f6b61;
+}
+
+:root body #root .guest-page .guest-add-button,
+:root body #root .guest-page .guest-checkout-button,
+:root body #root .guest-page .guest-cart-bar,
+:root body #root .guest-page .guest-billing-button,
+:root body #root .guest-page .guest-waiter-call-button,
+:root body #root .guest-page .guest-retry-button {
+  border: 1px solid #ad7e4c !important;
+  border-radius: 12px !important;
+  background: #ad7e4c !important;
+  color: #fff !important;
+  font-weight: 650;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root body #root .guest-page .guest-add-button {
+  min-height: 38px;
+  padding: 0 15px;
+}
+
+:root body #root .guest-page .guest-add-button::before {
+  display: none;
+}
+
+:root body #root .guest-page .guest-checkout-button,
+:root body #root .guest-page .guest-cart-bar,
+:root body #root .guest-page .guest-billing-button,
+:root body #root .guest-page .guest-waiter-call-button {
+  min-height: 48px;
+  border-radius: 14px !important;
+}
+
+:root body #root .guest-page .guest-add-button:hover:not(:disabled),
+:root body #root .guest-page .guest-checkout-button:hover:not(:disabled),
+:root body #root .guest-page .guest-cart-bar:hover,
+:root body #root .guest-page .guest-billing-button:hover:not(:disabled),
+:root body #root .guest-page .guest-waiter-call-button:hover:not(:disabled),
+:root body #root .guest-page .guest-retry-button:hover:not(:disabled) {
+  border-color: #8b6038 !important;
+  background: #8b6038 !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(85, 61, 38, 0.14) !important;
+  transform: translateY(-1px);
+}
+
+:root body #root .guest-page .guest-category-float-button {
+  border: 1px solid #e9e6de !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  color: #996a3f !important;
+  box-shadow: 0 5px 18px rgba(45, 45, 42, 0.1) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root body #root .guest-page .guest-category-float-button:hover {
+  background: #f3ebdd !important;
+  color: #805b36 !important;
+}
+
+:root body #root .guest-page .guest-cart-bar:hover {
+  transform: translate(-50%, -1px);
+}
+
+:root body #root .guest-page .guest-tracking-expand-button,
+:root body #root .guest-page .guest-tracking-compact-refresh,
+:root body #root .guest-page .guest-search-clear,
+:root body #root .guest-page .guest-category-popup-list button,
+:root body #root .guest-page .guest-bill-method-actions .guest-bill-method-cancel {
+  border-radius: 10px;
+  color: #5b5952;
+}
+
+:root body #root .guest-page .guest-tracking-expand-button,
+:root body #root .guest-page .guest-tracking-compact-refresh {
+  border-color: #e3dfd6;
+  background: #fff;
+}
+
+:root body #root .guest-page .guest-tracking-expand-button:hover,
+:root body #root .guest-page .guest-tracking-compact-refresh:hover {
+  border-color: #c8a57e;
+  background: #faf8f3;
+  color: #805b36;
+}
+
+:root body #root .guest-page .guest-quantity-control {
+  border-color: #e9e6de;
+  border-radius: 10px;
+  background: #faf9f6;
+}
+
+:root body #root .guest-page .guest-quantity-control button {
+  border-radius: 8px;
+  background: #f0eee8;
+  color: #2d2d2a;
+}
+
+:root body #root .guest-page .guest-quantity-control button:hover {
+  background: #f3ebdd;
+  color: #805b36;
+}
+
+:root body #root .guest-page .guest-payment-options button,
+:root body #root .guest-page .guest-bill-method-options button {
+  border-color: #e9e6de;
+  border-radius: 12px;
+  color: #45443f;
+  background: #fff;
+}
+
+:root body #root .guest-page .guest-payment-options button.selected,
+:root body #root .guest-page .guest-bill-method-options button.selected {
+  border-color: #c8a57e;
+  background: #f7f1e7;
+  color: #795735;
+  box-shadow: inset 0 0 0 1px rgba(153, 106, 63, 0.08);
+}
+
+/* One quiet, warm card treatment across operations and guest pages. */
+:root body #root .app :is(
+  .stat-card, .dashboard-card, .chart-card, .revenue-chart-card,
+  .recent-orders-card, .table-occupancy-card, .kitchen-summary-card,
+  .popular-items-card, .employees-card, .categories-card, .items-card,
+  .import-history-card, .kitchen-order-card, .waiter-orders-summary-card,
+  .waiter-order-card, .waiter-bulk-action-card, .waiter-calls-panel,
+  .cashier-summary-card, .cashier-panel, .cashier-request-card,
+  .cashier-qr-card, .waiter-stat-card, .settings-card, .tables-summary-card,
+  .table-mobile-card, .employee-modal, .category-modal, .item-modal,
+  .table-modal, .table-confirm-modal
+),
+:root body #root .guest-page :is(
+  .guest-menu-item, .guest-table-info, .guest-billing-panel,
+  .guest-tracking-card, .guest-tracking-history, .guest-session-closed-card
+) {
+  border: 1px solid #eceae4;
+  border-radius: 16px;
+  background: #faf9f6;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+:root body #root .app,
+:root body #root .app .main-content,
+:root body #root .app .page-content,
+:root body #root .guest-page {
+  background-color: #fff;
+}
+
+:root body #root .app :is(
+  .stat-card, .dashboard-card, .chart-card, .revenue-chart-card,
+  .recent-orders-card, .table-occupancy-card, .kitchen-summary-card,
+  .popular-items-card, .employees-card, .categories-card, .items-card,
+  .import-history-card, .kitchen-order-card, .waiter-orders-summary-card,
+  .waiter-order-card, .waiter-bulk-action-card, .waiter-calls-panel,
+  .cashier-summary-card, .cashier-panel, .cashier-request-card,
+  .cashier-qr-card, .waiter-stat-card, .settings-card, .tables-summary-card,
+  .table-mobile-card
+) {
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+/* The active guest order is a clean timeline on the page, not a nested card. */
+:root body #root .guest-page .guest-tracking-section {
+  width: min(616px, calc(100% - 40px));
+  margin: 54px auto 64px;
+}
+
+:root body #root .guest-page .guest-tracking-heading {
+  margin: 0 0 30px;
+  padding: 0 0 24px;
+  border-bottom: 2px solid #f0eee8;
+}
+
+:root body #root .guest-page .guest-tracking-heading > div > span {
+  color: #ad7e4c;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+:root body #root .guest-page .guest-tracking-heading h2 {
+  margin: 16px 0 14px;
+  color: #2d2d2a;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+:root body #root .guest-page .guest-tracking-heading p {
+  color: #85847c;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+:root body #root .guest-page .guest-tracking-heading .live-connection-status {
+  display: none;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest {
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest::before,
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-card-header,
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-order-info,
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-items,
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-pending-confirmation {
+  display: none;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  min-height: 114px;
+  padding: 0;
+  opacity: 1;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+  left: 28px;
+  top: 57px;
+  width: 2px;
+  height: 57px;
+  border: 0;
+  background: #bd8951;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-icon {
+  z-index: 1;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 2px solid #e9e6de;
+  border-radius: 50%;
+  background: #f2f0eb;
+  color: #aaa69a;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step.completed .guest-tracking-step-icon {
+  border-color: #ead6bb;
+  background: #f5eddf;
+  color: #9d7140;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step.active .guest-tracking-step-icon {
+  border-color: #ad7e4c;
+  background: #ad7e4c;
+  color: #fff;
+  box-shadow: 0 0 0 8px #f7f4ef;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content {
+  padding: 5px 0 0;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content strong {
+  color: #2d2d2a;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+  margin-top: 6px;
+  color: #85847c;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(.completed):not(.active) .guest-tracking-step-content strong,
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(.completed):not(.active) .guest-tracking-step-content span {
+  color: #c3beb4;
+}
+
+:root body #root .guest-page .guest-tracking-status-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: #f5f0e7;
+  color: #946a3e;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:root body #root .guest-page .guest-tracking-status-note svg {
+  flex: 0 0 auto;
+}
+
+:root body #root .guest-page .guest-tracking-card-compact {
+  border: 1px solid #eceae4;
+  border-radius: 16px;
+  background: #faf9f6;
+  box-shadow: none;
+}
+
+@media (max-width: 600px) {
+  :root body #root .guest-page .guest-tracking-section {
+    width: calc(100% - 32px);
+    margin: 36px auto 48px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step {
+    grid-template-columns: 50px minmax(0, 1fr);
+    gap: 16px;
+    min-height: 104px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-icon {
+    width: 50px;
+    height: 50px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+    left: 24px;
+    top: 50px;
+    height: 54px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content strong {
+    font-size: 18px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+    font-size: 15px;
+  }
+}
+
+/* Bring page headings onto the same restrained type scale. */
+:root body #root .app :is(
+  .page-content h1, .page-heading h1, .dashboard-header h1,
+  .employees-header h1, .categories-header h1, .items-header h1,
+  .menu-import-header h1, .cashier-header h1, .waiter-orders-header h1,
+  .tables-page-header h1, .settings-page-header h1
+) {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+:root body #root .app :is(h2, h3) {
+  letter-spacing: -0.02em;
+}
+
+:root body #root .guest-page .guest-tracking-heading h2 {
+  font-size: clamp(28px, 3.7vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content strong {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+  font-size: 14px;
+}
+
+:root body #root .guest-page .guest-category-navigation {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  outline: none !important;
+}
+
+:root body #root .guest-page .guest-category-navigation::before,
+:root body #root .guest-page .guest-category-navigation::after {
+  display: none !important;
+  content: none !important;
+}
+
+:root body #root .guest-page .guest-category-float-button {
+  border: 1px solid #e9e6de !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  color: #996a3f !important;
+  box-shadow: 0 6px 18px rgba(45, 45, 42, 0.1) !important;
+}
+
+/* Bring the next timeline icon closer without breaking its connector. */
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step {
+  min-height: 82px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+  top: 52px;
+  height: 30px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content {
+  gap: 3px;
+  padding: 2px 0 0 !important;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+  margin-top: 0;
+}
+
+:root body #root .guest-page .guest-tracking-status-note {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step {
+    min-height: 74px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+    top: 46px;
+    height: 28px;
+  }
+}
+
+/* Final guest overrides: GuestMenu.css contains legacy !important glass rules. */
+:root body #root .guest-page {
+  background: #fff !important;
+  background-color: #fff !important;
+  color: #2d2d2a !important;
+}
+
+:root body #root .guest-page .guest-menu-content {
+  background: #fff !important;
+}
+
+:root body #root .guest-page .guest-menu-heading {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root body #root .guest-page .guest-menu-item {
+  border: 1px solid #eceae4 !important;
+  border-radius: 16px !important;
+  background: #faf9f6 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root body #root .guest-page .guest-menu-item:hover {
+  border-color: #ded8cd !important;
+  background: #faf9f6 !important;
+  box-shadow: none !important;
+  transform: translateY(-2px);
+}
+
+:root body #root .guest-page .guest-category-navigation,
+:root body #root .guest-page .guest-category-popup {
+  border-color: #eceae4 !important;
+  background: #fff !important;
+  box-shadow: 0 8px 24px rgba(45, 45, 42, 0.08) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest {
+  overflow: visible;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest::before {
+  display: none !important;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-timeline {
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+  border: 0 !important;
+}
+
+:root body #root .guest-page .guest-tracking-status-note {
+  border: 0;
+  background: #f3eee5 !important;
+}
+
+:root body #root .guest-page .guest-tracking-card-compact {
+  border: 1px solid #eceae4 !important;
+  border-radius: 16px !important;
+  background: #faf9f6 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (max-width: 600px) {
+  :root body #root .guest-page .guest-tracking-card-latest {
+    padding: 0;
+  }
+}
+
+/* Final typography and floating-control refinements. */
+:root body #root .app :is(
+  .page-content h1, .page-heading h1, .dashboard-header h1,
+  .employees-header h1, .categories-header h1, .items-header h1,
+  .menu-import-header h1, .cashier-header h1, .waiter-orders-header h1,
+  .tables-page-header h1, .settings-page-header h1
+) {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+:root body #root .app :is(h2, h3) {
+  letter-spacing: -0.02em;
+}
+
+:root body #root .guest-page .guest-tracking-heading h2 {
+  font-size: clamp(28px, 3.7vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content strong {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+  font-size: 14px;
+}
+
+:root body #root .guest-page .guest-category-navigation {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  outline: none !important;
+}
+
+:root body #root .guest-page .guest-category-navigation::before,
+:root body #root .guest-page .guest-category-navigation::after {
+  display: none !important;
+  content: none !important;
+}
+
+:root body #root .guest-page .guest-category-float-button {
+  border: 1px solid #e9e6de !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  color: #996a3f !important;
+  box-shadow: 0 6px 18px rgba(45, 45, 42, 0.1) !important;
+}
+
+/* Compact tracking composition inspired by the framed reference layout. */
+:root body #root .guest-page .guest-tracking-section {
+  width: min(984px, calc(100% - 40px));
+  margin: 44px auto 56px;
+  padding: 42px 40px 46px;
+  border: 1px solid #e9e6de;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 16px 44px rgba(45, 45, 42, 0.055);
+}
+
+:root body #root .guest-page .guest-tracking-heading,
+:root body #root .guest-page .guest-tracking-list {
+  width: min(616px, 100%);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+:root body #root .guest-page .guest-tracking-heading {
+  margin-bottom: 26px;
+  padding-bottom: 20px;
+}
+
+:root body #root .guest-page .guest-tracking-heading h2 {
+  margin: 13px 0 11px;
+  font-size: clamp(30px, 4vw, 40px);
+}
+
+:root body #root .guest-page .guest-tracking-heading p {
+  font-size: 16px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step {
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 18px;
+  min-height: 100px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+  left: 25px;
+  top: 52px;
+  height: 48px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-icon {
+  width: 52px;
+  height: 52px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step.active .guest-tracking-step-icon {
+  box-shadow: 0 0 0 7px #f7f4ef;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content {
+  padding-top: 4px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content strong {
+  font-size: 19px;
+}
+
+:root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+  margin-top: 5px;
+  font-size: 15px;
+}
+
+:root body #root .guest-page .guest-tracking-status-note {
+  margin-top: 3px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  font-size: 15px;
+}
+
+@media (max-width: 600px) {
+  :root body #root .guest-page .guest-tracking-section {
+    width: calc(100% - 28px);
+    margin: 26px auto 36px;
+    padding: 26px 18px 28px;
+    border-radius: 20px;
+  }
+
+  :root body #root .guest-page .guest-tracking-heading {
+    margin-bottom: 22px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 14px;
+    min-height: 90px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step:not(:last-child)::after {
+    left: 22px;
+    top: 46px;
+    height: 44px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content strong {
+    font-size: 17px;
+  }
+
+  :root body #root .guest-page .guest-tracking-card-latest .guest-tracking-step-content span {
+    font-size: 14px;
+  }
+}

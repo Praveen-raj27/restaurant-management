@@ -148,36 +148,36 @@ const formatTimelineDate = (value) => {
 const timelineSteps = [
   {
     status: "PLACED",
-    label: "Order placed",
+    label: "Order confirmed",
     description: "Your order has been received.",
-    icon: ClipboardCheck,
+    icon: CheckCircle2,
     timestampKey: "placedAt",
   },
   {
+    status: "WAITER_CONFIRMED",
+    label: "Waiter assigned",
+    description: "Your waiter has claimed the order.",
+    icon: CheckCircle2,
+    timestampKey: "waiterConfirmedAt",
+  },
+  {
     status: "PREPARING",
-    label: "Preparing",
-    description: "The kitchen is preparing your food.",
+    label: "Preparing your food",
+    description: "Kitchen is preparing your dishes.",
     icon: ChefHat,
     timestampKey: "preparingAt",
   },
   {
     status: "READY",
-    label: "Ready",
-    description: "Your food is ready.",
+    label: "Food is ready",
+    description: "Your order will be served shortly.",
     icon: Bell,
     timestampKey: "readyAt",
   },
   {
-    status: "PICKED_UP",
-    label: "Picked up",
-    description: "Your order has been picked up by the waiter.",
-    icon: Package,
-    timestampKey: "pickedUpAt",
-  },
-  {
     status: "SERVED",
-    label: "Served",
-    description: "Your order has been served. Enjoy your meal!",
+    label: "Served at your table",
+    description: "Enjoy your meal!",
     icon: CheckCircle2,
     timestampKey: "servedAt",
   },
@@ -959,9 +959,11 @@ function GuestMenu() {
   };
 
   const renderOrderTimeline = (order) => {
-    const currentIndex = timelineSteps.findIndex(
-      (step) => step.status === order.status,
-    );
+    const currentIndex = order.status === "SERVED" ? timelineSteps.length - 1
+      : order.status === "READY" ? 3
+        : order.status === "PICKED_UP" ? 4
+          : order.status === "PREPARING" ? 2
+            : order.waiterConfirmedAt ? 2 : 1;
 
     const isCancelled = order.status === "CANCELLED";
 
@@ -980,9 +982,13 @@ function GuestMenu() {
           </div>
         ) : (
           timelineSteps.map((step, index) => {
-            const Icon = step.icon;
-            const completed = currentIndex >= index;
-            const active = currentIndex === index;
+            const completed = order.status === "SERVED" || index < currentIndex;
+            const active = index === currentIndex && order.status !== "SERVED";
+            const Icon = completed
+              ? CheckCircle2
+              : active && step.status !== "WAITER_CONFIRMED"
+                ? step.icon
+                : Clock;
             const timestamp = order[step.timestampKey];
 
             return (
@@ -998,7 +1004,9 @@ function GuestMenu() {
 
                 <div className="guest-tracking-step-content">
                   <strong>{step.label}</strong>
-                  <span>{step.description}</span>
+                  <span>{step.status === "WAITER_CONFIRMED" && !order.waiterConfirmedAt
+                    ? "Your waiter will confirm the order and table."
+                    : step.description}</span>
 
                   {timestamp && (
                     <small>{formatTimelineDate(timestamp)}</small>
@@ -1221,6 +1229,12 @@ function GuestMenu() {
             )}
 
             {order.status && renderOrderTimeline(order)}
+            {!compact && order.status === "PREPARING" && (
+              <div className="guest-tracking-status-note">
+                <ChefHat size={22} />
+                <span>Your food is being prepared with care.</span>
+              </div>
+            )}
           </>
         )}
       </article>
@@ -1469,9 +1483,16 @@ function GuestMenu() {
         <section className="guest-tracking-section">
           <div className="guest-tracking-heading">
             <div>
-              <span>YOUR ORDERS</span>
-              <h2>Order tracking</h2>
-              <p>Follow the progress of orders placed from this browser.</p>
+              <span>YOUR ORDER</span>
+              <h2>
+                Order #{latestTrackedOrder?.orderId.slice(0, 8).toUpperCase()}
+              </h2>
+              <p>
+                Table {latestTrackedOrder?.order?.table?.tableNumber ?? table.tableNumber}
+                {Array.isArray(latestTrackedOrder?.order?.items) && latestTrackedOrder.order.items.length > 0
+                  ? ` · ${latestTrackedOrder.order.items.map((item) => item.itemName).join(", ")}`
+                  : ""}
+              </p>
 
               <small
                 className={`live-connection-status ${
@@ -1496,10 +1517,6 @@ function GuestMenu() {
           <div className="guest-tracking-list">
             {latestTrackedOrder && (
               <div className="guest-tracking-latest">
-                <div className="guest-tracking-group-heading">
-                  <span>LATEST ORDER</span>
-                </div>
-
                 {renderTrackingCard(latestTrackedOrder)}
               </div>
             )}

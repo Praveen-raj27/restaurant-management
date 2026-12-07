@@ -15,7 +15,7 @@ body {
 }
 
 /* ================================
-   Sidebar — Original Midnight theme
+   Sidebar — warm ivory workspace
 ================================ */
 
 .sidebar {
@@ -27,8 +27,9 @@ body {
   width: 260px;
   min-height: 100vh;
   padding: 28px 16px 20px;
-  background: var(--color-midnight);
-  color: var(--color-text-inverse);
+  background: var(--color-sidebar);
+  color: var(--color-text-primary);
+  border-right: 1px solid var(--color-border);
   transition: transform 0.25s ease;
 }
 
@@ -37,7 +38,7 @@ body {
   align-items: center;
   gap: 12px;
   padding: 0 8px 30px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .brand-icon {
@@ -48,13 +49,13 @@ body {
   flex-shrink: 0;
   border-radius: 12px;
   background: var(--color-copper);
-  color: var(--color-midnight);
+  color: #fff;
   font-size: 22px;
   font-weight: 800;
 }
 
 .brand h2 {
-  color: var(--color-text-inverse);
+  color: var(--color-text-primary);
   font-size: 19px;
   font-weight: 700;
 }
@@ -62,13 +63,13 @@ body {
 .brand span {
   display: block;
   margin-top: 4px;
-  color: #B5BDC6;
+  color: var(--color-text-secondary);
   font-size: 11px;
 }
 
 .sidebar-placeholder {
   margin-top: 30px;
-  color: #AAB3BD;
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 
@@ -85,7 +86,7 @@ body {
 
 .nav-section-label {
   margin: 0 0 12px 12px;
-  color: #8995A2;
+  color: #9B998F;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -100,20 +101,20 @@ body {
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 8px;
-  color: #B8C1CA;
+  color: #696860;
   font-size: 13px;
   font-weight: 500;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #FFFFFF;
+  background: #F1EFE9;
+  color: var(--color-text-primary);
 }
 
 .nav-link.active {
-  background: rgba(197, 139, 90, 0.17);
-  color: #E5B58C;
+  background: #F1E8D9;
+  color: #825B35;
 }
 
 .nav-link.active svg {
@@ -127,13 +128,13 @@ body {
   flex-direction: column;
   gap: 5px;
   padding: 18px 12px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  color: #8995A2;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
   font-size: 10px;
 }
 
 .sidebar-footer span:first-child {
-  color: #C58B5A;
+  color: var(--color-copper);
   font-weight: 700;
   letter-spacing: 1px;
 }
@@ -145,7 +146,7 @@ body {
   margin-left: auto;
   border: none;
   background: transparent;
-  color: #FFFFFF;
+  color: var(--color-text-primary);
   cursor: pointer;
 }
 
@@ -162,7 +163,7 @@ body {
     height: 100dvh;
     min-height: 100dvh;
     overflow-y: auto;
-    background: var(--color-midnight);
+    background: var(--color-sidebar);
     transform: translateX(-100%);
   }
 
@@ -196,8 +197,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: rgba(255, 255, 255, 0.76);
-  border-bottom: 1px solid rgba(37, 53, 47, 0.09);
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--color-border);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 }
@@ -261,8 +262,15 @@ body {
 
 .page-content {
   min-height: calc(100vh - 76px);
-  padding: 36px;
+  padding: 40px;
   display: flex;
+}
+
+.page-content h1,
+.dashboard-header h1,
+.page-heading h1 {
+  color: var(--color-text-primary);
+  letter-spacing: -0.045em;
 }
 
 .page-content h1 {
@@ -351,10 +359,10 @@ body {
   z-index: 1100;
   width: 290px;
   padding: 12px;
-  border: 1px solid rgba(37, 53, 47, 0.1);
-  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: 0 12px 35px rgba(37, 53, 47, 0.1);
+  box-shadow: 0 16px 42px rgba(45, 45, 42, 0.09);
   animation: profile-dropdown-enter 0.18s ease;
 }
 
@@ -575,7 +583,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  border-bottom: 1px solid rgba(37, 53, 47, 0.09);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .notification-dropdown-header > div:first-child {

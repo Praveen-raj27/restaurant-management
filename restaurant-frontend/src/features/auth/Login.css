@@ -10,8 +10,8 @@
   width: 48%;
   min-height: 100vh;
   padding: 44px 56px;
-  background: var(--color-midnight);
-  color: #FFFFFF;
+  background: #F1EFE9;
+  color: var(--color-text-primary);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -63,13 +63,13 @@
 .login-brand-content p {
   max-width: 410px;
   margin-top: 24px;
-  color: #C1C8D0;
+  color: var(--color-text-secondary);
   font-size: 15px;
   line-height: 1.8;
 }
 
 .login-brand-footer {
-  color: #A7B0BA;
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 

@@ -1,22 +1,18 @@
 
-/* =========================================================
-   RESTORA — MIDNIGHT ROYALE
-   Complete guest menu stylesheet
-   Palette: Midnight Navy / Royal Blue / Warm Gold / Ivory
-   ========================================================= */
+/* RESTORA premium guest experience: ivory, charcoal, and bronze. */
 
 .guest-page {
-  --guest-navy: #101b35;
-  --guest-navy-2: #172746;
-  --guest-blue: #233b68;
-  --guest-blue-soft: #eaf0fa;
-  --guest-gold: #e9b96e;
-  --guest-gold-deep: #bd8842;
-  --guest-ivory: #f8f6f0;
+  --guest-navy: #2d2d2a;
+  --guest-navy-2: #41403b;
+  --guest-blue: #777267;
+  --guest-blue-soft: #f2efe8;
+  --guest-gold: #c4a074;
+  --guest-gold-deep: #996a3f;
+  --guest-ivory: #f6f5f1;
   --guest-white: #ffffff;
-  --guest-ink: #18243a;
-  --guest-muted: #758096;
-  --guest-border: #e6e4dc;
+  --guest-ink: #2d2d2a;
+  --guest-muted: #85847c;
+  --guest-border: #e9e6de;
   min-height: 100vh;
   padding-top: 82px;
   background: var(--guest-ivory);
@@ -436,6 +432,74 @@
 @media (max-width: 480px) {
   .guest-bill-method-modal { padding: 21px 18px; border-radius: 17px; }
   .guest-bill-method-modal h2 { font-size: 20px; }
+}
+
+/* Premium light header and restrained bronze accents. */
+.guest-page .guest-header {
+  color: var(--guest-ink);
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--guest-border);
+  box-shadow: 0 4px 18px rgba(45, 45, 42, 0.045);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.guest-page .guest-header h1 {
+  color: var(--guest-ink);
+}
+
+.guest-page .guest-header p {
+  color: var(--guest-muted);
+}
+
+.guest-page .guest-brand-icon {
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--guest-gold-deep);
+  box-shadow: none;
+}
+
+.guest-page .guest-header .guest-search-wrapper {
+  border-color: var(--guest-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.guest-page .guest-header .guest-search-wrapper > svg {
+  color: var(--guest-muted);
+}
+
+.guest-page .guest-header .guest-search-input {
+  color: var(--guest-ink);
+}
+
+.guest-page .guest-header .guest-search-input::placeholder {
+  color: #a09e96;
+}
+
+.guest-page .guest-header .guest-search-clear {
+  background: var(--guest-ivory);
+  color: var(--guest-muted);
+}
+
+.guest-page .guest-header .guest-search-wrapper:focus-within {
+  border-color: var(--guest-gold-deep);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(168, 120, 70, 0.12);
+}
+
+.guest-page .guest-session-closed-card h1 {
+  color: var(--guest-ink);
+}
+
+.guest-page .guest-session-closed-card p {
+  color: var(--guest-muted);
+}
+
+.guest-page .guest-session-closed-card p strong {
+  color: var(--guest-ink);
 }
 
 @media (max-width: 600px) {
