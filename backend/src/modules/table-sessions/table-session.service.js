@@ -1,7 +1,10 @@
 
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
-import { emitGuestTableSessionClosed } from "../../config/socket.js";
+import {
+  emitGuestTableSessionClosed,
+  emitRestaurantTableUpdated,
+} from "../../config/socket.js";
 
 // Staff manually opens a table session.
 export const openTableSession = async ({
@@ -9,7 +12,7 @@ export const openTableSession = async ({
   tableId,
   openedById,
 }) => {
-  return withTransactionRetry(() =>
+  const session = await withTransactionRetry(() =>
     prisma.$transaction(
       async (tx) => {
         const table = await tx.restaurantTable.findFirst({
@@ -81,6 +84,9 @@ export const openTableSession = async ({
       { isolationLevel: "Serializable" }
     )
   );
+
+  emitRestaurantTableUpdated({ restaurantId, tableId, action: "session-opened" });
+  return session;
 };
 
 // QR guest opens a session automatically or reuses an existing one.
@@ -88,7 +94,8 @@ export const getOrOpenTableSession = async ({
   restaurantId,
   tableId,
 }) => {
-  return withTransactionRetry(() =>
+  let createdSession = false;
+  const session = await withTransactionRetry(() =>
     prisma.$transaction(
       async (tx) => {
         const table = await tx.restaurantTable.findFirst({
@@ -153,6 +160,7 @@ export const getOrOpenTableSession = async ({
           throw new Error("TABLE_NOT_AVAILABLE");
         }
 
+        createdSession = true;
         return tx.tableSession.create({
           data: {
             restaurantId,
@@ -173,6 +181,12 @@ export const getOrOpenTableSession = async ({
       { isolationLevel: "Serializable" }
     )
   );
+
+  if (createdSession) {
+    emitRestaurantTableUpdated({ restaurantId, tableId, action: "session-opened" });
+  }
+
+  return session;
 };
 
 // Staff closes a table session only after all orders are billed
@@ -334,6 +348,12 @@ export const closeTableSession = async ({
     emitGuestTableSessionClosed({
     sessionId: closedSession.id,
     closedAt: closedSession.closedAt,
+  });
+
+  emitRestaurantTableUpdated({
+    restaurantId,
+    tableId: closedSession.tableId,
+    action: "session-closed",
   });
 
   return closedSession;

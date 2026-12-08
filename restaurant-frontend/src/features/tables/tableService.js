@@ -22,6 +22,11 @@ const tableService = {
     return response.data;
   },
 
+  updateFloorRows: async (floorRows) => {
+    const response = await api.patch('/tables/layout/rows', { floorRows });
+    return response.data;
+  },
+
   updateTableStatus: async (id, status) => {
     const response = await api.patch(
       `/tables/${id}/status`,

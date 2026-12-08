@@ -7,16 +7,26 @@ import {
   removeTable,
   regenerateTableQr,
   updateTableStatus,
+  updateFloorRows,
 } from "./table.controller.js";
 import {
   validateCreateTable,
   validateListTables,
   validateUpdateTable,
   validateUpdateTableStatus,
+  validateUpdateFloorRows,
 } from "./table.validation.js";
 import { authenticate, authorize } from "../../middlewares/auth.middleware.js";
 
 const router = Router();
+
+router.patch(
+  "/layout/rows",
+  authenticate,
+  authorize("tables.manage"),
+  validateUpdateFloorRows,
+  updateFloorRows,
+);
 
 // Create a restaurant table
 router.post(

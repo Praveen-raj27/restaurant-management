@@ -138,6 +138,7 @@ model Restaurant {
   upiId        String?
   upiPayeeName String?
   upiEnabled   Boolean @default(false)
+  floorRows    Int     @default(4)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -246,6 +247,8 @@ model RestaurantTable {
   tableNumber  Int
   name         String?
   capacity     Int         @default(2)
+  layoutX      Float?
+  layoutY      Float?
   status       TableStatus @default(AVAILABLE)
   qrTokenHash  String?     @unique
   isActive     Boolean     @default(true)

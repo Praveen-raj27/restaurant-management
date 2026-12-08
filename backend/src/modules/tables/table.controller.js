@@ -6,6 +6,7 @@ import {
   deleteTable as deleteTableService,
   rotateTableQrToken,
   updateTableStatus as updateTableStatusService,
+  updateFloorRows as updateFloorRowsService,
 } from "./table.service.js";
 
 export const createTable = async (req, res, next) => {
@@ -51,6 +52,24 @@ export const listTables = async (req, res, next) => {
       message: "Tables retrieved successfully",
       data: result.tables,
       pagination: result.pagination,
+      floorRows: result.floorRows,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateFloorRows = async (req, res, next) => {
+  try {
+    const floorRows = await updateFloorRowsService({
+      restaurantId: req.user.restaurantId,
+      floorRows: req.validatedBody.floorRows,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Restaurant floor rows updated successfully",
+      data: { floorRows },
     });
   } catch (error) {
     next(error);

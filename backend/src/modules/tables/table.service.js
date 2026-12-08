@@ -1,5 +1,6 @@
 import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
+import { emitRestaurantTableUpdated } from "../../config/socket.js";
 
 export const createTable = async ({
   restaurantId,
@@ -31,11 +32,15 @@ export const createTable = async ({
         tableNumber: true,
         name: true,
         capacity: true,
+        layoutX: true,
+        layoutY: true,
         status: true,
         isActive: true,
         createdAt: true,
       },
     });
+
+    emitRestaurantTableUpdated({ restaurantId, tableId: table.id, action: "created" });
 
     return {
       table,
@@ -82,7 +87,7 @@ export const getTables = async ({
     }),
   };
 
-  const [tables, total] = await prisma.$transaction([
+  const [tables, total, restaurant] = await prisma.$transaction([
     prisma.restaurantTable.findMany({
       where,
       skip,
@@ -95,18 +100,50 @@ export const getTables = async ({
         tableNumber: true,
         name: true,
         capacity: true,
+        layoutX: true,
+        layoutY: true,
         status: true,
         isActive: true,
         createdAt: true,
         updatedAt: true,
+        sessions: {
+          where: { status: "OPEN" },
+          orderBy: { openedAt: "desc" },
+          take: 1,
+          select: {
+            id: true,
+            orders: {
+              where: { status: { not: "CANCELLED" } },
+              orderBy: { placedAt: "desc" },
+              select: {
+                id: true,
+                status: true,
+                placedAt: true,
+                items: {
+                  select: {
+                    id: true,
+                    itemName: true,
+                    variantName: true,
+                    quantity: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     }),
 
     prisma.restaurantTable.count({ where }),
+    prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { floorRows: true },
+    }),
   ]);
 
   return {
     tables,
+    floorRows: restaurant?.floorRows ?? 4,
     pagination: {
       total,
       page,
@@ -114,6 +151,18 @@ export const getTables = async ({
       totalPages: Math.ceil(total / limit),
     },
   };
+};
+
+export const updateFloorRows = async ({ restaurantId, floorRows }) => {
+  const restaurant = await prisma.restaurant.update({
+    where: { id: restaurantId },
+    data: { floorRows },
+    select: { floorRows: true },
+  });
+
+  emitRestaurantTableUpdated({ restaurantId, action: "layout-rows-updated" });
+
+  return restaurant.floorRows;
 };
 
 export const getTableById = async ({ tableId, restaurantId }) => {
@@ -128,6 +177,8 @@ export const getTableById = async ({ tableId, restaurantId }) => {
       tableNumber: true,
       name: true,
       capacity: true,
+      layoutX: true,
+      layoutY: true,
       status: true,
       isActive: true,
       createdAt: true,
@@ -175,12 +226,16 @@ export const updateTable = async ({
         tableNumber: true,
         name: true,
         capacity: true,
+        layoutX: true,
+        layoutY: true,
         status: true,
         isActive: true,
         createdAt: true,
         updatedAt: true,
       },
     });
+
+    emitRestaurantTableUpdated({ restaurantId, tableId: updatedTable.id, action: "updated" });
 
     return updatedTable;
   } catch (error) {
@@ -233,6 +288,8 @@ export const deleteTable = async ({ tableId, restaurantId }) => {
     },
   });
 
+  emitRestaurantTableUpdated({ restaurantId, tableId: deletedTable.id, action: "deactivated" });
+
   return deletedTable;
 };
 
@@ -274,6 +331,8 @@ export const rotateTableQrToken = async ({
       tableNumber: true,
       name: true,
       capacity: true,
+      layoutX: true,
+      layoutY: true,
       status: true,
       isActive: true,
       updatedAt: true,
@@ -318,11 +377,15 @@ export const updateTableStatus = async ({
       tableNumber: true,
       name: true,
       capacity: true,
+      layoutX: true,
+      layoutY: true,
       status: true,
       isActive: true,
       updatedAt: true,
     },
   });
+
+  emitRestaurantTableUpdated({ restaurantId, tableId: updatedTable.id, action: "status-updated" });
 
   return updatedTable;
 };

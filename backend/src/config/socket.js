@@ -69,7 +69,8 @@ const authenticateSocket = async (socket, next) => {
       isOwner ||
       permissions.includes("kitchen.view") ||
       permissions.includes("waiters.orders.view") ||
-      permissions.includes("billing.view");
+      permissions.includes("billing.view") ||
+      permissions.includes("tables.view");
 
     if (!canAccessRealtimeUpdates) {
       return next(
@@ -350,6 +351,15 @@ export const getIO = () => {
   }
 
   return io;
+};
+
+export const emitRestaurantTableUpdated = ({ restaurantId, tableId, action }) => {
+  if (!io || !restaurantId) return;
+
+  io.to(`restaurant:${restaurantId}`).emit("table:updated", {
+    tableId: tableId || null,
+    action: action || "changed",
+  });
 };
 
 export const emitGuestMenuItemAvailabilityUpdated = ({

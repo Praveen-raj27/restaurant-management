@@ -1,0 +1,2 @@
+ALTER TABLE "Restaurant"
+ADD COLUMN "isMenuActive" BOOLEAN NOT NULL DEFAULT true;

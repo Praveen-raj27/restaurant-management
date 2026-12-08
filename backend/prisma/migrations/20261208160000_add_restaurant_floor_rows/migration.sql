@@ -1,0 +1,2 @@
+ALTER TABLE "Restaurant"
+ADD COLUMN "floorRows" INTEGER NOT NULL DEFAULT 4;

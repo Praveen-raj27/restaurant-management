@@ -13,9 +13,13 @@ import {
   X,
   DoorOpen,
   DoorClosed,
+  Users,
+  Clock3,
+  Utensils,
 } from "lucide-react";
 
 import tableService from "./tableService";
+import { getRestaurantSocket } from "../../services/socket";
 import TableForm from "./TableForm";
 
 import { QRCodeSVG } from "qrcode.react";
@@ -28,9 +32,12 @@ const STATUS_OPTIONS = [
 
 function Tables() {
   const role = useSelector((state) => state.auth.membership?.role?.name);
+  const accessToken = useSelector((state) => state.auth.accessToken);
   const canManage = ["OWNER", "MANAGER"].includes(role);
 
   const [tables, setTables] = useState([]);
+  const [floorRows, setFloorRows] = useState(4);
+  const [updatingFloorRows, setUpdatingFloorRows] = useState(false);
   const [pagination, setPagination] = useState({
     total: 0,
     page: 1,
@@ -53,6 +60,8 @@ function Tables() {
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [confirmRegenerateQr, setConfirmRegenerateQr] = useState(null);
   const [confirmCloseSession, setConfirmCloseSession] = useState(null);
+  const [selectedTable, setSelectedTable] = useState(null);
+  const [dragState, setDragState] = useState(null);
 
   const [processingId, setProcessingId] = useState(null);
 
@@ -61,10 +70,18 @@ function Tables() {
 
   // Prevent overlapping table API requests.
   const isFetchingRef = useRef(false);
+  const pendingRefreshRef = useRef(false);
+  const fetchTablesRef = useRef(null);
+  const floorRef = useRef(null);
+  const dragRef = useRef(null);
+  const suppressFloorClickRef = useRef(false);
 
   // Fetch tables.
   const fetchTables = useCallback(async ({ silent = false } = {}) => {
-    if (isFetchingRef.current) return;
+    if (isFetchingRef.current) {
+      pendingRefreshRef.current = true;
+      return;
+    }
 
     isFetchingRef.current = true;
 
@@ -76,13 +93,14 @@ function Tables() {
     try {
       const response = await tableService.getTables({
         page,
-        limit: 10,
+        limit: 100,
         ...(search.trim() ? { search: search.trim() } : {}),
         ...(statusFilter ? { status: statusFilter } : {}),
         isActive: true,
       });
 
       setTables(response.data || []);
+      setFloorRows(response.floorRows || 4);
 
       setPagination(
         response.pagination || {
@@ -102,22 +120,55 @@ function Tables() {
       if (!silent) {
         setLoading(false);
       }
+
+      if (pendingRefreshRef.current) {
+        pendingRefreshRef.current = false;
+        window.setTimeout(() => fetchTablesRef.current?.({ silent: true }), 0);
+      }
     }
   }, [page, search, statusFilter]);
+
+  fetchTablesRef.current = fetchTables;
 
   // Initial fetch and fetch when filters or page change.
   useEffect(() => {
     fetchTables();
   }, [fetchTables]);
 
-  // Automatically refresh table status every 5 seconds.
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      fetchTables({ silent: true });
-    }, 5000);
+    if (!selectedTable) return;
+    const refreshedTable = tables.find((table) => table.id === selectedTable.id);
+    if (refreshedTable) setSelectedTable(refreshedTable);
+  }, [tables, selectedTable?.id]);
 
-    return () => clearInterval(intervalId);
-  }, [fetchTables]);
+  // Refresh when sessions or orders change in real time.
+  useEffect(() => {
+    if (!accessToken) return undefined;
+
+    const socket = getRestaurantSocket(accessToken);
+    if (!socket) return undefined;
+
+    let refreshTimer;
+    const refreshTables = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        fetchTables({ silent: true });
+      }, 120);
+    };
+
+    socket.on("table:updated", refreshTables);
+    socket.on("order:new", refreshTables);
+    socket.on("order:updated", refreshTables);
+    socket.on("connect", refreshTables);
+
+    return () => {
+      window.clearTimeout(refreshTimer);
+      socket.off("table:updated", refreshTables);
+      socket.off("order:new", refreshTables);
+      socket.off("order:updated", refreshTables);
+      socket.off("connect", refreshTables);
+    };
+  }, [accessToken, fetchTables]);
 
   const handleSearch = (value) => {
     setSearch(value);
@@ -373,6 +424,187 @@ function Tables() {
     );
   };
 
+  const getFloorPosition = (table, index, bounds = floorRef.current?.getBoundingClientRect()) => {
+    let position;
+    if (Number.isFinite(table.layoutX) && Number.isFinite(table.layoutY)) {
+      position = { x: table.layoutX, y: table.layoutY };
+    } else {
+      const columns = Math.min(6, Math.max(1, tables.length));
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const rows = Math.max(1, Math.ceil(tables.length / columns));
+      position = {
+        x: columns === 1 ? 50 : 9 + (column * 82) / (columns - 1),
+        y: rows === 1 ? 50 : 18 + (row * 64) / (rows - 1),
+      };
+    }
+
+    if (!bounds?.width || !bounds?.height) {
+      return {
+        x: Math.min(86, Math.max(14, position.x)),
+        y: Math.min(88, Math.max(12, position.y)),
+      };
+    }
+
+    const minX = ((bounds.width * 0.05 + 66) / bounds.width) * 100;
+    const maxX = ((bounds.width * 0.95 - 66) / bounds.width) * 100;
+    const minY = ((bounds.height * 0.09 + 56) / bounds.height) * 100;
+    const maxY = ((bounds.height * 0.91 - 56) / bounds.height) * 100;
+    return {
+      x: Math.min(maxX, Math.max(minX, position.x)),
+      y: Math.min(maxY, Math.max(minY, position.y)),
+    };
+  };
+
+  const handleFloorPointerDown = (event, table, index) => {
+    if (!canManage || event.button !== 0 || !floorRef.current) return;
+    const bounds = floorRef.current.getBoundingClientRect();
+    const position = getFloorPosition(table, index, bounds);
+    const tableBounds = event.currentTarget.getBoundingClientRect();
+    const obstacles = tables.flatMap((otherTable, otherIndex) => {
+      if (otherTable.id === table.id) return [];
+      const otherPosition = getFloorPosition(otherTable, otherIndex, bounds);
+      return [{
+        x: otherPosition.x * bounds.width / 100,
+        y: otherPosition.y * bounds.height / 100,
+      }];
+    });
+    dragRef.current = {
+      id: table.id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      latestClientX: event.clientX,
+      latestClientY: event.clientY,
+      grabOffsetX: event.clientX - (tableBounds.left + tableBounds.width / 2),
+      grabOffsetY: event.clientY - (tableBounds.top + tableBounds.height / 2),
+      bounds,
+      element: event.currentTarget,
+      tableWidth: tableBounds.width,
+      tableHeight: tableBounds.height,
+      obstacles,
+      originX: position.x,
+      originY: position.y,
+      x: position.x,
+      y: position.y,
+      moved: false,
+      changed: false,
+      frameId: null,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragState({ id: table.id, x: position.x, y: position.y });
+  };
+
+  const applyFloorDragPosition = (drag) => {
+    const { bounds } = drag;
+    if (!bounds || !drag.element) return;
+    const halfTableWidth = drag.tableWidth / 2 + 12;
+    const halfTableHeight = drag.tableHeight / 2 + 12;
+    const minX = ((bounds.width * 0.05 + halfTableWidth) / bounds.width) * 100;
+    const maxX = ((bounds.width * 0.95 - halfTableWidth) / bounds.width) * 100;
+    const minY = ((bounds.height * 0.09 + halfTableHeight) / bounds.height) * 100;
+    const maxY = ((bounds.height * 0.91 - halfTableHeight) / bounds.height) * 100;
+    const candidate = {
+      x: Math.min(maxX, Math.max(minX, ((drag.latestClientX - drag.grabOffsetX - bounds.left) / bounds.width) * 100)),
+      y: Math.min(maxY, Math.max(minY, ((drag.latestClientY - drag.grabOffsetY - bounds.top) / bounds.height) * 100)),
+    };
+
+    const candidateX = candidate.x * bounds.width / 100;
+    const candidateY = candidate.y * bounds.height / 100;
+    const overlapsAnotherTable = drag.obstacles.some((obstacle) => (
+      Math.abs(candidateX - obstacle.x) < drag.tableWidth + 40
+      && Math.abs(candidateY - obstacle.y) < drag.tableHeight + 26
+    ));
+    if (overlapsAnotherTable) return;
+
+    drag.x = candidate.x;
+    drag.y = candidate.y;
+    drag.changed = true;
+    const offsetX = (candidate.x - drag.originX) * bounds.width / 100;
+    const offsetY = (candidate.y - drag.originY) * bounds.height / 100;
+    drag.element.style.transform = `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0)`;
+  };
+
+  const handleFloorPointerMove = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+
+    drag.moved = true;
+    drag.latestClientX = event.clientX;
+    drag.latestClientY = event.clientY;
+
+    if (drag.frameId === null) {
+      drag.frameId = window.requestAnimationFrame(() => {
+        const latestDrag = dragRef.current;
+        if (!latestDrag) return;
+        applyFloorDragPosition(latestDrag);
+        latestDrag.frameId = null;
+      });
+    }
+  };
+
+  const handleAddFloorRow = async () => {
+    if (updatingFloorRows) return;
+    setUpdatingFloorRows(true);
+    setActionError("");
+    try {
+      const nextFloorRows = visibleFloorRows + 1;
+      const response = await tableService.updateFloorRows(nextFloorRows);
+      setFloorRows(response.data?.floorRows ?? nextFloorRows);
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Unable to add a floor row.");
+    } finally {
+      setUpdatingFloorRows(false);
+    }
+  };
+
+  const visibleFloorRows = Math.max(floorRows, Math.ceil(tables.length / 6));
+
+  const handleFloorPointerUp = async (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.moved) {
+      drag.latestClientX = event.clientX;
+      drag.latestClientY = event.clientY;
+      if (drag.frameId !== null) {
+        window.cancelAnimationFrame(drag.frameId);
+        drag.frameId = null;
+      }
+      applyFloorDragPosition(drag);
+    }
+    dragRef.current = null;
+    setDragState(null);
+    if (drag.frameId !== null) {
+      window.cancelAnimationFrame(drag.frameId);
+      drag.frameId = null;
+    }
+    if (drag.changed && drag.element) {
+      drag.element.style.left = `${drag.x}%`;
+      drag.element.style.top = `${drag.y}%`;
+      drag.element.style.removeProperty("transform");
+    }
+    if (!drag.moved) return;
+    suppressFloorClickRef.current = true;
+    window.setTimeout(() => {
+      suppressFloorClickRef.current = false;
+    }, 0);
+    if (!drag.changed) return;
+
+    setTables((current) => current.map((table) =>
+      table.id === drag.id ? { ...table, layoutX: drag.x, layoutY: drag.y } : table,
+    ));
+    try {
+      await tableService.updateTable(drag.id, { layoutX: drag.x, layoutY: drag.y });
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Unable to save this table position.");
+      fetchTables({ silent: true });
+    }
+  };
+
   return (
     <div className="tables-page">
       <div className="tables-page-header">
@@ -473,86 +705,71 @@ function Tables() {
         </div>
       ) : (
         <>
-          <div className="tables-mobile-list">
-            {tables.map((table) => (
-              <article className="table-mobile-card" key={table.id}>
-                <div className="table-mobile-card-header">
-                  <div className="table-name-cell">
-                    <div className="table-icon">
-                      <Armchair size={18} />
-                    </div>
-
-                    <div>
-                      <strong>
-                        {table.name || `Table ${table.tableNumber}`}
-                      </strong>
-                      <span>Table #{table.tableNumber}</span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`table-status-badge table-status-${table.status?.toLowerCase()}`}
+          <section className="restaurant-floor-card">
+            <div className="restaurant-floor-heading">
+              <div>
+                <h2>Restaurant layout</h2>
+                <p>{canManage ? "Drag tables to arrange your floor. Select a table to view its details and actions." : "Select a table to view its details and actions."}</p>
+              </div>
+              <div className="restaurant-floor-tools">
+                <span className="floor-row-count">{visibleFloorRows} rows</span>
+                <div className="floor-legend">
+                  <span><i className="floor-status-dot available" /> Available</span>
+                  <span><i className="floor-status-dot occupied" /> Occupied</span>
+                </div>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="secondary-button floor-add-row-button"
+                    onClick={handleAddFloorRow}
+                    disabled={updatingFloorRows}
                   >
-                    {table.status}
-                  </span>
-                </div>
-
-                <div className="table-mobile-card-capacity">
-                  <span>Capacity</span>
-                  <strong>{table.capacity} seats</strong>
-                </div>
-
-                {canManage && renderTableActions(table, true)}
-              </article>
-            ))}
-          </div>
-
-          <div className="tables-list-container">
-            <table className="tables-list">
-              <thead>
-                <tr>
-                  <th>Table</th>
-                  <th>Capacity</th>
-                  <th>Status</th>
-                  {canManage && <th>Actions</th>}
-                </tr>
-              </thead>
-
-              <tbody>
-                {tables.map((table) => (
-                  <tr key={table.id}>
-                    <td>
-                      <div className="table-name-cell">
-                        <div className="table-icon">
-                          <Armchair size={18} />
-                        </div>
-
-                        <div>
-                          <strong>
-                            {table.name || `Table ${table.tableNumber}`}
-                          </strong>
-
-                          <span>Table #{table.tableNumber}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td>{table.capacity} seats</td>
-
-                    <td>
-                      <span
-                        className={`table-status-badge table-status-${table.status?.toLowerCase()}`}
-                      >
-                        {table.status}
-                      </span>
-                    </td>
-
-                    {canManage && <td>{renderTableActions(table)}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    <Plus size={15} />
+                    {updatingFloorRows ? "Adding..." : "Add row"}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div
+              ref={floorRef}
+              className={`restaurant-floor ${canManage ? "is-arrangeable" : ""}`}
+              style={{ minHeight: `${Math.max(530, visibleFloorRows * 160)}px` }}
+              onPointerMove={handleFloorPointerMove}
+              onPointerUp={handleFloorPointerUp}
+              onPointerCancel={handleFloorPointerUp}
+            >
+              <div className="floor-label floor-label-entrance">ENTRANCE</div>
+              <div className="floor-label floor-label-service">SERVICE AREA</div>
+              {tables.map((table, index) => {
+                const position = dragState?.id === table.id
+                  ? dragState
+                  : getFloorPosition(table, index);
+                const activeOrders = table.sessions?.[0]?.orders || [];
+                return (
+                  <button
+                    type="button"
+                    key={table.id}
+                    className={`floor-table floor-table-${table.status?.toLowerCase()} ${dragState?.id === table.id ? "is-dragging" : ""}`}
+                    style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                    onPointerDown={(event) => handleFloorPointerDown(event, table, index)}
+                    onClick={() => {
+                      if (suppressFloorClickRef.current) {
+                        suppressFloorClickRef.current = false;
+                        return;
+                      }
+                      setSelectedTable(table);
+                    }}
+                    aria-label={`Table ${table.tableNumber}, ${table.status}`}
+                  >
+                    <span className="floor-table-top"><Armchair size={18} /></span>
+                    <strong>Table {table.tableNumber}</strong>
+                    <span className="floor-table-meta"><Users size={13} /> {table.capacity} seats</span>
+                    <span className="floor-table-status">{table.status === "OCCUPIED" ? `${activeOrders.length} active orders` : "Available"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         </>
       )}
 
@@ -593,6 +810,41 @@ function Tables() {
           loading={saving}
           error={actionError}
         />
+      )}
+
+      {selectedTable && (
+        <div className="table-modal-overlay" onClick={() => setSelectedTable(null)}>
+          <section className="table-detail-modal" role="dialog" aria-modal="true" aria-labelledby="table-detail-title" onClick={(event) => event.stopPropagation()}>
+            <div className="table-modal-header">
+              <div>
+                <span className="table-detail-eyebrow">TABLE {selectedTable.tableNumber}</span>
+                <h2 id="table-detail-title">{selectedTable.name || `Table ${selectedTable.tableNumber}`}</h2>
+                <p><Users size={15} /> {selectedTable.capacity} seats <span className={`table-status-badge table-status-${selectedTable.status?.toLowerCase()}`}>{selectedTable.status}</span></p>
+              </div>
+              <button type="button" className="table-icon-button" onClick={() => setSelectedTable(null)} aria-label="Close table details"><X size={18} /></button>
+            </div>
+            {selectedTable.status === "OCCUPIED" ? (
+              <div className="table-detail-orders">
+                <h3><Utensils size={17} /> Orders in progress</h3>
+                {(selectedTable.sessions?.[0]?.orders || []).length ? selectedTable.sessions[0].orders.map((order) => (
+                  <article className="table-detail-order" key={order.id}>
+                    <div className="table-detail-order-heading"><strong>Order #{order.id.slice(0, 8).toUpperCase()}</strong><span>{order.status.replaceAll("_", " ")}</span></div>
+                    <ul>{order.items.map((item) => <li key={item.id}><span>{item.quantity} × {item.itemName}{item.variantName ? ` · ${item.variantName}` : ""}</span></li>)}</ul>
+                    <small><Clock3 size={13} /> {new Date(order.placedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                  </article>
+                )) : <p className="table-detail-empty">No orders have been placed in this session yet.</p>}
+              </div>
+            ) : <p className="table-detail-empty">This table is available for guests.</p>}
+            <div className="table-detail-actions">
+              {canManage && (
+                <>
+                  {renderSessionButton(selectedTable)}
+                  {renderTableIconActions(selectedTable)}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* Close Session Confirmation */}
