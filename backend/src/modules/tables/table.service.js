@@ -87,7 +87,7 @@ export const getTables = async ({
     }),
   };
 
-  const [tables, total, restaurant] = await prisma.$transaction([
+  const [tables, total, restaurant, tableLayout] = await prisma.$transaction([
     prisma.restaurantTable.findMany({
       where,
       skip,
@@ -139,11 +139,16 @@ export const getTables = async ({
       where: { id: restaurantId },
       select: { floorRows: true },
     }),
+    prisma.restaurantTable.aggregate({
+      where: { restaurantId, isActive: true },
+      _max: { tableNumber: true },
+    }),
   ]);
 
   return {
     tables,
     floorRows: restaurant?.floorRows ?? 4,
+    maxTableNumber: tableLayout._max.tableNumber ?? 0,
     pagination: {
       total,
       page,

@@ -53,6 +53,7 @@ export const listTables = async (req, res, next) => {
       data: result.tables,
       pagination: result.pagination,
       floorRows: result.floorRows,
+      maxTableNumber: result.maxTableNumber,
     });
   } catch (error) {
     next(error);

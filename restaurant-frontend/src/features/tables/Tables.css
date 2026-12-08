@@ -568,6 +568,14 @@
   box-shadow: 0 12px 0 #e8e1d6, 0 20px 30px rgba(69, 58, 43, 0.2);
 }
 
+.floor-table.is-dragging.is-near-table {
+  box-shadow: 0 0 0 4px rgba(177, 132, 78, 0.2), 0 12px 0 #e8e1d6, 0 20px 30px rgba(69, 58, 43, 0.2);
+}
+
+.floor-table.is-dragging.is-blocked-by-table {
+  box-shadow: 0 0 0 4px rgba(198, 77, 72, 0.22), 0 12px 0 #e8e1d6, 0 20px 30px rgba(69, 58, 43, 0.2);
+}
+
 .floor-table-top {
   display: grid;
   width: 25px;
@@ -940,6 +948,15 @@
     padding: 6px 9px;
     font-size: 11px;
   }
+
+  .restaurant-floor-card {
+    padding: 16px;
+  }
+
+  .restaurant-floor-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 @media (max-width: 600px) {
@@ -1091,6 +1108,92 @@
 
   .table-mobile-card {
     padding: 12px;
+  }
+
+  .restaurant-floor-card {
+    padding: 11px;
+    border-radius: 14px;
+  }
+
+  .restaurant-floor-heading {
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+
+  .restaurant-floor-heading h2 {
+    font-size: 16px;
+  }
+
+  .restaurant-floor-heading p {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .restaurant-floor-tools {
+    gap: 10px;
+  }
+
+  .floor-legend {
+    gap: 9px;
+    font-size: 11px;
+  }
+
+  .floor-add-row-button {
+    min-height: 36px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .restaurant-floor {
+    border-radius: 12px;
+    background-size: 24px 24px;
+  }
+
+  .floor-table {
+    width: 78px;
+    min-height: 74px;
+    gap: 3px;
+    padding: 5px 3px;
+    border-radius: 12px;
+  }
+
+  .floor-table::before,
+  .floor-table::after {
+    display: none;
+  }
+
+  .floor-table-top {
+    width: 21px;
+    height: 21px;
+  }
+
+  .floor-table-top svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .floor-table strong {
+    max-width: 100%;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .floor-table-meta,
+  .floor-table-status {
+    gap: 2px;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .floor-table-meta svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .floor-label {
+    padding: 5px 7px;
+    font-size: 8px;
+    letter-spacing: 0.8px;
   }
 
   .tables-pagination {

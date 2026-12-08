@@ -37,6 +37,8 @@ function Tables() {
 
   const [tables, setTables] = useState([]);
   const [floorRows, setFloorRows] = useState(4);
+  const [maxTableNumber, setMaxTableNumber] = useState(0);
+  const [floorColumns, setFloorColumns] = useState(6);
   const [updatingFloorRows, setUpdatingFloorRows] = useState(false);
   const [pagination, setPagination] = useState({
     total: 0,
@@ -71,6 +73,7 @@ function Tables() {
   // Prevent overlapping table API requests.
   const isFetchingRef = useRef(false);
   const pendingRefreshRef = useRef(false);
+  const hasLoadedTablesRef = useRef(false);
   const fetchTablesRef = useRef(null);
   const floorRef = useRef(null);
   const dragRef = useRef(null);
@@ -86,7 +89,7 @@ function Tables() {
     isFetchingRef.current = true;
 
     if (!silent) {
-      setLoading(true);
+      if (!hasLoadedTablesRef.current) setLoading(true);
       setError("");
     }
 
@@ -101,6 +104,8 @@ function Tables() {
 
       setTables(response.data || []);
       setFloorRows(response.floorRows || 4);
+      setMaxTableNumber(response.maxTableNumber || 0);
+      hasLoadedTablesRef.current = true;
 
       setPagination(
         response.pagination || {
@@ -134,6 +139,20 @@ function Tables() {
   useEffect(() => {
     fetchTables();
   }, [fetchTables]);
+
+  useEffect(() => {
+    const floor = floorRef.current;
+    if (!floor || typeof ResizeObserver === "undefined") return undefined;
+
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      const columns = width < 460 ? 2 : width < 680 ? 3 : width < 940 ? 4 : 6;
+      setFloorColumns((current) => current === columns ? current : columns);
+    });
+
+    observer.observe(floor);
+    return () => observer.disconnect();
+  }, [loading, error, tables.length]);
 
   useEffect(() => {
     if (!selectedTable) return;
@@ -429,13 +448,22 @@ function Tables() {
     if (Number.isFinite(table.layoutX) && Number.isFinite(table.layoutY)) {
       position = { x: table.layoutX, y: table.layoutY };
     } else {
-      const columns = Math.min(6, Math.max(1, tables.length));
-      const column = index % columns;
-      const row = Math.floor(index / columns);
-      const rows = Math.max(1, Math.ceil(tables.length / columns));
+      const tableNumber = Number(table.tableNumber);
+      const stableIndex = Number.isFinite(tableNumber) && tableNumber > 0
+        ? tableNumber - 1
+        : index;
+      const columns = floorColumns;
+      const column = stableIndex % columns;
+      const row = Math.floor(stableIndex / columns);
+      const rows = Math.max(
+        floorRows,
+        Math.ceil(maxTableNumber / columns),
+        Math.ceil(tables.length / columns),
+        1,
+      );
       position = {
-        x: columns === 1 ? 50 : 9 + (column * 82) / (columns - 1),
-        y: rows === 1 ? 50 : 18 + (row * 64) / (rows - 1),
+        x: columns === 1 ? 50 : 12 + (column * 76) / (columns - 1),
+        y: rows === 1 ? 50 : 18 + (Math.min(row, rows - 1) * 64) / (rows - 1),
       };
     }
 
@@ -509,19 +537,52 @@ function Tables() {
       y: Math.min(maxY, Math.max(minY, ((drag.latestClientY - drag.grabOffsetY - bounds.top) / bounds.height) * 100)),
     };
 
-    const candidateX = candidate.x * bounds.width / 100;
-    const candidateY = candidate.y * bounds.height / 100;
-    const overlapsAnotherTable = drag.obstacles.some((obstacle) => (
-      Math.abs(candidateX - obstacle.x) < drag.tableWidth + 40
-      && Math.abs(candidateY - obstacle.y) < drag.tableHeight + 26
-    ));
-    if (overlapsAnotherTable) return;
+    const clearanceX = drag.tableWidth + 40;
+    const clearanceY = drag.tableHeight + 26;
+    const collides = (position) => {
+      const x = position.x * bounds.width / 100;
+      const y = position.y * bounds.height / 100;
+      return drag.obstacles.some((obstacle) => (
+        Math.abs(x - obstacle.x) < clearanceX
+        && Math.abs(y - obstacle.y) < clearanceY
+      ));
+    };
 
-    drag.x = candidate.x;
-    drag.y = candidate.y;
+    const blocked = collides(candidate);
+    const nearAnotherTable = drag.obstacles.some((obstacle) => {
+      const x = candidate.x * bounds.width / 100;
+      const y = candidate.y * bounds.height / 100;
+      return Math.abs(x - obstacle.x) < clearanceX + 24
+        && Math.abs(y - obstacle.y) < clearanceY + 24;
+    });
+    drag.element.classList.toggle("is-near-table", nearAnotherTable);
+    drag.element.classList.toggle("is-blocked-by-table", blocked);
+
+    let destination = candidate;
+    if (blocked) {
+      const horizontalSlide = { x: candidate.x, y: drag.y };
+      const verticalSlide = { x: drag.x, y: candidate.y };
+      const canSlideHorizontally = !collides(horizontalSlide);
+      const canSlideVertically = !collides(verticalSlide);
+
+      if (canSlideHorizontally && canSlideVertically) {
+        const horizontalDistance = Math.abs(candidate.x - drag.x) * bounds.width;
+        const verticalDistance = Math.abs(candidate.y - drag.y) * bounds.height;
+        destination = horizontalDistance >= verticalDistance ? horizontalSlide : verticalSlide;
+      } else if (canSlideHorizontally) {
+        destination = horizontalSlide;
+      } else if (canSlideVertically) {
+        destination = verticalSlide;
+      } else {
+        destination = { x: drag.x, y: drag.y };
+      }
+    }
+
+    drag.x = destination.x;
+    drag.y = destination.y;
     drag.changed = true;
-    const offsetX = (candidate.x - drag.originX) * bounds.width / 100;
-    const offsetY = (candidate.y - drag.originY) * bounds.height / 100;
+    const offsetX = (destination.x - drag.originX) * bounds.width / 100;
+    const offsetY = (destination.y - drag.originY) * bounds.height / 100;
     drag.element.style.transform = `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0)`;
   };
 
@@ -562,7 +623,11 @@ function Tables() {
     }
   };
 
-  const visibleFloorRows = Math.max(floorRows, Math.ceil(tables.length / 6));
+  const visibleFloorRows = Math.max(
+    floorRows,
+    Math.ceil(maxTableNumber / floorColumns),
+    Math.ceil(tables.length / floorColumns),
+  );
 
   const handleFloorPointerUp = async (event) => {
     const drag = dragRef.current;
@@ -583,9 +648,13 @@ function Tables() {
       drag.frameId = null;
     }
     if (drag.changed && drag.element) {
+      drag.element.classList.remove("is-near-table", "is-blocked-by-table");
       drag.element.style.left = `${drag.x}%`;
       drag.element.style.top = `${drag.y}%`;
       drag.element.style.removeProperty("transform");
+    }
+    if (!drag.changed && drag.element) {
+      drag.element.classList.remove("is-near-table", "is-blocked-by-table");
     }
     if (!drag.moved) return;
     suppressFloorClickRef.current = true;
