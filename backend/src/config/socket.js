@@ -233,6 +233,7 @@ const authenticateGuestSocket = async (socket, next) => {
       socket.data.guestSession = {
         sessionId: session.id,
         status: session.status,
+        restaurantId: table.restaurantId,
       };
     }
 
@@ -304,6 +305,10 @@ export const initializeSocket = (httpServer) => {
 
     socket.join(room);
 
+    if (guestSession.restaurantId) {
+      socket.join(`guest:restaurant:${guestSession.restaurantId}`);
+    }
+
     // Recheck after joining the room. This avoids missing a closure
     // that happened between authentication and room subscription.
     const session = await prisma.tableSession.findUnique({
@@ -345,6 +350,18 @@ export const getIO = () => {
   }
 
   return io;
+};
+
+export const emitGuestMenuItemAvailabilityUpdated = ({
+  restaurantId,
+  menuItemId,
+  isAvailable,
+}) => {
+  if (!guestNamespace || !restaurantId || !menuItemId) return;
+
+  guestNamespace
+    .to(`guest:restaurant:${restaurantId}`)
+    .emit("menu:item-availability-updated", { menuItemId, isAvailable });
 };
 
 // Emit only the guest-safe order timeline.

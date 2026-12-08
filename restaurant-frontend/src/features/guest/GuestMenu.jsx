@@ -690,12 +690,41 @@ function GuestMenu() {
       checkCurrentSession();
     };
 
+    const handleMenuItemAvailabilityUpdate = (payload) => {
+      if (
+        !payload?.menuItemId ||
+        typeof payload.isAvailable !== "boolean"
+      ) {
+        return;
+      }
+
+      setMenu((current) => {
+        if (!current?.categories) return current;
+
+        return {
+          ...current,
+          categories: current.categories.map((category) => ({
+            ...category,
+            menuItems: category.menuItems.map((item) =>
+              item.id === payload.menuItemId
+                ? { ...item, isAvailable: payload.isAvailable }
+                : item,
+            ),
+          })),
+        };
+      });
+    };
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleConnectError);
     socket.on("order:updated", handleOrderUpdate);
     socket.on("billing:status:updated", handleBillingStatusUpdate);
     socket.on("table-session:closed", handleTableSessionClosed);
+    socket.on(
+      "menu:item-availability-updated",
+      handleMenuItemAvailabilityUpdate,
+    );
 
     if (socket.connected) {
       handleConnect();
@@ -710,6 +739,10 @@ function GuestMenu() {
       socket.off("order:updated", handleOrderUpdate);
       socket.off("billing:status:updated", handleBillingStatusUpdate);
       socket.off("table-session:closed", handleTableSessionClosed);
+      socket.off(
+        "menu:item-availability-updated",
+        handleMenuItemAvailabilityUpdate,
+      );
 
       disconnectGuestTrackingSocket();
     };
@@ -1607,6 +1640,11 @@ function GuestMenu() {
               <div className="guest-items-grid">
                 {category.menuItems.map((item) => {
                   const selectedVariantId = selectedVariants[item.id] || "";
+                  const selectedVariant = item.variants?.find(
+                    (variant) => variant.id === selectedVariantId,
+                  );
+                  const selectedVariantAvailable =
+                    item.isAvailable && Boolean(selectedVariant?.isAvailable);
 
                   const selectedVariantQuantity = selectedVariantId
                     ? getCartQuantity(item.id, selectedVariantId)
@@ -1630,7 +1668,14 @@ function GuestMenu() {
 
                       <div className="guest-item-details">
                         <div className="guest-item-title-row">
-                          <h4>{item.name}</h4>
+                          <div className="guest-item-name-and-status">
+                            <h4>{item.name}</h4>
+                            {!item.isAvailable && (
+                              <span className="guest-unavailable-badge">
+                                Unavailable
+                              </span>
+                            )}
+                          </div>
 
                           <span
                             className={`guest-food-indicator ${
@@ -1671,6 +1716,7 @@ function GuestMenu() {
                               disabled={
                                 sessionClosed ||
                                 !table.hasOpenSession ||
+                                !item.isAvailable ||
                                 isPlacingOrder
                               }
                             >
@@ -1679,6 +1725,7 @@ function GuestMenu() {
                               {item.variants.map((variant) => (
                                 <option key={variant.id} value={variant.id}>
                                   {variant.name} - {formatPrice(variant.price)}
+                                  {!variant.isAvailable ? " · Unavailable" : ""}
                                 </option>
                               ))}
                             </select>
@@ -1701,7 +1748,11 @@ function GuestMenu() {
                                 <strong>{selectedVariantQuantity}</strong>
 
                                 <button
-                                  disabled={sessionClosed || isPlacingOrder}
+                                  disabled={
+                                    sessionClosed ||
+                                    isPlacingOrder ||
+                                    !selectedVariantAvailable
+                                  }
                                   onClick={() => {
                                     const variant = item.variants.find(
                                       (entry) => entry.id === selectedVariantId,
@@ -1723,6 +1774,7 @@ function GuestMenu() {
                                   sessionClosed ||
                                   !table.hasOpenSession ||
                                   !selectedVariantId ||
+                                  !selectedVariantAvailable ||
                                   isPlacingOrder
                                 }
                                 onClick={() => {
@@ -1735,8 +1787,14 @@ function GuestMenu() {
                                   }
                                 }}
                               >
-                                <Plus size={16} />
-                                Add
+                                {item.isAvailable &&
+                                  (!selectedVariant || selectedVariant.isAvailable) && (
+                                    <Plus size={16} />
+                                  )}
+                                {!item.isAvailable ||
+                                (selectedVariant && !selectedVariant.isAvailable)
+                                  ? "Unavailable"
+                                  : "Add"}
                               </button>
                             )}
                           </div>
@@ -1761,7 +1819,9 @@ function GuestMenu() {
                                 <strong>{itemQuantity}</strong>
 
                                 <button
-                                  disabled={sessionClosed || isPlacingOrder}
+                                  disabled={
+                                    sessionClosed || isPlacingOrder || !item.isAvailable
+                                  }
                                   onClick={() => addToCart(item)}
                                   aria-label="Increase quantity"
                                 >
@@ -1774,12 +1834,13 @@ function GuestMenu() {
                                 disabled={
                                   sessionClosed ||
                                   !table.hasOpenSession ||
+                                  !item.isAvailable ||
                                   isPlacingOrder
                                 }
                                 onClick={() => addToCart(item)}
                               >
-                                <Plus size={16} />
-                                Add
+                                {item.isAvailable ? <Plus size={16} /> : null}
+                                {item.isAvailable ? "Add" : "Unavailable"}
                               </button>
                             )}
                           </div>

@@ -43,7 +43,6 @@
 :root body input:focus-visible,
 :root body select:focus-visible,
 :root body textarea:focus-visible {
-  outline: 3px solid rgba(153, 106, 63, 0.28);
   outline-offset: 2px;
 }
 
@@ -768,6 +767,57 @@
   background: #fff !important;
   color: #996a3f !important;
   box-shadow: 0 6px 18px rgba(45, 45, 42, 0.1) !important;
+}
+
+/* Warm, light cart and quantity controls for the guest flow. */
+:root body #root .guest-page .guest-inline-quantity {
+  border: 1px solid #e8dac5;
+  border-radius: 10px;
+  background: #f5f0e7;
+  color: #2d2d2a;
+}
+
+:root body #root .guest-page .guest-inline-quantity button {
+  border: 1px solid #ece5da;
+  border-radius: 8px;
+  background: #fff;
+  color: #996a3f;
+}
+
+:root body #root .guest-page .guest-inline-quantity button:hover {
+  border-color: #dfc9aa;
+  background: #f3ebdd;
+  color: #805b36;
+}
+
+:root body #root .guest-page .guest-inline-quantity strong {
+  color: #2d2d2a;
+}
+
+:root body #root .guest-page .guest-cart-header {
+  border-bottom: 1px solid #eceae4;
+  background: #faf9f6;
+}
+
+:root body #root .guest-page .guest-cart-header h2 {
+  color: #2d2d2a;
+  font-weight: 650;
+}
+
+:root body #root .guest-page .guest-cart-header p {
+  color: #85847c;
+}
+
+:root body #root .guest-page .guest-cart-close {
+  border: 1px solid #e9e6de;
+  background: #fff;
+  color: #996a3f;
+}
+
+:root body #root .guest-page .guest-cart-close:hover {
+  border-color: #dfc9aa;
+  background: #f3ebdd;
+  color: #805b36;
 }
 
 /* Bring the next timeline icon closer without breaking its connector. */

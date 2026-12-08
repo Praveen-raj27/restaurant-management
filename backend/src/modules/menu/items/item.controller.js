@@ -1,5 +1,6 @@
 
 import { createMenuItem, listMenuItems,getMenuItemById, updateMenuItem, deleteMenuItem } from "./item.service.js";
+import { emitGuestMenuItemAvailabilityUpdated } from "../../../config/socket.js";
 
 export const addMenuItem = async (req, res, next) => {
     try {
@@ -79,6 +80,14 @@ export const editMenuItem = async (req, res, next) => {
             restaurantId: req.user.restaurantId,
             data: req.validatedBody
         });
+
+        if (req.validatedBody.isAvailable !== undefined) {
+            emitGuestMenuItemAvailabilityUpdated({
+                restaurantId: req.user.restaurantId,
+                menuItemId: menuItem.id,
+                isAvailable: menuItem.isAvailable
+            });
+        }
 
         return res.status(200).json({
             success: true,

@@ -26,6 +26,16 @@
   font-size: 13px;
 }
 
+.availability-error {
+  margin: -12px 0 20px;
+  padding: 10px 13px;
+  border: 1px solid #eed5d1;
+  border-radius: 10px;
+  background: #fff8f6;
+  color: #a45f50;
+  font-size: 13px;
+}
+
 /* Toolbar */
 
 .items-toolbar {
@@ -262,6 +272,56 @@
 .item-availability.unavailable {
   background: #FFF3DF;
   color: #A87520;
+}
+
+.item-availability-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.item-availability-toggle {
+  position: relative;
+  width: 36px;
+  height: 21px;
+  padding: 0;
+  border: 1px solid #d8d5cc;
+  border-radius: 999px;
+  background: #e9e7e1;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.item-availability-toggle.available {
+  border-color: #9caf95;
+  background: #71856b;
+}
+
+.item-availability-toggle:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.item-availability-toggle:focus-visible {
+  outline: 3px solid rgba(173, 126, 76, 0.24);
+  outline-offset: 2px;
+}
+
+.item-availability-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(45, 45, 42, 0.2);
+  transition: transform 160ms ease;
+}
+
+.item-availability-toggle.available .item-availability-toggle-thumb {
+  transform: translateX(15px);
 }
 
 .item-status.inactive {

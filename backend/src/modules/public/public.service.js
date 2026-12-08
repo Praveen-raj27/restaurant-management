@@ -183,18 +183,6 @@ export const getPublicMenuByQrToken = async (qrToken, sessionId = null) => {
       menuItems: {
         some: {
           isActive: true,
-          isAvailable: true,
-          OR: [
-            { variants: { none: {} } },
-            {
-              variants: {
-                some: {
-                  isActive: true,
-                  isAvailable: true,
-                },
-              },
-            },
-          ],
         },
       },
     },
@@ -209,18 +197,6 @@ export const getPublicMenuByQrToken = async (qrToken, sessionId = null) => {
       menuItems: {
         where: {
           isActive: true,
-          isAvailable: true,
-          OR: [
-            { variants: { none: {} } },
-            {
-              variants: {
-                some: {
-                  isActive: true,
-                  isAvailable: true,
-                },
-              },
-            },
-          ],
         },
         orderBy: {
           name: "asc",
@@ -231,12 +207,12 @@ export const getPublicMenuByQrToken = async (qrToken, sessionId = null) => {
           description: true,
           imageUrl: true,
           foodType: true,
+          isAvailable: true,
           price: true,
           preparationTime: true,
           variants: {
             where: {
               isActive: true,
-              isAvailable: true,
             },
             orderBy: {
               displayOrder: "asc",
@@ -245,6 +221,7 @@ export const getPublicMenuByQrToken = async (qrToken, sessionId = null) => {
               id: true,
               name: true,
               price: true,
+              isAvailable: true,
               displayOrder: true,
             },
           },

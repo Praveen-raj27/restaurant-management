@@ -48,6 +48,10 @@ function Items() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [availabilityUpdatingIds, setAvailabilityUpdatingIds] = useState(
+    () => new Set(),
+  );
+  const [availabilityError, setAvailabilityError] = useState("");
 
   const [showForm, setShowForm] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -153,6 +157,33 @@ function Items() {
 
     loadCategories();
   }, []);
+
+  const handleAvailabilityToggle = async (item) => {
+    if (availabilityUpdatingIds.has(item.id)) return;
+
+    setAvailabilityError("");
+    setAvailabilityUpdatingIds((current) => new Set(current).add(item.id));
+    try {
+      await itemService.updateItem(item.id, {
+        isAvailable: !item.isAvailable,
+      });
+      setItems((current) => current.map((currentItem) =>
+        currentItem.id === item.id
+          ? { ...currentItem, isAvailable: !item.isAvailable }
+          : currentItem,
+      ));
+    } catch (err) {
+      setAvailabilityError(
+        err.response?.data?.message || `Unable to update availability for ${item.name}.`,
+      );
+    } finally {
+      setAvailabilityUpdatingIds((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
 
   const updateFormField = (field, value) => {
     setFormData((current) => ({
@@ -380,6 +411,12 @@ function Items() {
         </button>
       </div>
 
+      {availabilityError && (
+        <div className="availability-error" role="alert">
+          {availabilityError}
+        </div>
+      )}
+
       <div className="items-toolbar">
         <div className="item-search">
           <Search size={17} />
@@ -479,7 +516,6 @@ function Items() {
                     <th>Food Type</th>
                     <th>Price</th>
                     <th>Availability</th>
-                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -535,24 +571,31 @@ function Items() {
                       </td>
 
                       <td>
-                        <span
-                          className={`item-availability ${
-                            item.isAvailable ? "available" : "unavailable"
-                          }`}
-                        >
-                          {item.isAvailable ? "Available" : "Unavailable"}
-                        </span>
+                        <div className="item-availability-control">
+                          <button
+                            type="button"
+                            role="switch"
+                            className={`item-availability-toggle ${item.isAvailable ? "available" : "unavailable"}`}
+                            aria-checked={item.isAvailable}
+                            aria-label={`${item.name} is ${item.isAvailable ? "available" : "unavailable"}; click to ${item.isAvailable ? "mark unavailable" : "mark available"}`}
+                            disabled={availabilityUpdatingIds.has(item.id)}
+                            onClick={() => handleAvailabilityToggle(item)}
+                          >
+                            <span className="item-availability-toggle-thumb" />
+                          </button>
+                          <span
+                            className={`item-availability ${item.isAvailable ? "available" : "unavailable"}`}
+                          >
+                            {availabilityUpdatingIds.has(item.id)
+                              ? "Saving…"
+                              : item.isAvailable
+                                ? "Available"
+                                : "Unavailable"}
+                          </span>
+                        </div>
                       </td>
 
-                      <td>
-                        <span
-                          className={`item-status ${
-                            item.isActive ? "active" : "inactive"
-                          }`}
-                        >
-                          {item.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
+                     
 
                       <td>
                         <div className="item-actions">
