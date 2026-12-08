@@ -443,10 +443,10 @@ function Tables() {
     );
   };
 
-  const getFloorPosition = (table, index, bounds = floorRef.current?.getBoundingClientRect()) => {
+  const getFloorPosition = (table, index) => {
     let position;
     if (Number.isFinite(table.layoutX) && Number.isFinite(table.layoutY)) {
-      position = { x: table.layoutX, y: table.layoutY };
+      return { x: table.layoutX, y: table.layoutY };
     } else {
       const tableNumber = Number(table.tableNumber);
       const stableIndex = Number.isFinite(tableNumber) && tableNumber > 0
@@ -467,31 +467,20 @@ function Tables() {
       };
     }
 
-    if (!bounds?.width || !bounds?.height) {
-      return {
-        x: Math.min(86, Math.max(14, position.x)),
-        y: Math.min(88, Math.max(12, position.y)),
-      };
-    }
-
-    const minX = ((bounds.width * 0.05 + 66) / bounds.width) * 100;
-    const maxX = ((bounds.width * 0.95 - 66) / bounds.width) * 100;
-    const minY = ((bounds.height * 0.09 + 56) / bounds.height) * 100;
-    const maxY = ((bounds.height * 0.91 - 56) / bounds.height) * 100;
     return {
-      x: Math.min(maxX, Math.max(minX, position.x)),
-      y: Math.min(maxY, Math.max(minY, position.y)),
+      x: Math.min(86, Math.max(14, position.x)),
+      y: Math.min(88, Math.max(12, position.y)),
     };
   };
 
   const handleFloorPointerDown = (event, table, index) => {
     if (!canManage || event.button !== 0 || !floorRef.current) return;
     const bounds = floorRef.current.getBoundingClientRect();
-    const position = getFloorPosition(table, index, bounds);
+    const position = getFloorPosition(table, index);
     const tableBounds = event.currentTarget.getBoundingClientRect();
     const obstacles = tables.flatMap((otherTable, otherIndex) => {
       if (otherTable.id === table.id) return [];
-      const otherPosition = getFloorPosition(otherTable, otherIndex, bounds);
+      const otherPosition = getFloorPosition(otherTable, otherIndex);
       return [{
         x: otherPosition.x * bounds.width / 100,
         y: otherPosition.y * bounds.height / 100,
