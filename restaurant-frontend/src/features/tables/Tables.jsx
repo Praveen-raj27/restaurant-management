@@ -102,7 +102,11 @@ function Tables() {
         isActive: true,
       });
 
-      setTables(response.data || []);
+      const nextTables = response.data || [];
+      setTables(nextTables);
+      setSelectedTable((current) => current
+        ? nextTables.find((table) => table.id === current.id) || null
+        : null);
       setFloorRows(response.floorRows || 4);
       setMaxTableNumber(response.maxTableNumber || 0);
       hasLoadedTablesRef.current = true;
@@ -133,11 +137,14 @@ function Tables() {
     }
   }, [page, search, statusFilter]);
 
-  fetchTablesRef.current = fetchTables;
+  useEffect(() => {
+    fetchTablesRef.current = fetchTables;
+  }, [fetchTables]);
 
   // Initial fetch and fetch when filters or page change.
   useEffect(() => {
-    fetchTables();
+    const timeoutId = window.setTimeout(() => fetchTables(), 0);
+    return () => window.clearTimeout(timeoutId);
   }, [fetchTables]);
 
   useEffect(() => {
@@ -153,12 +160,6 @@ function Tables() {
     observer.observe(floor);
     return () => observer.disconnect();
   }, [loading, error, tables.length]);
-
-  useEffect(() => {
-    if (!selectedTable) return;
-    const refreshedTable = tables.find((table) => table.id === selectedTable.id);
-    if (refreshedTable) setSelectedTable(refreshedTable);
-  }, [tables, selectedTable?.id]);
 
   // Refresh when sessions or orders change in real time.
   useEffect(() => {
@@ -206,6 +207,7 @@ function Tables() {
   };
 
   const openEditForm = (table) => {
+    setSelectedTable(null);
     setEditingTable(table);
     setActionError("");
     setShowForm(true);
@@ -284,8 +286,10 @@ function Tables() {
       await tableService.deleteTable(confirmDelete.id);
 
       setConfirmDelete(null);
+      setSelectedTable((current) => current?.id === confirmDelete.id ? null : current);
       await fetchTables();
     } catch (err) {
+      setConfirmDelete(null);
       setActionError(
         err.response?.data?.message || "Unable to deactivate table.",
       );
@@ -320,29 +324,36 @@ function Tables() {
   const handleCopyQrToken = async () => {
     if (!qrResult?.token) return;
 
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(qrResult.token);
-      } else {
-        const textArea = document.createElement("textarea");
+    const copyWithFallback = () => {
+      const textArea = document.createElement("textarea");
+      textArea.value = qrResult.token;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      textArea.style.top = "0";
+      document.body.appendChild(textArea);
 
-        textArea.value = qrResult.token;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-9999px";
-        textArea.style.top = "0";
-
-        document.body.appendChild(textArea);
+      try {
         textArea.focus();
         textArea.select();
-
-        const copied = document.execCommand("copy");
-
-        document.body.removeChild(textArea);
-
-        if (!copied) {
+        if (!document.execCommand("copy")) {
           throw new Error("Clipboard copy failed");
         }
+      } finally {
+        document.body.removeChild(textArea);
       }
+    };
+
+    try {
+      let copied = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(qrResult.token);
+          copied = true;
+        } catch {
+          // Fall through to the selection-based copy for denied clipboard access.
+        }
+      }
+      if (!copied) copyWithFallback();
 
       setCopyMessage("QR token copied successfully!");
     } catch (err) {
@@ -360,7 +371,7 @@ function Tables() {
         <button
           className="secondary-button session-button open-session-button"
           onClick={() => handleOpenSession(table)}
-          disabled={processingId === table.id}
+          disabled={processingId !== null}
         >
           <DoorOpen size={16} />
           {processingId === table.id ? "Opening..." : "Open Session"}
@@ -372,8 +383,11 @@ function Tables() {
       return (
         <button
           className="secondary-button session-button close-session-button"
-          onClick={() => setConfirmCloseSession(table)}
-          disabled={processingId === table.id}
+          onClick={() => {
+            setActionError("");
+            setConfirmCloseSession(table);
+          }}
+          disabled={processingId !== null}
         >
           <DoorClosed size={16} />
           {processingId === table.id ? "Closing..." : "Close Session"}
@@ -391,57 +405,38 @@ function Tables() {
         onClick={() => openEditForm(table)}
         title="Edit table"
         aria-label="Edit table"
-        disabled={processingId === table.id}
+        disabled={processingId !== null}
       >
         <Pencil size={16} />
       </button>
 
       <button
         className="table-icon-button"
-        onClick={() => setConfirmRegenerateQr(table)}
+        onClick={() => {
+          setActionError("");
+          setConfirmRegenerateQr(table);
+        }}
         title="Regenerate QR code"
         aria-label="Regenerate QR code"
-        disabled={processingId === table.id}
+        disabled={processingId !== null}
       >
         <RefreshCw size={16} />
       </button>
 
       <button
         className="table-icon-button table-delete-button"
-        onClick={() => setConfirmDelete(table)}
+        onClick={() => {
+          setActionError("");
+          setConfirmDelete(table);
+        }}
         title="Deactivate table"
         aria-label="Deactivate table"
-        disabled={processingId === table.id}
+        disabled={processingId !== null}
       >
         <Trash2 size={16} />
       </button>
     </>
   );
-
-  const renderTableActions = (table, mobile = false) => {
-    const sessionButton = renderSessionButton(table);
-    const iconActions = renderTableIconActions(table);
-
-    if (mobile) {
-      return (
-        <div className="table-mobile-card-actions">
-          {sessionButton && (
-            <div className="table-mobile-session-action">
-              {sessionButton}
-            </div>
-          )}
-          <div className="table-mobile-icon-actions">{iconActions}</div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="table-actions">
-        {sessionButton}
-        {iconActions}
-      </div>
-    );
-  };
 
   const getFloorPosition = (table, index) => {
     let position;
@@ -815,6 +810,7 @@ function Tables() {
                         suppressFloorClickRef.current = false;
                         return;
                       }
+                      setActionError("");
                       setSelectedTable(table);
                     }}
                     aria-label={`Table ${table.tableNumber}, ${table.status}`}
@@ -881,6 +877,14 @@ function Tables() {
               </div>
               <button type="button" className="table-icon-button" onClick={() => setSelectedTable(null)} aria-label="Close table details"><X size={18} /></button>
             </div>
+            {actionError && (
+              <div className="tables-alert tables-alert-error" role="alert">
+                <span>{actionError}</span>
+                <button type="button" onClick={() => setActionError("")} aria-label="Dismiss error">
+                  <X size={15} />
+                </button>
+              </div>
+            )}
             {selectedTable.status === "OCCUPIED" ? (
               <div className="table-detail-orders">
                 <h3><Utensils size={17} /> Orders in progress</h3>
@@ -1022,8 +1026,8 @@ function Tables() {
       {/* Delete Confirmation */}
       {confirmDelete && (
         <div className="table-modal-overlay">
-          <div className="table-confirm-modal">
-            <h3>Deactivate table?</h3>
+          <div className="table-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deactivate-table-title">
+            <h3 id="deactivate-table-title">Deactivate table?</h3>
 
             <p>
               Are you sure you want to deactivate{" "}
@@ -1084,10 +1088,9 @@ function Tables() {
               <div className="table-qr-token">
                 <div className="table-qr-image">
                   <QRCodeSVG
-                    value={`${
-                      import.meta.env.VITE_PUBLIC_APP_URL ||
-                      window.location.origin
-                    }/menu?token=${encodeURIComponent(qrResult.token)}`}
+                    value={`${(
+                      import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin
+                    ).replace(/\/+$/, "")}/menu?token=${encodeURIComponent(qrResult.token)}`}
                     size={220}
                     level="H"
                     includeMargin
