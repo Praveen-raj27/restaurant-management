@@ -155,8 +155,8 @@ const timelineSteps = [
   },
   {
     status: "WAITER_CONFIRMED",
-    label: "Waiter assigned",
-    description: "Your waiter has claimed the order.",
+    label: "Waiter confirms the order",
+    description: "Your waiter has confirmed the order.",
     icon: CheckCircle2,
     timestampKey: "waiterConfirmedAt",
   },
@@ -170,6 +170,13 @@ const timelineSteps = [
   {
     status: "READY",
     label: "Food is ready",
+    description: "Your order will be picked up shortly.",
+    icon: Bell,
+    timestampKey: "readyAt",
+  },
+  {
+    status: "PICKED_UP",
+    label: "Waiter picked up",
     description: "Your order will be served shortly.",
     icon: Bell,
     timestampKey: "readyAt",

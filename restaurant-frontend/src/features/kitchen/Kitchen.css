@@ -436,7 +436,7 @@
 .kitchen-session-group {
   min-width: 0;
   overflow: hidden;
-  background: var(--color-surface);
+  background: #ffffff;
   border: 1px solid var(--color-border);
   border-radius: 14px;
 }
@@ -449,6 +449,10 @@
   gap: 14px;
   padding: 18px 20px;
   border-bottom: 1px solid var(--color-border);
+}
+
+.kitchen-session-header:hover {
+  background: #faf7f2;
 }
 
 .kitchen-session-collapse-button {
