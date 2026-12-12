@@ -862,9 +862,18 @@ function GuestMenu() {
           foodType: item.foodType,
           price,
           quantity: 1,
+          notes: "",
         },
       ];
     });
+  };
+
+  const updateItemInstructions = (key, notes) => {
+    if (isPlacingOrder || sessionClosed) return;
+
+    setCart((currentCart) => currentCart.map((entry) => (
+      entry.key === key ? { ...entry, notes } : entry
+    )));
   };
 
   const updateQuantity = (key, change) => {
@@ -931,6 +940,7 @@ function GuestMenu() {
           menuItemId: entry.itemId,
           variantId: entry.variantId,
           quantity: entry.quantity,
+          ...(entry.notes?.trim() ? { notes: entry.notes.trim() } : {}),
         })),
       };
 
@@ -1986,6 +1996,19 @@ function GuestMenu() {
                       <Trash2 size={16} />
                     </button>
                   </div>
+
+                  <label className="guest-item-instructions">
+                    <span>Special instructions <small>(optional)</small></span>
+                    <textarea
+                      rows={2}
+                      maxLength={250}
+                      value={entry.notes || ""}
+                      onChange={(event) => updateItemInstructions(entry.key, event.target.value)}
+                      placeholder="e.g., less spicy, no onions"
+                      aria-label={`Special instructions for ${entry.name}`}
+                      disabled={isPlacingOrder}
+                    />
+                  </label>
 
                   <strong className="guest-cart-line-total">
                     {formatPrice(entry.price * entry.quantity)}

@@ -170,9 +170,8 @@
 }
 
 :root body #root .app .cashier-print-bill-button {
-  border-color: #e3dfd6;
-  background: #fff;
-  color: #45443f;
+  background: #ad7e4c;
+  color: #fff;
 }
 
 :root body #root .app .cashier-print-bill-button:hover:not(:disabled) {
