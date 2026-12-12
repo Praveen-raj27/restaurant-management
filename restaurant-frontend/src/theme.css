@@ -38,6 +38,13 @@
     transform 180ms ease;
 }
 
+/* Floor tables are positioned with a live transform while dragging. Never
+   animate that transform: doing so makes the card lag behind the pointer and
+   spring back when the drag class is removed on release. */
+:root body #root .tables-page button.floor-table {
+  transition-property: box-shadow, border-color !important;
+}
+
 :root body button:focus-visible,
 :root body a:focus-visible,
 :root body input:focus-visible,

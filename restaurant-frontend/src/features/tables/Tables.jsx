@@ -5,6 +5,7 @@ import {
   Plus,
   Search,
   Pencil,
+  Check,
   Trash2,
   RefreshCw,
   Armchair,
@@ -64,6 +65,9 @@ function Tables() {
   const [confirmCloseSession, setConfirmCloseSession] = useState(null);
   const [selectedTable, setSelectedTable] = useState(null);
   const [dragState, setDragState] = useState(null);
+  const [layoutEditMode, setLayoutEditMode] = useState(false);
+  const [layoutDrafts, setLayoutDrafts] = useState({});
+  const [savingLayout, setSavingLayout] = useState(false);
 
   const [processingId, setProcessingId] = useState(null);
 
@@ -236,6 +240,9 @@ function Tables() {
       setEditingTable(null);
 
       await fetchTables();
+      if (!editingTable) {
+        setLayoutEditMode(true);
+      }
     } catch (err) {
       setActionError(err.response?.data?.message || "Unable to save table.");
     } finally {
@@ -439,6 +446,9 @@ function Tables() {
   );
 
   const getFloorPosition = (table, index) => {
+    const draft = layoutDrafts[table.id];
+    if (draft) return draft;
+
     let position;
     if (Number.isFinite(table.layoutX) && Number.isFinite(table.layoutY)) {
       return { x: table.layoutX, y: table.layoutY };
@@ -469,16 +479,22 @@ function Tables() {
   };
 
   const handleFloorPointerDown = (event, table, index) => {
-    if (!canManage || event.button !== 0 || !floorRef.current) return;
+    if (!canManage || !layoutEditMode || savingLayout || event.button !== 0 || !floorRef.current) return;
     const bounds = floorRef.current.getBoundingClientRect();
     const position = getFloorPosition(table, index);
     const tableBounds = event.currentTarget.getBoundingClientRect();
+    const floorNodes = new Map(
+      Array.from(floorRef.current.querySelectorAll("[data-table-id]")).map((node) => [node.dataset.tableId, node]),
+    );
     const obstacles = tables.flatMap((otherTable, otherIndex) => {
       if (otherTable.id === table.id) return [];
       const otherPosition = getFloorPosition(otherTable, otherIndex);
+      const otherBounds = floorNodes.get(otherTable.id)?.getBoundingClientRect();
       return [{
         x: otherPosition.x * bounds.width / 100,
         y: otherPosition.y * bounds.height / 100,
+        width: otherBounds?.width ?? 104,
+        height: otherBounds?.height ?? 94,
       }];
     });
     dragRef.current = {
@@ -488,6 +504,8 @@ function Tables() {
       startY: event.clientY,
       latestClientX: event.clientX,
       latestClientY: event.clientY,
+      appliedClientX: event.clientX,
+      appliedClientY: event.clientY,
       grabOffsetX: event.clientX - (tableBounds.left + tableBounds.width / 2),
       grabOffsetY: event.clientY - (tableBounds.top + tableBounds.height / 2),
       bounds,
@@ -521,53 +539,38 @@ function Tables() {
       y: Math.min(maxY, Math.max(minY, ((drag.latestClientY - drag.grabOffsetY - bounds.top) / bounds.height) * 100)),
     };
 
-    const clearanceX = drag.tableWidth + 40;
-    const clearanceY = drag.tableHeight + 26;
     const collides = (position) => {
       const x = position.x * bounds.width / 100;
       const y = position.y * bounds.height / 100;
-      return drag.obstacles.some((obstacle) => (
-        Math.abs(x - obstacle.x) < clearanceX
-        && Math.abs(y - obstacle.y) < clearanceY
-      ));
+      return drag.obstacles.some((obstacle) => {
+        const clearanceX = drag.tableWidth / 2 + obstacle.width / 2 + 14;
+        const clearanceY = drag.tableHeight / 2 + obstacle.height / 2 + 14;
+        return Math.abs(x - obstacle.x) < clearanceX
+          && Math.abs(y - obstacle.y) < clearanceY;
+      });
     };
 
     const blocked = collides(candidate);
     const nearAnotherTable = drag.obstacles.some((obstacle) => {
       const x = candidate.x * bounds.width / 100;
       const y = candidate.y * bounds.height / 100;
-      return Math.abs(x - obstacle.x) < clearanceX + 24
-        && Math.abs(y - obstacle.y) < clearanceY + 24;
+      return Math.abs(x - obstacle.x) < drag.tableWidth / 2 + obstacle.width / 2 + 38
+        && Math.abs(y - obstacle.y) < drag.tableHeight / 2 + obstacle.height / 2 + 38;
     });
     drag.element.classList.toggle("is-near-table", nearAnotherTable);
     drag.element.classList.toggle("is-blocked-by-table", blocked);
 
-    let destination = candidate;
-    if (blocked) {
-      const horizontalSlide = { x: candidate.x, y: drag.y };
-      const verticalSlide = { x: drag.x, y: candidate.y };
-      const canSlideHorizontally = !collides(horizontalSlide);
-      const canSlideVertically = !collides(verticalSlide);
-
-      if (canSlideHorizontally && canSlideVertically) {
-        const horizontalDistance = Math.abs(candidate.x - drag.x) * bounds.width;
-        const verticalDistance = Math.abs(candidate.y - drag.y) * bounds.height;
-        destination = horizontalDistance >= verticalDistance ? horizontalSlide : verticalSlide;
-      } else if (canSlideHorizontally) {
-        destination = horizontalSlide;
-      } else if (canSlideVertically) {
-        destination = verticalSlide;
-      } else {
-        destination = { x: drag.x, y: drag.y };
-      }
-    }
+    const destination = blocked ? { x: drag.x, y: drag.y } : candidate;
 
     drag.x = destination.x;
     drag.y = destination.y;
-    drag.changed = true;
+    drag.changed = Math.abs(destination.x - drag.originX) > 0.01
+      || Math.abs(destination.y - drag.originY) > 0.01;
     const offsetX = (destination.x - drag.originX) * bounds.width / 100;
     const offsetY = (destination.y - drag.originY) * bounds.height / 100;
     drag.element.style.transform = `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0)`;
+    drag.appliedClientX = drag.latestClientX;
+    drag.appliedClientY = drag.latestClientY;
   };
 
   const handleFloorPointerMove = (event) => {
@@ -613,6 +616,35 @@ function Tables() {
     Math.ceil(tables.length / floorColumns),
   );
 
+  const handleSaveLayout = async () => {
+    const entries = Object.entries(layoutDrafts);
+    if (!entries.length || savingLayout || dragRef.current) return;
+
+    setSavingLayout(true);
+    setActionError("");
+    try {
+      await Promise.all(entries.map(([tableId, position]) => (
+        tableService.updateTable(tableId, {
+          layoutX: position.x,
+          layoutY: position.y,
+        })
+      )));
+      setLayoutDrafts({});
+      setLayoutEditMode(false);
+      await fetchTables();
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Unable to save the table layout. Please try again.");
+    } finally {
+      setSavingLayout(false);
+    }
+  };
+
+  const handleCancelLayout = () => {
+    if (savingLayout) return;
+    setLayoutDrafts({});
+    setLayoutEditMode(false);
+  };
+
   const handleFloorPointerUp = async (event) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
@@ -623,23 +655,24 @@ function Tables() {
         window.cancelAnimationFrame(drag.frameId);
         drag.frameId = null;
       }
-      applyFloorDragPosition(drag);
+      const pointerMovedSinceLastFrame = Math.abs(drag.latestClientX - drag.appliedClientX) > 0.5
+        || Math.abs(drag.latestClientY - drag.appliedClientY) > 0.5;
+      if (pointerMovedSinceLastFrame) applyFloorDragPosition(drag);
     }
     dragRef.current = null;
-    setDragState(null);
     if (drag.frameId !== null) {
       window.cancelAnimationFrame(drag.frameId);
       drag.frameId = null;
     }
-    if (drag.changed && drag.element) {
-      drag.element.classList.remove("is-near-table", "is-blocked-by-table");
-      drag.element.style.left = `${drag.x}%`;
-      drag.element.style.top = `${drag.y}%`;
+    if (drag.element) {
+      if (drag.changed) {
+        drag.element.style.left = `${drag.x}%`;
+        drag.element.style.top = `${drag.y}%`;
+      }
       drag.element.style.removeProperty("transform");
-    }
-    if (!drag.changed && drag.element) {
       drag.element.classList.remove("is-near-table", "is-blocked-by-table");
     }
+    setDragState(null);
     if (!drag.moved) return;
     suppressFloorClickRef.current = true;
     window.setTimeout(() => {
@@ -647,15 +680,10 @@ function Tables() {
     }, 0);
     if (!drag.changed) return;
 
-    setTables((current) => current.map((table) =>
-      table.id === drag.id ? { ...table, layoutX: drag.x, layoutY: drag.y } : table,
-    ));
-    try {
-      await tableService.updateTable(drag.id, { layoutX: drag.x, layoutY: drag.y });
-    } catch (err) {
-      setActionError(err.response?.data?.message || "Unable to save this table position.");
-      fetchTables({ silent: true });
-    }
+    setLayoutDrafts((current) => ({
+      ...current,
+      [drag.id]: { x: drag.x, y: drag.y },
+    }));
   };
 
   return (
@@ -762,7 +790,7 @@ function Tables() {
             <div className="restaurant-floor-heading">
               <div>
                 <h2>Restaurant layout</h2>
-                <p>{canManage ? "Drag tables to arrange your floor. Select a table to view its details and actions." : "Select a table to view its details and actions."}</p>
+                <p>{canManage ? (layoutEditMode ? "Drag tables to arrange your floor, then save your changes." : "Select a table to view its details and actions.") : "Select a table to view its details and actions."}</p>
               </div>
               <div className="restaurant-floor-tools">
                 <span className="floor-row-count">{visibleFloorRows} rows</span>
@@ -781,11 +809,46 @@ function Tables() {
                     {updatingFloorRows ? "Adding..." : "Add row"}
                   </button>
                 )}
+                {canManage && !layoutEditMode && (
+                  <button
+                    type="button"
+                    className="secondary-button floor-add-row-button"
+                    onClick={() => {
+                      setActionError("");
+                      setLayoutDrafts({});
+                      setLayoutEditMode(true);
+                    }}
+                  >
+                    <Pencil size={15} />
+                    Edit layout
+                  </button>
+                )}
+                {canManage && layoutEditMode && (
+                  <>
+                    <button
+                      type="button"
+                      className="secondary-button floor-add-row-button"
+                      onClick={handleCancelLayout}
+                      disabled={savingLayout}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-button floor-add-row-button floor-save-layout-button"
+                      onClick={handleSaveLayout}
+                      disabled={!Object.keys(layoutDrafts).length || savingLayout}
+                    >
+                      <Check size={15} />
+                      {savingLayout ? "Saving..." : `Save layout${Object.keys(layoutDrafts).length ? ` (${Object.keys(layoutDrafts).length})` : ""}`}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
             <div
               ref={floorRef}
-              className={`restaurant-floor ${canManage ? "is-arrangeable" : ""}`}
+              className={`restaurant-floor ${canManage ? "is-arrangeable" : ""} ${layoutEditMode ? "is-editing" : ""}`}
               style={{ minHeight: `${Math.max(530, visibleFloorRows * 160)}px` }}
               onPointerMove={handleFloorPointerMove}
               onPointerUp={handleFloorPointerUp}
@@ -798,11 +861,18 @@ function Tables() {
                   ? dragState
                   : getFloorPosition(table, index);
                 const activeOrders = table.sessions?.[0]?.orders || [];
+                const seatCount = Math.min(Math.max(Number(table.capacity) || 2, 1), 8);
+                const sizeClass = table.capacity <= 2
+                  ? "floor-table-small"
+                  : table.capacity <= 4
+                    ? "floor-table-medium"
+                    : "floor-table-large";
                 return (
                   <button
                     type="button"
                     key={table.id}
-                    className={`floor-table floor-table-${table.status?.toLowerCase()} ${dragState?.id === table.id ? "is-dragging" : ""}`}
+                    data-table-id={table.id}
+                    className={`floor-table floor-table-${table.status?.toLowerCase()} ${sizeClass} ${layoutEditMode ? "is-editable" : ""} ${layoutDrafts[table.id] ? "has-layout-draft" : ""} ${dragState?.id === table.id ? "is-dragging" : ""}`}
                     style={{ left: `${position.x}%`, top: `${position.y}%` }}
                     onPointerDown={(event) => handleFloorPointerDown(event, table, index)}
                     onClick={() => {
@@ -810,11 +880,13 @@ function Tables() {
                         suppressFloorClickRef.current = false;
                         return;
                       }
+                      if (layoutEditMode) return;
                       setActionError("");
                       setSelectedTable(table);
                     }}
                     aria-label={`Table ${table.tableNumber}, ${table.status}`}
                   >
+                    
                     <span className="floor-table-top"><Armchair size={18} /></span>
                     <strong>Table {table.tableNumber}</strong>
                     <span className="floor-table-meta"><Users size={13} /> {table.capacity} seats</span>
