@@ -657,7 +657,7 @@
 .table-detail-order-heading span { color: #a77945; font-size: 10px; font-weight: 700; text-transform: capitalize; }
 .table-detail-order ul { display: grid; gap: 6px; margin: 11px 0; padding: 0; list-style: none; color: #6f7069; font-size: 12px; }
 .table-detail-order small { display: inline-flex; align-items: center; gap: 5px; color: #96938b; font-size: 10px; }
-.table-detail-empty { margin: 18px 0 0; color: #85847c; font-size: 13px; }
+.table-detail-empty { margin: 18px 0 0; color: #85847c !important; font-size: 13px !important; }
 .table-detail-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: auto; padding: 14px 0 0; border-top: 1px solid #efede8; background: #fff; }
 .table-detail-actions .session-button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 8px 12px; border: 1px solid #ded8ce; border-radius: 9px; background: #f8f6f2; color: #615849; font-size: 12px; font-weight: 650; cursor: pointer; }
 .table-detail-actions .table-icon-button { width: 38px; height: 38px; }

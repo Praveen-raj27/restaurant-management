@@ -354,7 +354,7 @@ function Register() {
                 autoComplete="off"
               />
             </div>
-
+            <div className="form-group">
             <label
               htmlFor="upiEnabled"
               style={{
@@ -380,6 +380,7 @@ function Register() {
 
               <span>Enable UPI payments for my restaurant</span>
             </label>
+            </div>
 
             <p className="register-field-hint">
               You can configure UPI now or enable it later.
