@@ -1,5 +1,7 @@
 
 .login-page {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-height: 100vh;
   background: #FFFFFF;

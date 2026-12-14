@@ -6,6 +6,7 @@ import { Eye, EyeOff, Utensils } from "lucide-react";
 
 import authService from "./authService";
 import { setCredentials } from "./authSlice";
+import AuthIntroScene from "./AuthIntroScene";
 import "./Login.css";
 
 function Login() {
@@ -60,6 +61,7 @@ function Login() {
 
   return (
     <div className="login-page">
+      <AuthIntroScene />
       <div className="login-brand-panel">
         <div className="login-brand">
           <div className="login-brand-icon">
