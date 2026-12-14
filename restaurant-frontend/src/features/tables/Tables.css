@@ -619,6 +619,7 @@
 .floor-table strong { font-size: 11px; }
 .floor-table-meta,
 .floor-table-status { display: inline-flex; align-items: center; gap: 4px; color: #827f76; font-size: 9px; }
+.floor-table-duration { display: inline-flex; align-items: center; gap: 4px; color: #8b7358; font-size: 8px; font-variant-numeric: tabular-nums; }
 .floor-table-available { border-color: rgba(71, 132, 90, 0.42); background: linear-gradient(145deg, #fff 0%, #edf6ef 100%); }
 .floor-table-available .floor-table-top { background: #47845a; color: #fff; }
 .floor-table-available .floor-table-status { color: #39764c; font-weight: 650; }
@@ -644,6 +645,11 @@
 .table-detail-modal .table-modal-header h2 { margin: 5px 0; color: #2b2c29; font-size: 22px; }
 .table-detail-modal .table-modal-header p { display: flex; align-items: center; gap: 7px; margin: 0; color: #85847c; }
 .table-detail-modal .table-modal-header p .table-status-badge { margin-left: 4px; }
+.table-session-metrics { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-top: 17px; padding: 13px 15px; border: 1px solid #ece8e0; border-radius: 12px; background: #fbfaf7; }
+.table-session-metrics > div { display: grid; gap: 4px; }
+.table-session-metrics span { color: #89867e; font-size: 10px; }
+.table-session-metrics strong { color: #34342f; font-size: 14px; font-variant-numeric: tabular-nums; }
+.table-session-metrics > small { flex-basis: 100%; color: #96938b; font-size: 10px; }
 .table-detail-orders { min-height: 0; flex: 1 1 auto; overflow-y: auto; margin-top: 22px; overscroll-behavior: contain; }
 .table-detail-orders h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #33342f; font-size: 14px; }
 .table-detail-order { margin: 0 0 10px; padding: 14px; border: 1px solid #ede9e2; border-radius: 12px; background: #fcfbf9; }

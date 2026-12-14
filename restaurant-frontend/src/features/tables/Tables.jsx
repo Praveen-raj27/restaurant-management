@@ -31,6 +31,52 @@ const STATUS_OPTIONS = [
   { label: "Occupied", value: "OCCUPIED" },
 ];
 
+const formatDuration = (seconds, roundToMinute = false) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return "—";
+
+  const totalSeconds = Math.floor(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainingSeconds = totalSeconds % 60;
+
+  if (hours) return `${hours}h ${minutes}m`;
+  if (roundToMinute) return `${Math.max(1, Math.round(totalSeconds / 60))}m`;
+  return `${minutes}m ${remainingSeconds.toString().padStart(2, "0")}s`;
+};
+
+const getSessionPaidAt = (session) => {
+  const bills = session?.bills || [];
+  if (!bills.length || bills.some((bill) => !["PAID", "CANCELLED"].includes(bill.status))) {
+    return null;
+  }
+
+  const paidBills = bills.filter((bill) => bill.status === "PAID" && bill.paidAt);
+  if (!paidBills.length) return null;
+
+  return paidBills.reduce((latest, bill) => (
+    new Date(bill.paidAt).getTime() > new Date(latest).getTime() ? bill.paidAt : latest
+  ), paidBills[0].paidAt);
+};
+
+const getSessionStopAt = (session) => (
+  getSessionPaidAt(session) || session?.closedAt || null
+);
+
+function SessionElapsed({ openedAt, stoppedAt = null }) {
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (stoppedAt) return undefined;
+
+    const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, [stoppedAt]);
+
+  const start = new Date(openedAt).getTime();
+  const end = stoppedAt ? new Date(stoppedAt).getTime() : now;
+  return formatDuration((end - start) / 1000);
+}
+
 function Tables() {
   const role = useSelector((state) => state.auth.membership?.role?.name);
   const accessToken = useSelector((state) => state.auth.accessToken);
@@ -686,6 +732,9 @@ function Tables() {
     }));
   };
 
+  const selectedSession = selectedTable?.sessions?.[0] || null;
+  const selectedSessionStopAt = getSessionStopAt(selectedSession);
+
   return (
     <div className="tables-page">
       <div className="tables-page-header">
@@ -860,7 +909,10 @@ function Tables() {
                 const position = dragState?.id === table.id
                   ? dragState
                   : getFloorPosition(table, index);
-                const activeOrders = table.sessions?.[0]?.orders || [];
+                const tableSession = table.sessions?.[0] || null;
+                const activeOrders = tableSession?.orders || [];
+                const sessionPaidAt = getSessionPaidAt(tableSession);
+                const sessionStopAt = getSessionStopAt(tableSession);
                 const seatCount = Math.min(Math.max(Number(table.capacity) || 2, 1), 8);
                 const sizeClass = table.capacity <= 2
                   ? "floor-table-small"
@@ -891,6 +943,15 @@ function Tables() {
                     <strong>Table {table.tableNumber}</strong>
                     <span className="floor-table-meta"><Users size={13} /> {table.capacity} seats</span>
                     <span className="floor-table-status">{table.status === "OCCUPIED" ? `${activeOrders.length} active orders` : "Available"}</span>
+                    <span
+                      className="floor-table-duration"
+                      title={sessionPaidAt ? "Timer stopped when payment was confirmed" : tableSession?.closedAt ? "Timer stopped when the table session closed" : tableSession?.openedAt ? "Time since this table session began" : "No table visit yet"}
+                    >
+                      <Clock3 size={12} />
+                      {tableSession?.openedAt ? (
+                        <SessionElapsed openedAt={tableSession.openedAt} stoppedAt={sessionStopAt} />
+                      ) : "No visit yet"}
+                    </span>
                   </button>
                 );
               })}
@@ -948,6 +1009,12 @@ function Tables() {
                 <p><Users size={15} /> {selectedTable.capacity} seats <span className={`table-status-badge table-status-${selectedTable.status?.toLowerCase()}`}>{selectedTable.status}</span></p>
               </div>
               <button type="button" className="table-icon-button" onClick={() => setSelectedTable(null)} aria-label="Close table details"><X size={18} /></button>
+            </div>
+            <div className="table-session-metrics">
+              <div>
+                <span>{selectedSession?.openedAt ? selectedSessionStopAt ? "Completed visit" : "Current visit" : "Visit timing"}</span>
+                <strong>{selectedSession?.openedAt ? <SessionElapsed openedAt={selectedSession.openedAt} stoppedAt={selectedSessionStopAt} /> : "No visit yet"}</strong>
+              </div>
             </div>
             {actionError && (
               <div className="tables-alert tables-alert-error" role="alert">

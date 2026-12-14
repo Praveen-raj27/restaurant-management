@@ -107,11 +107,13 @@ export const getTables = async ({
         createdAt: true,
         updatedAt: true,
         sessions: {
-          where: { status: "OPEN" },
           orderBy: { openedAt: "desc" },
           take: 1,
           select: {
             id: true,
+            status: true,
+            openedAt: true,
+            closedAt: true,
             orders: {
               where: { status: { not: "CANCELLED" } },
               orderBy: { placedAt: "desc" },
@@ -127,6 +129,13 @@ export const getTables = async ({
                     quantity: true,
                   },
                 },
+              },
+            },
+            bills: {
+              select: {
+                id: true,
+                status: true,
+                paidAt: true,
               },
             },
           },

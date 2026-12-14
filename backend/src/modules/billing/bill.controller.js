@@ -8,7 +8,10 @@ import {
 } from "./bill.service.js";
 
 import { confirmBillPayment } from "./payment.service.js";
-import { emitGuestBillingStatusUpdated } from "../../config/socket.js";
+import {
+  emitGuestBillingStatusUpdated,
+  emitRestaurantTableUpdated,
+} from "../../config/socket.js";
 import { closeTableSession } from "../table-sessions/table-session.service.js";
 
 export const getOutstandingBills = async (req, res) => {
@@ -103,6 +106,11 @@ export const confirmPayment = async (req, res) => {
     let sessionClosureMessage = null;
 
     if (result.bill.status === "PAID" && result.bill.sessionId) {
+      emitRestaurantTableUpdated({
+        restaurantId: req.user.restaurantId,
+        action: "session-payment-confirmed",
+      });
+
       try {
         await closeTableSession({
           restaurantId: req.user.restaurantId,
