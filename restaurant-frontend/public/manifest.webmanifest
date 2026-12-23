@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Restora",
+  "short_name": "Restora",
+  "description": "Restaurant orders, tables, kitchen, and billing in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffdf9",
+  "theme_color": "#ad7e4c",
+  "categories": ["food", "business"],
+  "icons": [
+    {
+      "src": "/restora-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/restora-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/restora-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

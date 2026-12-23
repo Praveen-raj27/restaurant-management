@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ad7e4c" />
+    <title>Restora is offline</title>
+    <style>
+      :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #292925; background: #fffdf9; }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+      main { width: min(100%, 460px); padding: 36px; border: 1px solid #e9e4da; border-radius: 24px; background: #fff; text-align: center; box-shadow: 0 18px 50px #2929250d; }
+      .brand { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 22px; border-radius: 16px; background: #ad7e4c; color: white; font-size: 34px; font-weight: 700; }
+      h1 { margin: 0 0 10px; font-size: 26px; }
+      p { margin: 0; color: #77766f; line-height: 1.6; }
+      button { margin-top: 24px; padding: 12px 20px; border: 0; border-radius: 12px; background: #ad7e4c; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand" aria-hidden="true">R</div>
+      <h1>You’re offline</h1>
+      <p>Restora needs an internet connection for live restaurant data, orders, payments, and kitchen updates.</p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
