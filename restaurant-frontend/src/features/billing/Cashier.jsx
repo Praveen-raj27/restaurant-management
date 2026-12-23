@@ -57,6 +57,8 @@ function Cashier() {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [bill, setBill] = useState(null);
   const [receipt, setReceipt] = useState(null);
+  const [printingReceipt, setPrintingReceipt] = useState(false);
+  const [receiptPrintRequested, setReceiptPrintRequested] = useState(false);
   const [upiQr, setUpiQr] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -163,6 +165,18 @@ function Cashier() {
 
   return () => clearTimeout(timer);
 }, [success]);
+
+  // Wait until the finalized receipt has rendered before opening print.
+  useEffect(() => {
+    if (!receipt || !receiptPrintRequested) return undefined;
+
+    const frame = window.requestAnimationFrame(() => {
+      window.print();
+      setReceiptPrintRequested(false);
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [receipt, receiptPrintRequested]);
 
   // Shared Socket.IO connection for real-time bill requests.
   useEffect(() => {
@@ -433,24 +447,24 @@ function Cashier() {
     }
   };
 
-  const handleViewReceipt = async () => {
-    if (!bill?.id) return;
+  const handlePrintReceipt = async () => {
+    if (!bill?.id || printingReceipt) return;
 
     try {
+      setPrintingReceipt(true);
       setError("");
 
       const response = await billingService.getReceipt(bill.id);
       setReceipt(response.data);
+      setReceiptPrintRequested(true);
     } catch (err) {
       setError(
         err.response?.data?.message ||
           "Unable to fetch receipt."
       );
+    } finally {
+      setPrintingReceipt(false);
     }
-  };
-
-  const handlePrintReceipt = () => {
-    window.print();
   };
 
   const isPaid = bill?.status === "PAID";
@@ -1137,25 +1151,19 @@ function Cashier() {
 
               {isPaid && (
                 <div className="cashier-receipt-actions">
-                  {!receipt ? (
-                    <button
-                      type="button"
-                      className="cashier-primary-button"
-                      onClick={handleViewReceipt}
-                    >
-                      <Receipt size={17} />
-                      View Receipt
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="cashier-primary-button"
-                      onClick={handlePrintReceipt}
-                    >
+                  <button
+                    type="button"
+                    className="cashier-primary-button"
+                    onClick={handlePrintReceipt}
+                    disabled={printingReceipt}
+                  >
+                    {printingReceipt ? (
+                      <span className="app-spinner app-spinner--inline" />
+                    ) : (
                       <Printer size={17} />
-                      Print Receipt
-                    </button>
-                  )}
+                    )}
+                    {printingReceipt ? "Preparing Receipt..." : "Print Receipt"}
+                  </button>
                 </div>
               )}
             </div>
