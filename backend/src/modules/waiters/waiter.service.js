@@ -417,6 +417,11 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
         select: {
           id: true,
           status: true,
+          billRequests: {
+            where: { status: "PENDING" },
+            take: 1,
+            select: { id: true },
+          },
         },
       },
     },

@@ -253,6 +253,10 @@ function WaiterOrders() {
 
     const handleWaiterCallUpdate = () => fetchWaiterCalls();
 
+    // Guest bill requests are emitted to the restaurant room. Refresh the
+    // session data so bill cards immediately reflect the pending request.
+    const handleBillRequestNew = () => fetchOrders();
+
     const handleBillReady = (bill) => {
       const tableLabel = bill?.tableNumber ? ` for Table ${bill.tableNumber}` : "";
       const methodLabel = bill?.paymentMethod ? ` (${bill.paymentMethod})` : "";
@@ -276,6 +280,7 @@ function WaiterOrders() {
     socket.on("waiter:session:unassigned", handleOrderUpdate);
     socket.on("waiter:call:new", handleNewWaiterCall);
     socket.on("waiter:call:updated", handleWaiterCallUpdate);
+    socket.on("bill:request:new", handleBillRequestNew);
     socket.on("bill:ready-for-delivery", handleBillReady);
     socket.on("waiter:availability:updated", handleAvailabilityUpdate);
 
@@ -297,6 +302,7 @@ function WaiterOrders() {
       socket.off("waiter:session:unassigned", handleOrderUpdate);
       socket.off("waiter:call:new", handleNewWaiterCall);
       socket.off("waiter:call:updated", handleWaiterCallUpdate);
+      socket.off("bill:request:new", handleBillRequestNew);
       socket.off("bill:ready-for-delivery", handleBillReady);
       socket.off("waiter:availability:updated", handleAvailabilityUpdate);
     };
@@ -465,6 +471,7 @@ function WaiterOrders() {
       setBillRequestMessage("");
 
       await waiterService.requestBill(sessionId);
+      await fetchOrders();
 
       setBillRequestMessage(
         `Bill request submitted successfully for Table ${tableNumber}.`
@@ -598,10 +605,14 @@ function WaiterOrders() {
           sessionId: order.sessionId,
           tableNumber: order.table?.tableNumber ?? "—",
           servedOrderCount: 0,
+          billRequestPending: Boolean(order.session?.billRequests?.length),
         };
       }
 
       sessions[order.sessionId].servedOrderCount += 1;
+      sessions[order.sessionId].billRequestPending ||= Boolean(
+        order.session?.billRequests?.length
+      );
 
       return sessions;
     }, {})
@@ -1061,7 +1072,8 @@ function WaiterOrders() {
                     )
                   }
                   disabled={
-                    requestingBillSessionId === session.sessionId
+                    requestingBillSessionId === session.sessionId ||
+                    session.billRequestPending
                   }
                 >
                   {requestingBillSessionId === session.sessionId ? (
@@ -1072,7 +1084,9 @@ function WaiterOrders() {
 
                   {requestingBillSessionId === session.sessionId
                     ? "Requesting Bill..."
-                    : "Request Bill"}
+                    : session.billRequestPending
+                      ? "Bill Requested"
+                      : "Request Bill"}
                 </button>
               </article>
             ))}
