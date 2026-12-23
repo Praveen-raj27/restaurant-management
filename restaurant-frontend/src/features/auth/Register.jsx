@@ -1,11 +1,11 @@
 
 import { useState } from "react";
+import RestoraBrandIcon from "../../components/common/RestoraBrandIcon";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Utensils,
 } from "lucide-react";
 
 import authService from "./authService";
@@ -92,9 +92,7 @@ function Register() {
       {/* Brand Panel */}
       <div className="login-brand-panel">
         <div className="login-brand">
-          <div className="login-brand-icon">
-            <Utensils size={26} />
-          </div>
+          <RestoraBrandIcon className="login-brand-icon" />
 
           <span>Restora</span>
         </div>
@@ -132,7 +130,7 @@ function Register() {
           }`}
         >
           <div className="login-mobile-brand">
-            <Utensils size={24} />
+            <RestoraBrandIcon className="login-mobile-brand-icon" />
             <span>Restora</span>
           </div>
 

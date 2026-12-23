@@ -9,7 +9,6 @@ self.addEventListener("install", (event) => {
         "/",
         OFFLINE_URL,
         "/manifest.webmanifest",
-        "/restora-icon.svg",
         "/restora-192.png",
         "/restora-512.png",
       ]),

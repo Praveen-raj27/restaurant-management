@@ -1,6 +1,7 @@
 
 import { NavLink } from "react-router-dom";
 import { useSelector } from "react-redux";
+import RestoraBrandIcon from "../common/RestoraBrandIcon";
 import {
   LayoutDashboard,
   Users,
@@ -128,7 +129,7 @@ function Sidebar({ isOpen, onClose }) {
   return (
     <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
       <div className="brand">
-        <div className="brand-icon">R</div>
+        <RestoraBrandIcon className="brand-icon" />
 
         <div>
           <h2>Restora</h2>

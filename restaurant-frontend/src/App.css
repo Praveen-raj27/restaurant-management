@@ -42,16 +42,11 @@ body {
 }
 
 .brand-icon {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
+  width: 56px;
+  height: 56px;
+  display: block;
   flex-shrink: 0;
-  border-radius: 12px;
-  background: var(--color-copper);
-  color: #fff;
-  font-size: 22px;
-  font-weight: 800;
+  object-fit: contain;
 }
 
 .brand h2 {

@@ -29,13 +29,11 @@
 }
 
 .login-brand-icon {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: var(--color-copper);
-  color: var(--color-midnight);
+  width: 68px;
+  height: 68px;
+  display: block;
+  flex: 0 0 68px;
+  object-fit: contain;
 }
 
 .login-brand-content {
@@ -97,6 +95,13 @@
   color: var(--color-midnight);
   font-size: 22px;
   font-weight: 700;
+}
+
+.login-mobile-brand-icon {
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  object-fit: contain;
 }
 
 .login-welcome {

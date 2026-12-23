@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import guestService from "./guestService";
+import RestoraBrandIcon from "../../components/common/RestoraBrandIcon";
 import {
   getGuestTrackingSocket,
   disconnectGuestTrackingSocket,
@@ -1295,9 +1296,7 @@ function GuestMenu() {
     <div className="guest-page">
       <header className="guest-header">
         <div className="guest-header-brand">
-          <div className="guest-brand-icon">
-            <UtensilsCrossed size={24} />
-          </div>
+          <RestoraBrandIcon className="guest-brand-icon" />
 
           <div>
             <h1>{restaurant.name}</h1>

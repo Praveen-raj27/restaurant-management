@@ -2,11 +2,12 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import { Eye, EyeOff, Utensils } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 
 import authService from "./authService";
 import { setCredentials } from "./authSlice";
 import AuthIntroScene from "./AuthIntroScene";
+import RestoraBrandIcon from "../../components/common/RestoraBrandIcon";
 import "./Login.css";
 
 function Login() {
@@ -64,9 +65,7 @@ function Login() {
       <AuthIntroScene />
       <div className="login-brand-panel">
         <div className="login-brand">
-          <div className="login-brand-icon">
-            <Utensils size={26} />
-          </div>
+          <RestoraBrandIcon className="login-brand-icon" />
           <span>Restora</span>
         </div>
 
@@ -97,7 +96,7 @@ function Login() {
       <div className="login-form-panel">
         <div className="login-form-container">
           <div className="login-mobile-brand">
-            <Utensils size={24} />
+            <RestoraBrandIcon className="login-mobile-brand-icon" />
             <span>Restora</span>
           </div>
 
