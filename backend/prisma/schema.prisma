@@ -212,6 +212,7 @@ model RestaurantMembership {
   assignedOrders   Order[]        @relation("OrderAssignedWaiter")
   pickedUpOrders   Order[]        @relation("OrderPickedUpBy")
   servedOrders     Order[]        @relation("OrderServedBy")
+  cancelledOrderItems OrderItem[] @relation("OrderItemCancelledBy")
 
   // Billing relationships
   billRequestsCreated BillRequest[] @relation("BillRequestCreatedBy")
@@ -430,6 +431,8 @@ model OrderItem {
   quantity   Int
   unitPrice  Decimal @db.Decimal(10, 2)
   totalPrice Decimal @db.Decimal(10, 2)
+  cancelledAt DateTime?
+  cancelledByMembershipId String? @db.Uuid
 
   notes String?
 
@@ -439,6 +442,7 @@ model OrderItem {
   order    Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   menuItem MenuItem?        @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
   variant  MenuItemVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  cancelledByMembership RestaurantMembership? @relation("OrderItemCancelledBy", fields: [cancelledByMembershipId], references: [id], onDelete: SetNull)
 
   // Historical bill item relationship
   billItem BillItem?
@@ -446,6 +450,7 @@ model OrderItem {
   @@index([orderId])
   @@index([menuItemId])
   @@index([variantId])
+  @@index([cancelledByMembershipId])
 }
 
 model TableSession {

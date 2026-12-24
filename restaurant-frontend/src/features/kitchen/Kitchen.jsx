@@ -49,7 +49,14 @@ function Kitchen() {
   );
 
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timeoutId = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timeoutId);
+  }, [notice]);
 
   const fetchOrders = useCallback(async (showLoader = false) => {
     try {
@@ -126,6 +133,15 @@ function Kitchen() {
     };
 
     const handleOrderUpdated = (updatedOrder) => {
+      if (updatedOrder?.status === "CANCELLED") {
+        const tableLabel = updatedOrder.table?.tableNumber
+          ? ` at Table ${updatedOrder.table.tableNumber}`
+          : "";
+        setNotice(
+          `Order #${updatedOrder.id.slice(0, 8).toUpperCase()}${tableLabel} was cancelled by the waiter.`
+        );
+      }
+
       setOrders((currentOrders) => {
         if (!isKitchenOrderVisible(updatedOrder)) {
           return currentOrders.filter((order) => order.id !== updatedOrder.id);
@@ -566,7 +582,7 @@ function Kitchen() {
 
           {(order.items || []).map((item) => (
             <div
-              className="kitchen-order-item"
+              className={`kitchen-order-item${item.cancelledAt ? " is-cancelled" : ""}`}
               key={item.id}
             >
               <div className="kitchen-item-info">
@@ -578,6 +594,9 @@ function Kitchen() {
 
                 {item.notes && (
                   <p>Note: {item.notes}</p>
+                )}
+                {item.cancelledAt && (
+                  <span className="kitchen-item-cancelled">Cancelled by waiter</span>
                 )}
               </div>
 
@@ -751,6 +770,13 @@ function Kitchen() {
         <div className="kitchen-error">
           <AlertCircle size={18} />
           <span>{error}</span>
+        </div>
+      )}
+
+      {notice && (
+        <div className="kitchen-cancellation-notice" role="status">
+          <AlertCircle size={18} />
+          <span>{notice}</span>
         </div>
       )}
 

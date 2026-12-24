@@ -290,7 +290,9 @@ const generateBillTransaction = async ({
       },
     },
     include: {
-      items: true,
+      items: {
+        where: { cancelledAt: null },
+      },
     },
     orderBy: {
       createdAt: "asc",

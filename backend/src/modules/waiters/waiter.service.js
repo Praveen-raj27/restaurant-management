@@ -1,4 +1,5 @@
 
+import { Prisma } from "@prisma/client";
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import {
@@ -50,6 +51,7 @@ const waiterOrderInclude = {
       variantName: true,
       quantity: true,
       notes: true,
+      cancelledAt: true,
     },
   },
   table: {
@@ -402,6 +404,7 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
           variantName: true,
           quantity: true,
           notes: true,
+          cancelledAt: true,
         },
       },
 
@@ -834,6 +837,114 @@ export const cancelWaiterOrder = async ({ restaurantId, orderId, membershipId })
   });
 
   emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
+  return updatedOrder;
+};
+
+export const cancelWaiterOrderItem = async ({
+  restaurantId,
+  orderId,
+  itemId,
+  membershipId,
+}) => {
+  const updatedOrder = await withTransactionRetry(() =>
+    prisma.$transaction(
+      async (tx) => {
+        const order = await tx.order.findFirst({
+          where: {
+            id: orderId,
+            restaurantId,
+            status: { in: ["PLACED", "PREPARING"] },
+            OR: [
+              { waiterMembershipId: membershipId },
+              { waiterMembershipId: null },
+            ],
+            billOrder: { is: null },
+          },
+          select: {
+            id: true,
+            status: true,
+            subtotal: true,
+            taxAmount: true,
+            discountAmount: true,
+            sessionId: true,
+          },
+        });
+
+        if (!order) {
+          throw new Error("ORDER_ITEM_NOT_CANCELLABLE");
+        }
+
+        const item = await tx.orderItem.findFirst({
+          where: {
+            id: itemId,
+            orderId,
+            cancelledAt: null,
+            billItem: { is: null },
+          },
+          select: { id: true },
+        });
+
+        if (!item) {
+          throw new Error("ORDER_ITEM_NOT_CANCELLABLE");
+        }
+
+        const now = new Date();
+        const result = await tx.orderItem.updateMany({
+          where: {
+            id: item.id,
+            orderId,
+            cancelledAt: null,
+            billItem: { is: null },
+          },
+          data: {
+            cancelledAt: now,
+            cancelledByMembershipId: membershipId,
+          },
+        });
+
+        if (result.count !== 1) {
+          throw new Error("ORDER_ITEM_NOT_CANCELLABLE");
+        }
+
+        const remainingItems = await tx.orderItem.findMany({
+          where: { orderId, cancelledAt: null },
+          select: { totalPrice: true },
+        });
+
+        const subtotal = remainingItems.reduce(
+          (total, remainingItem) => total.plus(remainingItem.totalPrice),
+          new Prisma.Decimal(0),
+        );
+        const previousSubtotal = new Prisma.Decimal(order.subtotal);
+        const ratio = previousSubtotal.isZero()
+          ? new Prisma.Decimal(0)
+          : subtotal.div(previousSubtotal);
+        const taxAmount = new Prisma.Decimal(order.taxAmount).mul(ratio);
+        const discountAmount = new Prisma.Decimal(order.discountAmount).mul(ratio);
+        const totalAmount = subtotal.plus(taxAmount).minus(discountAmount);
+        const allItemsCancelled = remainingItems.length === 0;
+
+        return tx.order.update({
+          where: { id: orderId },
+          data: {
+            subtotal,
+            taxAmount,
+            discountAmount,
+            totalAmount,
+            ...(allItemsCancelled && {
+              status: "CANCELLED",
+              cancelledAt: now,
+            }),
+          },
+          include: waiterOrderInclude,
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    ),
+  );
+
+  emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
+  emitGuestBillingStatusUpdated({ sessionId: updatedOrder.sessionId });
   return updatedOrder;
 };
 

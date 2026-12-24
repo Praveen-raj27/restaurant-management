@@ -22,6 +22,7 @@ const orderInclude = {
       foodType: true,
       quantity: true,
       notes: true,
+      cancelledAt: true,
     },
   },
 };

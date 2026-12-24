@@ -57,6 +57,19 @@
   color: #c58b43;
 }
 
+.kitchen-cancellation-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid #efd1cc;
+  border-radius: 10px;
+  color: #8e3832;
+  background: #fff5f3;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* Summary */
 
 .kitchen-summary {
@@ -228,6 +241,21 @@
   gap: 12px;
   padding-bottom: 10px;
   border-bottom: 1px dashed var(--color-border);
+}
+
+.kitchen-order-item.is-cancelled .kitchen-item-info strong {
+  color: var(--color-text-muted, #8a877f);
+  text-decoration: line-through;
+}
+
+.kitchen-item-cancelled {
+  align-self: flex-start;
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: #a9423c;
+  background: #fbefed;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .kitchen-item-info {

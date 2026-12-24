@@ -193,8 +193,8 @@
 }
 
 .waiter-order-status.status-preparing {
-  background: #f0eaff;
-  color: #7652ad;
+  background: rgba(59, 130, 246, 0.12);
+    color: #60a5fa;
 }
 
 .waiter-order-status.status-placed {
@@ -243,16 +243,58 @@
 }
 
 .waiter-order-item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px minmax(104px, auto);
+  align-items: center;
+  column-gap: 14px;
   padding: 10px 0;
   border-bottom: 1px solid #f0f1f3;
 }
 
 .waiter-order-item:last-child {
   border-bottom: none;
+}
+
+.waiter-order-item.is-cancelled .waiter-item-info strong {
+  color: var(--color-text-muted, #8a877f);
+  text-decoration: line-through;
+}
+
+.waiter-order-item.is-cancelled .waiter-item-quantity {
+  color: var(--color-text-muted, #8a877f);
+  text-decoration: line-through;
+}
+
+.waiter-item-cancel-button,
+.waiter-item-cancelled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: #a9423c;
+  background: #fbefed;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.waiter-item-cancel-button {
+  cursor: pointer;
+}
+
+.waiter-item-cancel-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.waiter-item-cancel-button.is-cancelled {
+  color: #77736b;
+  background: #f1efea;
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .waiter-item-info {
@@ -282,6 +324,14 @@
   color: #17243a;
   font-size: 13px;
   white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiter-item-action-slot {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .waiter-order-notes {
@@ -337,6 +387,7 @@
 
 .waiter-order-action.action-cancel {
   margin-top: 8px;
+  margin-bottom: 25px;
   color: #a3322b;
   background: #fff5f3;
   border: 1px solid #e9c2bd;
@@ -604,8 +655,8 @@
 }
 
 .waiter-session-count.count-preparing {
-  background: #f0eaff;
-  color: #7652ad;
+  background: rgba(59, 130, 246, 0.12);
+  color: #60a5fa;
 }
 
 .waiter-session-count.count-served {

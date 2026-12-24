@@ -15,6 +15,7 @@ import {
   handleWaiterCall,
   claimOrderForWaiter,
   cancelOrderForWaiter,
+  cancelOrderItemForWaiter,
   pickupOrderForWaiter,
   serveOrderForWaiter,
   bulkClaimOrdersForWaiter,
@@ -129,6 +130,13 @@ router.patch(
   authenticate,
   authorize("waiters.orders.claim"),
   claimOrderForWaiter
+);
+
+router.patch(
+  "/orders/:orderId/items/:itemId/cancel",
+  authenticate,
+  authorize("waiters.orders.claim"),
+  cancelOrderItemForWaiter
 );
 
 router.patch(

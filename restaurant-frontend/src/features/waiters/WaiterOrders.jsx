@@ -18,6 +18,7 @@ import {
   Hand,
   Utensils,
   ReceiptText,
+  XCircle,
   ChevronDown,
   ChevronUp,
   ClipboardList,
@@ -334,7 +335,7 @@ function WaiterOrders() {
     });
   }, [orders]);
 
-  const handleOrderAction = async (orderId, action) => {
+  const handleOrderAction = async (orderId, action, itemId = null) => {
     try {
       setUpdatingId(orderId);
       setError("");
@@ -345,6 +346,9 @@ function WaiterOrders() {
         await waiterService.claimOrder(orderId);
       } else if (action === "cancel") {
         await waiterService.cancelOrder(orderId);
+      } else if (action === "cancel-item") {
+        await waiterService.cancelOrderItem(orderId, itemId);
+        setSuccessMessage("Item cancelled. The kitchen has been notified.");
       } else if (action === "pickup") {
         await waiterService.pickupOrder(orderId);
       } else if (action === "serve") {
@@ -773,7 +777,7 @@ function WaiterOrders() {
 
           {(order.items || []).map((item) => (
             <div
-              className="waiter-order-item"
+              className={`waiter-order-item${item.cancelledAt ? " is-cancelled" : ""}`}
               key={item.id}
             >
               <div className="waiter-item-info">
@@ -791,6 +795,36 @@ function WaiterOrders() {
               <strong className="waiter-item-quantity">
                 × {item.quantity}
               </strong>
+
+              <div className="waiter-item-action-slot">
+                {item.cancelledAt ? (
+                  <button
+                    type="button"
+                    className="waiter-item-cancel-button is-cancelled"
+                    disabled
+                    aria-label={`${item.itemName} is cancelled`}
+                  >
+                    Cancelled
+                  </button>
+                ) : ["PLACED", "PREPARING"].includes(order.status) ? (
+                  <button
+                    className="waiter-item-cancel-button"
+                    onClick={() => handleOrderAction(order.id, "cancel-item", item.id)}
+                    disabled={
+                      updatingId === order.id ||
+                      bulkUpdatingAction !== null
+                    }
+                    aria-label={`Cancel ${item.itemName}`}
+                  >
+                    {updatingId === order.id ? (
+                      <span className="app-spinner app-spinner--inline" />
+                    ) : (
+                      <XCircle size={15} />
+                    )}
+                    Cancel item
+                  </button>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>

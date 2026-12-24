@@ -8,6 +8,7 @@ import {
   markWaiterCallHandled,
   claimWaiterOrder as claimOrder,
   cancelWaiterOrder as cancelOrder,
+  cancelWaiterOrderItem as cancelOrderItem,
   pickupWaiterOrder as pickupOrder,
   serveWaiterOrder as serveOrder,
   bulkClaimWaiterOrders as bulkClaimOrders,
@@ -309,6 +310,31 @@ export const cancelOrderForWaiter = async (req, res, next) => {
   } catch (error) {
     if (error.message === "ORDER_NOT_CANCELLABLE") {
       return res.status(409).json({ success: false, message: "Only placed orders can be cancelled before preparation begins" });
+    }
+    next(error);
+  }
+};
+
+export const cancelOrderItemForWaiter = async (req, res, next) => {
+  try {
+    const order = await cancelOrderItem({
+      restaurantId: req.user.restaurantId,
+      orderId: req.params.orderId,
+      itemId: req.params.itemId,
+      membershipId: req.user.membershipId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Order item cancelled successfully",
+      data: order,
+    });
+  } catch (error) {
+    if (error.message === "ORDER_ITEM_NOT_CANCELLABLE") {
+      return res.status(409).json({
+        success: false,
+        message: "This item can no longer be cancelled",
+      });
     }
     next(error);
   }
