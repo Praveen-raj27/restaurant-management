@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
+import { notifyStaffPush } from "../push/push.service.js";
 
 export const createBillRequest = async ({
   restaurantId,
@@ -11,7 +12,7 @@ export const createBillRequest = async ({
   requestedByMembershipId,
   requestedPaymentMethod = null,
 }) => {
-  return withTransactionRetry(() =>
+  const request = await withTransactionRetry(() =>
     prisma.$transaction(
       async (tx) => {
         const session = await tx.tableSession.findFirst({
@@ -81,6 +82,15 @@ export const createBillRequest = async ({
       }
     )
   );
+  void notifyStaffPush({
+    restaurantId,
+    roles: ["CASHIER", "OWNER", "MANAGER"],
+    title: "Bill requested",
+    body: "A table has requested its bill.",
+    url: "/cashier",
+    tag: `bill-request-${request.id}`,
+  });
+  return request;
 };
 
 export const getPendingBillRequests = async ({ restaurantId }) => {

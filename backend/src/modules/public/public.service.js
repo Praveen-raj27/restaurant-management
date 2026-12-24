@@ -7,6 +7,7 @@ import { Prisma } from "@prisma/client";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import { emitGuestBillingStatusUpdated, getIO } from "../../config/socket.js";
 import { createBillRequest } from "../billing/bill-request.service.js";
+import { notifyStaffPush } from "../push/push.service.js";
 
 const hashQrToken = (qrToken) =>
   crypto.createHash("sha256").update(qrToken).digest("hex");
@@ -607,6 +608,16 @@ export const placeGuestOrder = async ({
   }
 
   // 8. Emit only for a newly created order, after transaction commit.
+  void notifyStaffPush({
+    restaurantId: order.restaurantId,
+    ...(order.waiterMembershipId
+      ? { membershipIds: [order.waiterMembershipId] }
+      : { roles: ["WAITER"], availableWaitersOnly: true }),
+    title: "New guest order",
+    body: `Table ${requestTable.tableNumber} has placed an order.`,
+    url: "/waiter/orders",
+    tag: `waiter-order-${order.id}`,
+  });
   try {
     getIO()
       .to(`restaurant:${order.restaurantId}`)
@@ -775,6 +786,14 @@ export const requestGuestWaiterCall = async (qrToken, sessionId) => {
   if (!call) throw new Error("WAITER_CALL_FAILED");
 
   if (isNewCall) {
+    void notifyStaffPush({
+      restaurantId: table.restaurant.id,
+      membershipIds: [call.waiterMembershipId],
+      title: "Guest needs a waiter",
+      body: `Table ${table.tableNumber} is calling you.`,
+      url: "/waiter/orders",
+      tag: `waiter-call-${call.id}`,
+    });
     try {
       getIO().to(`membership:${call.waiterMembershipId}`).emit("waiter:call:new", {
         id: call.id,

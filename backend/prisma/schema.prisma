@@ -221,10 +221,25 @@ model RestaurantMembership {
   paymentsVerified    Payment[]     @relation("PaymentVerifiedBy")
   waiterCallsAssigned WaiterCall[]  @relation("WaiterCallAssignedTo")
   waiterCallsHandled  WaiterCall[]  @relation("WaiterCallHandledBy")
+  pushSubscriptions   PushSubscription[]
 
   @@unique([userId, restaurantId])
   @@index([restaurantId, status])
   @@index([restaurantId, waiterAvailability])
+}
+
+model PushSubscription {
+  id           String @id @default(uuid()) @db.Uuid
+  membershipId String @db.Uuid
+  endpoint     String @unique
+  p256dh       String
+  auth         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  membership RestaurantMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId])
 }
 
 model RefreshToken {

@@ -19,6 +19,8 @@ import {
 import { clearCredentials } from "../../features/auth/authSlice";
 import authService from "../../features/auth/authService";
 import { getRestaurantSocket } from "../../services/socket"; // Adjust this import to your actual socket service path.
+import { disablePushNotifications, syncPushSubscription } from "../../services/pushNotifications";
+import PushNotificationSettings from "./PushNotificationSettings";
 
 const MAX_NOTIFICATIONS = 30;
 
@@ -180,6 +182,12 @@ function Topbar({ onMenuClick }) {
   const unreadCount = notifications.filter(
     (notification) => !notification.read
   ).length;
+
+  useEffect(() => {
+    if (!membership?.id) return;
+    // Rebind an existing device subscription when the staff session is restored.
+    void syncPushSubscription().catch(() => {});
+  }, [membership?.id]);
 
   // Subscribe to the existing shared restaurant socket.
   useEffect(() => {
@@ -345,6 +353,7 @@ function Topbar({ onMenuClick }) {
 
     try {
       await authService.logout();
+      await disablePushNotifications().catch(() => {});
 
       dispatch(clearCredentials());
 
@@ -500,6 +509,8 @@ function Topbar({ onMenuClick }) {
                   })
                 )}
               </div>
+
+              <PushNotificationSettings membershipId={membership?.id} />
 
               {notifications.length > 0 && (
                 <div className="notification-dropdown-footer">

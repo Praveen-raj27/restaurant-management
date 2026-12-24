@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "restora-pwa-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -28,6 +28,41 @@ self.addEventListener("activate", (event) => {
     ),
   );
   self.clients.claim();
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data?.json() || {};
+  } catch {
+    // Show a generic alert if a payload cannot be read.
+  }
+  const allowedPaths = ["/waiter/orders", "/kitchen", "/cashier"];
+  const url = allowedPaths.includes(payload.url) ? payload.url : "/dashboard";
+  event.waitUntil(self.registration.showNotification(payload.title || "Restora", {
+    body: payload.body || "There is new restaurant activity.",
+    icon: "/restora-192.png",
+    badge: "/restora-192.png",
+    tag: payload.tag || "restora-activity",
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = ["/waiter/orders", "/kitchen", "/cashier", "/dashboard"]
+    .includes(event.notification.data?.url) ? event.notification.data.url : "/dashboard";
+  const target = new URL(path, self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+      const client = clients.find((item) => new URL(item.url).origin === self.location.origin);
+      if (client) {
+        await client.navigate(target);
+        return client.focus();
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
 });
 
 self.addEventListener("fetch", (event) => {

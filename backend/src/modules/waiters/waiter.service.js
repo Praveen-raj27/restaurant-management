@@ -2,6 +2,7 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
+import { notifyKitchenOfOrder } from "../push/push.service.js";
 import {
   getIO,
   emitGuestOrderUpdate,
@@ -575,7 +576,7 @@ export const bulkClaimWaiterOrders = async ({
   membershipId,
   orderIds,
 }) => {
-  return bulkUpdateWaiterOrders({
+  const result = await bulkUpdateWaiterOrders({
     restaurantId,
     membershipId,
     orderIds,
@@ -635,6 +636,9 @@ export const bulkClaimWaiterOrders = async ({
       return restaurant.waiterAssignmentMode;
     },
   });
+  result.updatedOrders.filter((order) => order.status === "PLACED")
+    .forEach(notifyKitchenOfOrder);
+  return result;
 };
 
 // Bulk pick up orders assigned to the current waiter.
@@ -804,6 +808,7 @@ export const claimWaiterOrder = async ({
 
   emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
   emitGuestBillingStatusUpdated({ sessionId: updatedOrder.sessionId });
+  if (updatedOrder.status === "PLACED") notifyKitchenOfOrder(updatedOrder);
 
   return updatedOrder;
 };

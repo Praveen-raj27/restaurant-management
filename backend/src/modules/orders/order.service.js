@@ -2,6 +2,7 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
+import { notifyKitchenOfOrder } from "../push/push.service.js";
 
 
 export const createOrder = async ({
@@ -11,7 +12,7 @@ export const createOrder = async ({
   source = "STAFF",
   data,
 }) => {
-  return withTransactionRetry(() =>
+  const order = await withTransactionRetry(() =>
     prisma.$transaction(
       async (tx) => {
         // 1. Verify table belongs to this restaurant and is active.
@@ -214,6 +215,8 @@ export const createOrder = async ({
       },
     ),
   );
+  if (source === "STAFF") notifyKitchenOfOrder(order);
+  return order;
 };
 
 export const markOrderAsServed = async ({
