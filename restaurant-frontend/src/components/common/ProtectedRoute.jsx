@@ -1,5 +1,5 @@
 
-import { Navigate, Outlet, Link, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { ShieldAlert } from "lucide-react";
 
@@ -51,7 +51,6 @@ function AccessDenied() {
 }
 
 function ProtectedRoute({ allowedRoles }) {
-  const location = useLocation();
   const {
     isAuthenticated,
     isInitializing,
@@ -68,7 +67,7 @@ function ProtectedRoute({ allowedRoles }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace />;
   }
 
   if (allowedRoles) {
