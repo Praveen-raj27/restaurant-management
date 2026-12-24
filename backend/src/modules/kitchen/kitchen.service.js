@@ -4,6 +4,7 @@ import {
   getIO,
   emitGuestOrderUpdate,
 } from "../../config/socket.js";
+import { notifyStaffPush } from "../push/push.service.js";
 
 const orderInclude = {
   table: {
@@ -50,6 +51,26 @@ const emitKitchenOrderUpdates = (restaurantId, orders) => {
     });
   } catch (error) {
     console.error("Failed to emit kitchen order updates:", error);
+  }
+};
+
+// Notify only the assigned waiter after a successful kitchen transition.
+const notifyWaitersOfKitchenUpdates = (restaurantId, orders) => {
+  for (const order of orders) {
+    if (!order?.waiterMembershipId || !["PREPARING", "READY"].includes(order.status)) continue;
+
+    const table = order.table?.tableNumber != null ? `Table ${order.table.tableNumber}` : "Your order";
+    void notifyStaffPush({
+      restaurantId,
+      membershipIds: [order.waiterMembershipId],
+      roles: ["WAITER"],
+      title: order.status === "PREPARING" ? "Order is being prepared" : "Order ready to serve",
+      body: order.status === "PREPARING"
+        ? `${table}: kitchen has started preparing the order.`
+        : `${table}: the order is ready to serve.`,
+      url: "/waiter/orders",
+      tag: `waiter-kitchen-${order.id}-${order.status}`,
+    });
   }
 };
 
@@ -147,6 +168,7 @@ export const updateKitchenOrderStatus = async ({
 
   // Both staff and guest events are emitted only after the transaction commits.
   emitKitchenOrderUpdates(restaurantId, [updatedOrder]);
+  notifyWaitersOfKitchenUpdates(restaurantId, [updatedOrder]);
 
   return updatedOrder;
 };
@@ -223,6 +245,7 @@ export const bulkUpdateKitchenOrderStatus = async ({
 
   // Preserve existing staff events and notify each affected guest.
   emitKitchenOrderUpdates(restaurantId, result.updatedOrders);
+  notifyWaitersOfKitchenUpdates(restaurantId, result.updatedOrders);
 
   return result;
 };
