@@ -28,6 +28,25 @@ const isKitchenOrderVisible = (order) =>
     ["PREPARING", "READY"].includes(order?.status) ||
     Boolean(order?.waiterConfirmedAt));
 
+const getKitchenBulkEligibleIds = (orders) => {
+  const groups = new Map();
+
+  orders.forEach((order) => {
+    const tableKey = order.table?.id ||
+      (order.table?.tableNumber != null ? `table-${order.table.tableNumber}` : null);
+    if (!tableKey || !["PLACED", "PREPARING"].includes(order.status)) return;
+
+    const key = `${tableKey}:${order.status}`;
+    const ids = groups.get(key) || [];
+    ids.push(order.id);
+    groups.set(key, ids);
+  });
+
+  return new Set(
+    [...groups.values()].filter((ids) => ids.length >= 2).flat()
+  );
+};
+
 function Kitchen() {
   const accessToken = useSelector(
     (state) => state.auth.accessToken
@@ -182,6 +201,8 @@ function Kitchen() {
     };
   }, [accessToken, fetchOrders]);
 
+  const bulkEligibleIds = useMemo(() => getKitchenBulkEligibleIds(orders), [orders]);
+
   // Remove selected orders if their status changes or they
   // are no longer present in the current kitchen order list.
   useEffect(() => {
@@ -193,7 +214,7 @@ function Kitchen() {
       const eligibleIds = new Set(
         orders
           .filter(
-            (order) => order.status === current.status
+            (order) => order.status === current.status && bulkEligibleIds.has(order.id)
           )
           .map((order) => order.id)
       );
@@ -213,7 +234,7 @@ function Kitchen() {
         ids: nextIds,
       };
     });
-  }, [orders]);
+  }, [orders, bulkEligibleIds]);
 
   const handleStatusUpdate = async (orderId, status) => {
     try {
@@ -241,6 +262,7 @@ function Kitchen() {
   const toggleOrderSelection = (order) => {
     if (
       !["PLACED", "PREPARING"].includes(order.status) ||
+      !bulkEligibleIds.has(order.id) ||
       bulkUpdating ||
       updatingId === order.id
     ) {
@@ -443,7 +465,9 @@ function Kitchen() {
     orders.forEach((order) => {
       const sessionKey = order.sessionId
         ? `session-${order.sessionId}`
-        : `order-${order.id}`;
+        : order.table?.id
+          ? `table-${order.table.id}`
+          : `order-${order.id}`;
 
       if (!groups.has(sessionKey)) {
         groups.set(sessionKey, {
@@ -509,10 +533,7 @@ function Kitchen() {
     const action = getNextAction(order.status);
     const ActionIcon = action?.icon;
 
-    const isSelectable = [
-      "PLACED",
-      "PREPARING",
-    ].includes(order.status);
+    const isSelectable = bulkEligibleIds.has(order.id);
 
     const isSelected = selection.ids.has(order.id);
 
@@ -907,8 +928,9 @@ function Kitchen() {
                     </div>
                   </button>
 
-                  <div className="kitchen-session-bulk-controls">
-                    {groupPlacedCount > 0 && (
+                  {(groupPlacedCount >= 2 || groupPreparingCount >= 2) && (
+                    <div className="kitchen-session-bulk-controls">
+                    {groupPlacedCount >= 2 && (
                       <label className="kitchen-select-all-label">
                         <input
                           type="checkbox"
@@ -934,7 +956,7 @@ function Kitchen() {
                       </label>
                     )}
 
-                    {groupPreparingCount > 0 && (
+                    {groupPreparingCount >= 2 && (
                       <label className="kitchen-select-all-label">
                         <input
                           type="checkbox"
@@ -959,7 +981,8 @@ function Kitchen() {
                         </span>
                       </label>
                     )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 {!isCollapsed && (

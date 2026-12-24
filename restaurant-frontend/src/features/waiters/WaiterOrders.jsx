@@ -82,6 +82,31 @@ const isEligibleForAction = (order, action) => {
 const isBulkEligibleForAction = (order, action) =>
   isEligibleForAction(order, action);
 
+const getTableKey = (order) =>
+  order.table?.id ||
+  (order.table?.tableNumber != null
+    ? `table-${order.table.tableNumber}`
+    : null);
+
+const getBulkEligibleOrders = (orders, action) => {
+  const candidates = orders.filter((order) =>
+    isBulkEligibleForAction(order, action)
+  );
+  const tableCounts = new Map();
+
+  candidates.forEach((order) => {
+    const tableKey = getTableKey(order);
+    if (tableKey) {
+      tableCounts.set(tableKey, (tableCounts.get(tableKey) || 0) + 1);
+    }
+  });
+
+  return candidates.filter((order) => {
+    const tableKey = getTableKey(order);
+    return tableKey && tableCounts.get(tableKey) >= 2;
+  });
+};
+
 function WaiterOrders() {
   const accessToken = useSelector(
     (state) => state.auth.accessToken
@@ -320,12 +345,12 @@ function WaiterOrders() {
       };
 
       Object.keys(next).forEach((action) => {
-        current[action].forEach((orderId) => {
-          const order = orders.find(
-            (item) => item.id === orderId
-          );
+        const eligibleIds = new Set(
+          getBulkEligibleOrders(orders, action).map((order) => order.id)
+        );
 
-          if (order && isBulkEligibleForAction(order, action)) {
+        current[action].forEach((orderId) => {
+          if (eligibleIds.has(orderId)) {
             next[action].add(orderId);
           }
         });
@@ -387,19 +412,13 @@ function WaiterOrders() {
 
   const eligibleOrderIds = useMemo(() => {
     return {
-      claim: orders
-        .filter(
-          (order) =>
-            isBulkEligibleForAction(order, "claim")
-        )
+      claim: getBulkEligibleOrders(orders, "claim")
         .map((order) => order.id),
 
-      pickup: orders
-        .filter((order) => isEligibleForAction(order, "pickup"))
+      pickup: getBulkEligibleOrders(orders, "pickup")
         .map((order) => order.id),
 
-      serve: orders
-        .filter((order) => isEligibleForAction(order, "serve"))
+      serve: getBulkEligibleOrders(orders, "serve")
         .map((order) => order.id),
     };
   }, [orders]);
@@ -694,7 +713,8 @@ function WaiterOrders() {
     const action = getOrderAction(order);
     const ActionIcon = action?.icon;
 
-    const canBulkSelect = action && isBulkEligibleForAction(order, action.action);
+    const canBulkSelect = action &&
+      eligibleOrderIds[action.action]?.includes(order.id);
     const isSelected = canBulkSelect
       ? selectedOrders[action.action].has(order.id)
       : false;
