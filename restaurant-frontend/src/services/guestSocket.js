@@ -1,10 +1,5 @@
 import { io } from "socket.io-client";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:5001/api/v1";
-
-const SOCKET_URL = new URL(API_BASE_URL).origin;
+import { SOCKET_URL } from "./apiConfig";
 
 let guestSocket = null;
 let currentCredentialsKey = null;

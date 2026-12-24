@@ -3,15 +3,7 @@ import { Server } from "socket.io";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import prisma from "./prisma.js";
-
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://192.168.1.24:5173",
-  ...(process.env.FRONTEND_URL || "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-];
+import { isAllowedOrigin } from "./cors.js";
 
 let io;
 let guestNamespace;
@@ -249,7 +241,7 @@ export const initializeSocket = (httpServer) => {
   io = new Server(httpServer, {
     cors: {
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (isAllowedOrigin(origin)) {
           return callback(null, true);
         }
 

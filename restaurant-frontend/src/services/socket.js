@@ -1,12 +1,7 @@
 
 import { io } from "socket.io-client";
 import { refreshAuthSession } from "./api";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:5000/api/v1";
-
-const SOCKET_URL = new URL(API_BASE_URL).origin;
+import { SOCKET_URL } from "./apiConfig";
 
 let socket = null;
 let currentAccessToken = null;

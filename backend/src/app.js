@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import prisma from "./config/prisma.js";
 import cookieParser from "cookie-parser";
+import { isAllowedOrigin } from "./config/cors.js";
 
 import authRoutes from "./modules/auth/auth.routes.js";
 import employeeRoutes from "./modules/employees/employee.routes.js";
@@ -22,22 +23,14 @@ import pushRoutes from "./modules/push/push.routes.js";
 const app = express();
 
 app.use(helmet());
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://192.168.1.24:5173",
-  ...(process.env.FRONTEND_URL || "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-];
-
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
 
+      console.error(`API CORS blocked for origin: ${origin}. Check FRONTEND_URL.`);
       return callback(new Error(`CORS blocked for origin: ${origin}`));
     },
     exposedHeaders: ["Server-Timing"],
