@@ -57,7 +57,8 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       const client = clients.find((item) => new URL(item.url).origin === self.location.origin);
       if (client) {
-        await client.navigate(target);
+        // Let the SPA navigate without reloading and losing its in-memory session.
+        client.postMessage({ type: "RESTORA_NOTIFICATION_OPEN", path });
         return client.focus();
       }
       return self.clients.openWindow(target);

@@ -46,8 +46,13 @@ let refreshPromise = null;
 // revoke the same token family as a reuse attack.
 export const refreshAuthSession = () => {
   if (!refreshPromise) {
-    refreshPromise = api
-      .post("/auth/refresh")
+    // Refresh tokens rotate on use. Serialize refreshes across same-origin
+    // windows where Web Locks is available, including installed PWA windows.
+    const requestRefresh = () => api.post("/auth/refresh");
+    const request = navigator.locks?.request
+      ? navigator.locks.request("restora-auth-refresh", requestRefresh)
+      : requestRefresh();
+    refreshPromise = request
       .then((response) => {
         const credentials = response.data.data;
         store.dispatch(setCredentials(credentials));

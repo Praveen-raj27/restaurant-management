@@ -1,7 +1,7 @@
 
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
 
@@ -64,8 +64,22 @@ const CASHIER_ROLES = ["OWNER", "MANAGER", "CASHIER"];
 
 function App() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const accessToken = useSelector((state) => state.auth.accessToken);
   const lastProactiveRefreshAt = useRef(0);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return undefined;
+    const handleNotificationOpen = (event) => {
+      const { type, path } = event.data || {};
+      if (type === "RESTORA_NOTIFICATION_OPEN" &&
+          ["/waiter/orders", "/kitchen", "/cashier", "/dashboard"].includes(path)) {
+        navigate(path);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", handleNotificationOpen);
+    return () => navigator.serviceWorker.removeEventListener("message", handleNotificationOpen);
+  }, [navigate]);
 
   useEffect(() => {
     if (!sessionInitializationPromise) {

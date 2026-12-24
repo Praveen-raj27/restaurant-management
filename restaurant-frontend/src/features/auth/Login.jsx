@@ -47,7 +47,11 @@ function Login() {
         CASHIER: "/cashier",
       };
 
-      navigate(landingPages[role] || "/login", {
+      const requestedPath = location.state?.from;
+      const allowedPaths = ["/dashboard", "/tables", "/employees", "/waiters",
+        "/menu/categories", "/menu/items", "/menu/import", "/settings",
+        "/waiter/orders", "/kitchen", "/cashier"];
+      navigate(allowedPaths.includes(requestedPath) ? requestedPath : landingPages[role] || "/login", {
         replace: true,
       });
     } catch (error) {
