@@ -31,6 +31,8 @@ const STATUS_OPTIONS = [
   { label: "Occupied", value: "OCCUPIED" },
 ];
 
+const MOBILE_FLOOR_WIDTH = 960;
+
 const formatDuration = (seconds, roundToMinute = false) => {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
 
@@ -86,6 +88,8 @@ function Tables() {
   const [floorRows, setFloorRows] = useState(4);
   const [maxTableNumber, setMaxTableNumber] = useState(0);
   const [floorColumns, setFloorColumns] = useState(6);
+  const [floorViewportWidth, setFloorViewportWidth] = useState(0);
+  const [fitFloor, setFitFloor] = useState(false);
   const [updatingFloorRows, setUpdatingFloorRows] = useState(false);
   const [pagination, setPagination] = useState({
     total: 0,
@@ -126,6 +130,7 @@ function Tables() {
   const hasLoadedTablesRef = useRef(false);
   const fetchTablesRef = useRef(null);
   const floorRef = useRef(null);
+  const floorViewportRef = useRef(null);
   const dragRef = useRef(null);
   const suppressFloorClickRef = useRef(false);
 
@@ -198,16 +203,18 @@ function Tables() {
   }, [fetchTables]);
 
   useEffect(() => {
-    const floor = floorRef.current;
-    if (!floor || typeof ResizeObserver === "undefined") return undefined;
+    const viewport = floorViewportRef.current;
+    if (!viewport || typeof ResizeObserver === "undefined") return undefined;
 
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
-      const columns = width < 460 ? 2 : width < 680 ? 3 : width < 940 ? 4 : 6;
+      setFloorViewportWidth(width);
+      const canvasWidth = width < 720 ? MOBILE_FLOOR_WIDTH : width;
+      const columns = canvasWidth < 940 ? 4 : 6;
       setFloorColumns((current) => current === columns ? current : columns);
     });
 
-    observer.observe(floor);
+    observer.observe(viewport);
     return () => observer.disconnect();
   }, [loading, error, tables.length]);
 
@@ -287,6 +294,7 @@ function Tables() {
 
       await fetchTables();
       if (!editingTable) {
+        setFitFloor(false);
         setLayoutEditMode(true);
       }
     } catch (err) {
@@ -555,6 +563,7 @@ function Tables() {
       grabOffsetX: event.clientX - (tableBounds.left + tableBounds.width / 2),
       grabOffsetY: event.clientY - (tableBounds.top + tableBounds.height / 2),
       bounds,
+      scale: bounds.width / floorRef.current.offsetWidth || 1,
       element: event.currentTarget,
       tableWidth: tableBounds.width,
       tableHeight: tableBounds.height,
@@ -572,7 +581,8 @@ function Tables() {
   };
 
   const applyFloorDragPosition = (drag) => {
-    const { bounds } = drag;
+    // The canvas may have scrolled while the pointer was captured.
+    const bounds = floorRef.current?.getBoundingClientRect() || drag.bounds;
     if (!bounds || !drag.element) return;
     const halfTableWidth = drag.tableWidth / 2 + 12;
     const halfTableHeight = drag.tableHeight / 2 + 12;
@@ -614,7 +624,7 @@ function Tables() {
       || Math.abs(destination.y - drag.originY) > 0.01;
     const offsetX = (destination.x - drag.originX) * bounds.width / 100;
     const offsetY = (destination.y - drag.originY) * bounds.height / 100;
-    drag.element.style.transform = `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0)`;
+    drag.element.style.transform = `translate3d(calc(-50% + ${offsetX / drag.scale}px), calc(-50% + ${offsetY / drag.scale}px), 0)`;
     drag.appliedClientX = drag.latestClientX;
     drag.appliedClientY = drag.latestClientY;
   };
@@ -632,12 +642,24 @@ function Tables() {
     drag.latestClientY = event.clientY;
 
     if (drag.frameId === null) {
-      drag.frameId = window.requestAnimationFrame(() => {
+      const tick = () => {
         const latestDrag = dragRef.current;
         if (!latestDrag) return;
-        applyFloorDragPosition(latestDrag);
         latestDrag.frameId = null;
-      });
+        const viewport = floorViewportRef.current;
+        let scrolled = false;
+        if (viewport && viewport.scrollWidth > viewport.clientWidth + 1) {
+          const rect = viewport.getBoundingClientRect();
+          const direction = latestDrag.latestClientX < rect.left + 28 ? -1
+            : latestDrag.latestClientX > rect.right - 28 ? 1 : 0;
+          const previous = viewport.scrollLeft;
+          if (direction) viewport.scrollLeft += direction * 8;
+          scrolled = viewport.scrollLeft !== previous;
+        }
+        applyFloorDragPosition(latestDrag);
+        if (scrolled) latestDrag.frameId = window.requestAnimationFrame(tick);
+      };
+      drag.frameId = window.requestAnimationFrame(tick);
     }
   };
 
@@ -848,6 +870,7 @@ function Tables() {
                   <span><i className="floor-status-dot occupied" /> Occupied</span>
                 </div>
                 {canManage && (
+                  <div className="floor-action-buttons">
                   <button
                     type="button"
                     className="secondary-button floor-add-row-button"
@@ -857,22 +880,22 @@ function Tables() {
                     <Plus size={15} />
                     {updatingFloorRows ? "Adding..." : "Add row"}
                   </button>
-                )}
-                {canManage && !layoutEditMode && (
+                  {!layoutEditMode && (
                   <button
                     type="button"
                     className="secondary-button floor-add-row-button"
                     onClick={() => {
                       setActionError("");
                       setLayoutDrafts({});
+                      setFitFloor(false);
                       setLayoutEditMode(true);
                     }}
                   >
                     <Pencil size={15} />
                     Edit layout
                   </button>
-                )}
-                {canManage && layoutEditMode && (
+                  )}
+                  {layoutEditMode && (
                   <>
                     <button
                       type="button"
@@ -892,13 +915,38 @@ function Tables() {
                       {savingLayout ? "Saving..." : `Save layout${Object.keys(layoutDrafts).length ? ` (${Object.keys(layoutDrafts).length})` : ""}`}
                     </button>
                   </>
+                  )}
+                  </div>
                 )}
               </div>
             </div>
+            {floorViewportWidth > 0 && floorViewportWidth < 720 && (
+              <div className="floor-mobile-controls">
+                <span>{fitFloor ? "Layout overview" : "Swipe to explore the floor"}</span>
+                <div className="floor-mobile-control-buttons">
+                  {!fitFloor && <>
+                    <button type="button" className="secondary-button" aria-label="Scroll floor left"
+                      onClick={() => floorViewportRef.current?.scrollBy({ left: -240, behavior: "smooth" })}><ChevronLeft size={16} /></button>
+                    <button type="button" className="secondary-button" aria-label="Scroll floor right"
+                      onClick={() => floorViewportRef.current?.scrollBy({ left: 240, behavior: "smooth" })}><ChevronRight size={16} /></button>
+                  </>}
+                  <button type="button" className="secondary-button" onClick={() => setFitFloor((value) => !value)}>
+                    {fitFloor ? "Actual size" : "Fit to screen"}
+                  </button>
+                </div>
+              </div>
+            )}
+            <div ref={floorViewportRef} className="floor-viewport">
             <div
               ref={floorRef}
-              className={`restaurant-floor ${canManage ? "is-arrangeable" : ""} ${layoutEditMode ? "is-editing" : ""}`}
-              style={{ minHeight: `${Math.max(530, visibleFloorRows * 160)}px` }}
+              className={`restaurant-floor ${floorViewportWidth > 0 && floorViewportWidth < 720 ? "is-compact-canvas" : ""} ${canManage ? "is-arrangeable" : ""} ${layoutEditMode ? "is-editing" : ""}`}
+              style={{
+                minHeight: `${floorViewportWidth > 0 && floorViewportWidth < 720
+                  ? Math.max(480, visibleFloorRows * 130)
+                  : Math.max(530, visibleFloorRows * 160)}px`,
+                ...(floorViewportWidth > 0 && floorViewportWidth < 720 && fitFloor
+                  ? { zoom: floorViewportWidth / MOBILE_FLOOR_WIDTH } : {}),
+              }}
               onPointerMove={handleFloorPointerMove}
               onPointerUp={handleFloorPointerUp}
               onPointerCancel={handleFloorPointerUp}
@@ -955,6 +1003,7 @@ function Tables() {
                   </button>
                 );
               })}
+            </div>
             </div>
           </section>
         </>

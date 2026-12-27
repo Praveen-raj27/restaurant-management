@@ -453,6 +453,14 @@
   white-space: nowrap;
 }
 
+.floor-action-buttons {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .floor-save-layout-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -480,6 +488,48 @@
 }
 
 .floor-status-dot.occupied { background: #c64d48; }
+
+.floor-viewport {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border-radius: 15px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.floor-mobile-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--color-text-secondary, #85847c);
+  font-size: 12px;
+}
+
+.floor-mobile-controls button {
+  min-height: 36px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+
+.floor-mobile-control-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Keep a usable canvas on narrow screens. Its overview is scaled to fit,
+   and the full-size view can be panned inside the viewport. */
+.restaurant-floor.is-compact-canvas {
+  width: 960px;
+  min-width: 960px;
+  max-width: none;
+  touch-action: auto;
+}
 
 .restaurant-floor {
   box-sizing: border-box;
@@ -1246,4 +1296,41 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+@media (max-width: 640px) {
+  .restaurant-floor-heading > div:first-child {
+    flex: 0 1 auto;
+    width: 100%;
+  }
+
+  .restaurant-floor-tools {
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .floor-mobile-controls {
+    flex-wrap: wrap;
+  }
+
+  .floor-viewport {
+    scrollbar-width: thin;
+    scrollbar-color: #b9a68d #f2eee7;
+  }
+
+  .is-compact-canvas .floor-table {
+    gap: 4px;
+    padding: 8px 7px;
+    border-radius: 15px;
+  }
+
+  .is-compact-canvas .floor-table-small { width: 86px; min-height: 78px; }
+  .is-compact-canvas .floor-table-medium { width: 98px; min-height: 88px; }
+  .is-compact-canvas .floor-table-large { width: 110px; min-height: 98px; }
+  .is-compact-canvas .floor-table-top { width: 25px; height: 25px; }
+  .is-compact-canvas .floor-table-top svg { width: 18px; height: 18px; }
+  .is-compact-canvas .floor-table strong { font-size: 11px; }
+  .is-compact-canvas .floor-table-meta,
+  .is-compact-canvas .floor-table-status { font-size: 9px; gap: 4px; }
+  .is-compact-canvas .floor-table-meta svg { width: 13px; height: 13px; }
 }
