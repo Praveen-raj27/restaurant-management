@@ -374,6 +374,10 @@ function WaiterOrders() {
       } else if (action === "cancel-item") {
         await waiterService.cancelOrderItem(orderId, itemId);
         setSuccessMessage("Item cancelled. The kitchen has been notified.");
+      } else if (action === "pickup-item") {
+        await waiterService.updateItemProgress(orderId, [itemId], "PICKED_UP");
+      } else if (action === "serve-item") {
+        await waiterService.updateItemProgress(orderId, [itemId], "SERVED");
       } else if (action === "pickup") {
         await waiterService.pickupOrder(orderId);
       } else if (action === "serve") {
@@ -810,6 +814,7 @@ function WaiterOrders() {
                 {item.notes && (
                   <p>Note: {item.notes}</p>
                 )}
+                <span className="waiter-item-course">{(item.course && item.course.toUpperCase() !== "OTHER" ? item.course : item.categoryName || "Menu item")} · {(item.status || "WAITING").replace("_", " ")}</span>
               </div>
 
               <strong className="waiter-item-quantity">
@@ -817,7 +822,13 @@ function WaiterOrders() {
               </strong>
 
               <div className="waiter-item-action-slot">
-                {item.cancelledAt ? (
+                {item.cancelledAt || item.status === "CANCELLED" ? (
+                  <button type="button" className="waiter-item-cancel-button is-cancelled" disabled>Cancelled</button>
+                ) : item.status === "READY" ? (
+                  <button type="button" className="waiter-item-cancel-button waiter-item-progress-button" onClick={() => handleOrderAction(order.id, "pickup-item", item.id)} disabled={updatingId === order.id}>Pick up</button>
+                ) : item.status === "PICKED_UP" ? (
+                  <button type="button" className="waiter-item-cancel-button waiter-item-progress-button" onClick={() => handleOrderAction(order.id, "serve-item", item.id)} disabled={updatingId === order.id}>Mark served</button>
+                ) : item.cancelledAt ? (
                   <button
                     type="button"
                     className="waiter-item-cancel-button is-cancelled"

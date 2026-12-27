@@ -843,3 +843,27 @@
     width: 100%;
   }
 }
+
+.kitchen-item-progress {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  color: var(--color-text-muted, #85837b);
+  font-size: 0.78rem;
+}
+
+.kitchen-item-progress button {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border, #e6e1d8);
+  border-radius: 9px;
+  background: #fff;
+  color: #805a35;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.kitchen-item-progress button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}

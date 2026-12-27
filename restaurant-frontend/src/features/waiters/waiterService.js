@@ -2,6 +2,11 @@
 import api from "../../services/api";
 
 const waiterService = {
+  updateItemProgress: async (orderId, itemIds, status) => {
+    const action = status === "PICKED_UP" ? "pickup" : "serve";
+    const response = await api.patch(`/waiters/orders/${orderId}/items/${action}`, { itemIds, status });
+    return response.data;
+  },
   // Get all active waiters.
   getWaiters: async () => {
     const response = await api.get("/waiters");

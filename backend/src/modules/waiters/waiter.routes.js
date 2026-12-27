@@ -29,6 +29,9 @@ import {
   validateBulkWaiterOrders,
 } from "./waiter.validation.js";
 
+import { itemProgressHandler } from "../orders/order-item-progress.controller.js";
+import { advanceWaiterItems } from "./waiter.service.js";
+
 const router = Router();
 
 const allowRoles = (...roles) => (req, res, next) => {
@@ -130,6 +133,20 @@ router.patch(
   authenticate,
   authorize("waiters.orders.claim"),
   claimOrderForWaiter
+);
+
+router.patch(
+  "/orders/:orderId/items/pickup",
+  authenticate,
+  authorize("waiters.orders.pickup"),
+  itemProgressHandler(advanceWaiterItems, ["PICKED_UP"])
+);
+
+router.patch(
+  "/orders/:orderId/items/serve",
+  authenticate,
+  authorize("waiters.orders.serve"),
+  itemProgressHandler(advanceWaiterItems, ["SERVED"])
 );
 
 router.patch(

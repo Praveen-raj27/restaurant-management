@@ -1,5 +1,6 @@
 
 import { Prisma } from "@prisma/client";
+import { advanceOrderItems, publishItemProgress, aggregateStatus } from "../orders/order-item-progress.service.js";
 import prisma from "../../config/prisma.js";
 import { withTransactionRetry } from "../../utils/transaction.utils.js";
 import { notifyKitchenOfOrder } from "../push/push.service.js";
@@ -27,19 +28,11 @@ const emitWaiterOrderUpdate = ({ restaurantId, order }) => {
     console.error("Failed to emit waiter order update:", error);
   }
 
-  // Notify guests when confirmation or a guest-visible status changes.
-  if (
-    ["PICKED_UP", "SERVED", "CANCELLED"].includes(order?.status) ||
-    (order?.status === "PLACED" && order?.waiterConfirmedAt)
-  ) {
-    try {
-      emitGuestOrderUpdate(order);
-    } catch (error) {
-      console.error(
-        `Failed to emit guest order update for ${order.id}:`,
-        error,
-      );
-    }
+  // Item changes can be visible even when the overall order status is unchanged.
+  try {
+    emitGuestOrderUpdate(order);
+  } catch (error) {
+    console.error(`Failed to emit guest order update for ${order.id}:`, error);
   }
 };
 
@@ -53,6 +46,7 @@ const waiterOrderInclude = {
       quantity: true,
       notes: true,
       cancelledAt: true,
+      course: true, categoryName: true, status: true, preparingAt: true, readyAt: true, pickedUpAt: true, servedAt: true, pickedUpByMembershipId: true,
     },
   },
   table: {
@@ -406,6 +400,7 @@ export const getWaiterOrders = async ({ restaurantId, membershipId }) => {
           quantity: true,
           notes: true,
           cancelledAt: true,
+      course: true, categoryName: true, status: true, preparingAt: true, readyAt: true, pickedUpAt: true, servedAt: true, pickedUpByMembershipId: true,
         },
       },
 
@@ -642,56 +637,28 @@ export const bulkClaimWaiterOrders = async ({
 };
 
 // Bulk pick up orders assigned to the current waiter.
-export const bulkPickupWaiterOrders = async ({
-  restaurantId,
-  membershipId,
-  orderIds,
-}) => {
-  const timestamp = new Date();
-
-  return bulkUpdateWaiterOrders({
-    restaurantId,
-    membershipId,
-    orderIds,
-
-    where: {
-      status: "READY",
-      waiterMembershipId: membershipId,
-    },
-
-    data: {
-      status: "PICKED_UP",
-      pickedUpByMembershipId: membershipId,
-      pickedUpAt: timestamp,
-    },
-  });
+export const advanceWaiterItems = async ({ restaurantId, orderId, membershipId, status, itemIds }) => {
+  const order = await advanceOrderItems({ restaurantId, orderId, membershipId, status, itemIds, actor: "WAITER" });
+  publishItemProgress(restaurantId, order);
+  return order;
 };
 
-// Bulk serve orders picked up by the current waiter.
-export const bulkServeWaiterOrders = async ({
-  restaurantId,
-  membershipId,
-  orderIds,
-}) => {
-  const timestamp = new Date();
-
-  return bulkUpdateWaiterOrders({
-    restaurantId,
-    membershipId,
-    orderIds,
-
-    where: {
-      status: "PICKED_UP",
-      pickedUpByMembershipId: membershipId,
-    },
-
-    data: {
-      status: "SERVED",
-      servedByMembershipId: membershipId,
-      servedAt: timestamp,
-    },
-  });
+const bulkAdvanceWaiterItems = async ({ restaurantId, membershipId, orderIds, status }) => {
+  const updatedOrders = [];
+  const rejectedIds = [];
+  for (const orderId of orderIds) {
+    try {
+      updatedOrders.push(await advanceWaiterItems({ restaurantId, membershipId, orderId, status }));
+    } catch (error) {
+      if (!["ORDER_NOT_FOUND", "INVALID_ORDER_STATUS_TRANSITION", "ORDER_NOT_ASSIGNED_OR_READY", "ORDER_NOT_WAITER_CONFIRMED"].includes(error.message)) throw error;
+      rejectedIds.push(orderId);
+    }
+  }
+  return { updatedOrders, rejectedIds };
 };
+
+export const bulkPickupWaiterOrders = (args) => bulkAdvanceWaiterItems({ ...args, status: "PICKED_UP" });
+export const bulkServeWaiterOrders = (args) => bulkAdvanceWaiterItems({ ...args, status: "SERVED" });
 
 // Claim one unassigned order.
 export const claimWaiterOrder = async ({
@@ -835,6 +802,10 @@ export const cancelWaiterOrder = async ({ restaurantId, orderId, membershipId })
       throw new Error("ORDER_NOT_CANCELLABLE");
     }
 
+    await tx.orderItem.updateMany({
+      where: { orderId, cancelledAt: null },
+      data: { status: "CANCELLED", cancelledAt: new Date(), cancelledByMembershipId: membershipId },
+    });
     return tx.order.findUnique({
       where: { id: orderId },
       include: waiterOrderInclude,
@@ -884,6 +855,7 @@ export const cancelWaiterOrderItem = async ({
             id: itemId,
             orderId,
             cancelledAt: null,
+            status: { in: ["WAITING", "PREPARING"] },
             billItem: { is: null },
           },
           select: { id: true },
@@ -899,9 +871,11 @@ export const cancelWaiterOrderItem = async ({
             id: item.id,
             orderId,
             cancelledAt: null,
+            status: { in: ["WAITING", "PREPARING"] },
             billItem: { is: null },
           },
           data: {
+            status: "CANCELLED",
             cancelledAt: now,
             cancelledByMembershipId: membershipId,
           },
@@ -913,7 +887,7 @@ export const cancelWaiterOrderItem = async ({
 
         const remainingItems = await tx.orderItem.findMany({
           where: { orderId, cancelledAt: null },
-          select: { totalPrice: true },
+          select: { totalPrice: true, status: true },
         });
 
         const subtotal = remainingItems.reduce(
@@ -936,10 +910,8 @@ export const cancelWaiterOrderItem = async ({
             taxAmount,
             discountAmount,
             totalAmount,
-            ...(allItemsCancelled && {
-              status: "CANCELLED",
-              cancelledAt: now,
-            }),
+            status: aggregateStatus(remainingItems),
+            ...(allItemsCancelled && { cancelledAt: now }),
           },
           include: waiterOrderInclude,
         });
@@ -953,134 +925,5 @@ export const cancelWaiterOrderItem = async ({
   return updatedOrder;
 };
 
-// Pick up one assigned order.
-export const pickupWaiterOrder = async ({
-  restaurantId,
-  orderId,
-  membershipId,
-}) => {
-  const updatedOrder = await withTransactionRetry(() =>
-    prisma.$transaction(
-      async (tx) => {
-        const order = await tx.order.findFirst({
-          where: {
-            id: orderId,
-            restaurantId,
-            status: "READY",
-            waiterMembershipId: membershipId,
-          },
-          select: { id: true },
-        });
-
-        if (!order) {
-          throw new Error("ORDER_NOT_ASSIGNED_OR_READY");
-        }
-
-        const result = await tx.order.updateMany({
-          where: {
-            id: order.id,
-            restaurantId,
-            status: "READY",
-            waiterMembershipId: membershipId,
-          },
-          data: {
-            status: "PICKED_UP",
-            pickedUpByMembershipId: membershipId,
-            pickedUpAt: new Date(),
-          },
-        });
-
-        if (result.count !== 1) {
-          throw new Error("ORDER_PICKUP_CONFLICT");
-        }
-
-        return tx.order.findUnique({
-          where: { id: order.id },
-          include: {
-            items: true,
-            table: {
-              select: {
-                id: true,
-                tableNumber: true,
-                name: true,
-              },
-            },
-          },
-        });
-      },
-      {
-        isolationLevel: "Serializable",
-      },
-    ),
-  );
-
-  emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
-
-  return updatedOrder;
-};
-
-// Serve one picked-up order.
-export const serveWaiterOrder = async ({
-  restaurantId,
-  orderId,
-  membershipId,
-}) => {
-  const updatedOrder = await withTransactionRetry(() =>
-    prisma.$transaction(
-      async (tx) => {
-        const order = await tx.order.findFirst({
-          where: {
-            id: orderId,
-            restaurantId,
-            status: "PICKED_UP",
-            pickedUpByMembershipId: membershipId,
-          },
-          select: { id: true },
-        });
-
-        if (!order) {
-          throw new Error("ORDER_NOT_PICKED_UP_BY_YOU");
-        }
-
-        const result = await tx.order.updateMany({
-          where: {
-            id: order.id,
-            restaurantId,
-            status: "PICKED_UP",
-            pickedUpByMembershipId: membershipId,
-          },
-          data: {
-            status: "SERVED",
-            servedByMembershipId: membershipId,
-            servedAt: new Date(),
-          },
-        });
-
-        if (result.count !== 1) {
-          throw new Error("ORDER_SERVE_CONFLICT");
-        }
-
-        return tx.order.findUnique({
-          where: { id: order.id },
-          include: {
-            items: true,
-            table: {
-              select: {
-                id: true,
-                tableNumber: true,
-                name: true,
-              },
-            },
-          },
-        });
-      },
-      {
-        isolationLevel: "Serializable",
-      },
-    ),
-  );
-
-  emitWaiterOrderUpdate({ restaurantId, order: updatedOrder });
-
-  return updatedOrder;
-};
+export const pickupWaiterOrder = (args) => advanceWaiterItems({ ...args, status: "PICKED_UP" });
+export const serveWaiterOrder = (args) => advanceWaiterItems({ ...args, status: "SERVED" });

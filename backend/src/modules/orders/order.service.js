@@ -102,6 +102,7 @@ export const createOrder = async ({
           },
           include: {
             variants: true,
+            category: { select: { name: true } },
           },
         });
 
@@ -151,6 +152,9 @@ export const createOrder = async ({
             menuItemId: menuItem.id,
             variantId: selectedVariant?.id || null,
             itemName: menuItem.name,
+            foodType: menuItem.foodType,
+            course: menuItem.course,
+            categoryName: menuItem.category?.name || null,
             variantName: selectedVariant?.name || null,
             quantity,
             unitPrice,

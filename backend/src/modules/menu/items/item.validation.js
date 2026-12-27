@@ -35,6 +35,7 @@ export const createItemSchema = z.object({
     imageUrl: z.string().url().optional().nullable(),
 
     foodType: z.enum(["VEG", "NON_VEG", "VEGAN"]).default("VEG"),
+    course: z.string().trim().min(1).max(80).default("OTHER"),
 
     price: moneySchema.optional().nullable(),
 
@@ -129,6 +130,7 @@ const updateItemSchema = z.object({
     imageUrl: z.string().url().nullable().optional(),
 
     foodType: z.enum(["VEG", "NON_VEG", "VEGAN"]).optional(),
+    course: z.string().trim().min(1).max(80).optional(),
 
     price: moneySchema.nullable().optional(),
     

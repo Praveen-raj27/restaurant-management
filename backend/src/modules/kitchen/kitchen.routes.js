@@ -17,6 +17,9 @@ import {
   validateBulkKitchenOrderStatus,
 } from "./kitchen.validation.js";
 
+import { itemProgressHandler } from "../orders/order-item-progress.controller.js";
+import { updateKitchenOrderStatus } from "./kitchen.service.js";
+
 const router = Router();
 
 // Retrieve active kitchen orders.
@@ -34,6 +37,13 @@ router.patch(
   authorize("kitchen.manage"),
   validateBulkKitchenOrderStatus,
   bulkChangeKitchenOrderStatus
+);
+
+router.patch(
+  "/orders/:orderId/items/status",
+  authenticate,
+  authorize("kitchen.manage"),
+  itemProgressHandler(updateKitchenOrderStatus, ["PREPARING", "READY"])
 );
 
 // Update an individual kitchen order.

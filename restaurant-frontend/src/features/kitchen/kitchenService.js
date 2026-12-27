@@ -24,7 +24,13 @@ const bulkUpdateKitchenOrderStatus = async (orderIds, status) => {
   return response.data;
 };
 
+const updateItemProgress = async (orderId, itemIds, status) => {
+  const response = await api.patch(`/kitchen/orders/${orderId}/items/status`, { itemIds, status });
+  return response.data;
+};
+
 const kitchenService = {
+  updateItemProgress,
   getKitchenOrders,
   updateKitchenOrderStatus,
   bulkUpdateKitchenOrderStatus,

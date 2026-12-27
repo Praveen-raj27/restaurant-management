@@ -278,9 +278,9 @@ export const getGuestOrderTrackingDetails = async (trackingToken) => {
       },
       items: {
         select: {
-          itemName: true,
-          variantName: true,
-          quantity: true,
+          id: true, itemName: true, variantName: true, quantity: true,
+          course: true, categoryName: true, status: true, preparingAt: true, readyAt: true,
+          pickedUpAt: true, servedAt: true, cancelledAt: true,
         },
       },
     },
@@ -467,6 +467,7 @@ export const placeGuestOrder = async ({
                   isAvailable: true,
                 },
               },
+              category: { select: { name: true } },
             },
           });
 
@@ -535,6 +536,8 @@ export const placeGuestOrder = async ({
               itemName: menuItem.name,
               variantName: selectedVariant?.name ?? null,
               foodType: menuItem.foodType,
+              course: menuItem.course,
+              categoryName: menuItem.category?.name || null,
               quantity: requestedItem.quantity,
               unitPrice,
               totalPrice,

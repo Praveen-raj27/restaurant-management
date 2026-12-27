@@ -257,6 +257,19 @@ function Kitchen() {
     }
   };
 
+  const handleItemStatusUpdate = async (orderId, itemId, status) => {
+    try {
+      setUpdatingId(orderId);
+      setError("");
+      await kitchenService.updateItemProgress(orderId, [itemId], status);
+      await fetchOrders();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to update dish status.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   // Select or deselect an individual order.
   // Only orders with the same status can be selected together.
   const toggleOrderSelection = (order) => {
@@ -621,9 +634,20 @@ function Kitchen() {
                 )}
               </div>
 
-              <strong className="kitchen-item-quantity">
-                × {item.quantity}
-              </strong>
+              <div className="kitchen-item-progress">
+                <strong className="kitchen-item-quantity">× {item.quantity}</strong>
+                <span>{(item.course && item.course.toUpperCase() !== "OTHER" ? item.course : item.categoryName || "Menu item")} · {item.status?.replace("_", " ") || "WAITING"}</span>
+                {!item.cancelledAt && item.status === "WAITING" && (
+                  <button type="button" onClick={() => handleItemStatusUpdate(order.id, item.id, "PREPARING")} disabled={updatingId === order.id}>
+                    Start this dish
+                  </button>
+                )}
+                {!item.cancelledAt && item.status === "PREPARING" && (
+                  <button type="button" onClick={() => handleItemStatusUpdate(order.id, item.id, "READY")} disabled={updatingId === order.id}>
+                    Mark dish ready
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

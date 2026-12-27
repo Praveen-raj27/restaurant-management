@@ -22,6 +22,7 @@ const initialFormData = {
   description: "",
   categoryId: "",
   foodType: "VEG",
+  course: "OTHER",
   preparationTime: "",
   imageUrl: "",
   pricingMode: "simple",
@@ -232,6 +233,7 @@ function Items() {
         description: fullItem.description || "",
         categoryId: fullItem.category?.id || "",
         foodType: fullItem.foodType || "VEG",
+        course: fullItem.course || "OTHER",
         preparationTime: fullItem.preparationTime ?? "",
         imageUrl: fullItem.imageUrl || "",
         pricingMode: activeVariants.length > 0 ? "variants" : "simple",
@@ -297,6 +299,7 @@ function Items() {
         description: formData.description.trim() || null,
         categoryId: formData.categoryId,
         foodType: formData.foodType,
+        course: formData.course.trim() || "OTHER",
         imageUrl: formData.imageUrl.trim() || null,
         preparationTime:
           formData.preparationTime === ""
@@ -766,6 +769,23 @@ function Items() {
                     <option value="NON_VEG">Non-Vegetarian</option>
                     <option value="VEGAN">Vegan</option>
                   </select>
+                </div>
+
+                <div className="item-form-field">
+                  <label htmlFor="item-course">Course</label>
+                  <input
+                    id="item-course"
+                    list="item-course-suggestions"
+                    maxLength={80}
+                    value={formData.course}
+                    onChange={(event) => updateFormField("course", event.target.value)}
+                    placeholder="Enter any course name"
+                  />
+                  <datalist id="item-course-suggestions">
+                    {["STARTER", "MAIN", "DESSERT", "BEVERAGE", "OTHER"].map((course) => (
+                      <option key={course} value={course} />
+                    ))}
+                  </datalist>
                 </div>
 
                 <div className="item-form-field">

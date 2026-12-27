@@ -994,3 +994,17 @@
   }
 }
 
+
+.waiter-item-course {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-text-muted, #85837b);
+  font-size: 0.78rem;
+  text-transform: capitalize;
+}
+
+.waiter-item-progress-button {
+  border-color: #e6d4bd;
+  background: #f7f0e7;
+  color: #805a35;
+}

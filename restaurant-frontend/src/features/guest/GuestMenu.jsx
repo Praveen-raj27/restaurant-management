@@ -1010,63 +1010,92 @@ function GuestMenu() {
   };
 
   const renderOrderTimeline = (order) => {
+    const itemStages = [
+      ["WAITING", "Waiting for kitchen", null],
+      ["PREPARING", "Preparing", "preparingAt"],
+      ["READY", "Ready for pickup", "readyAt"],
+      ["PICKED_UP", "Picked up by waiter", "pickedUpAt"],
+      ["SERVED", "Served at your table", "servedAt"],
+    ];
+    const statusIndex = (status) => itemStages.findIndex(([key]) => key === status);
+    const itemsHaveProgress = Array.isArray(order.items) &&
+      order.items.length > 0 && order.items.every((item) => item.status);
+
+    if (itemsHaveProgress) {
+      return (
+        <div className="guest-item-progress-list" aria-label="Dish progress">
+          {order.items.map((item) => {
+            const index = statusIndex(item.status);
+            const current = itemStages[Math.max(0, index)];
+            const isCancelled = item.status === "CANCELLED" || item.cancelledAt;
+            return (
+              <section className="guest-item-progress" key={item.id}>
+                <div className="guest-item-progress-heading">
+                  <div>
+                    <strong>{item.itemName}{item.variantName ? ` · ${item.variantName}` : ""}</strong>
+                    <span>{(item.course && item.course.toUpperCase() !== "OTHER" ? item.course : item.categoryName || "Menu item")} · Qty {item.quantity}</span>
+                  </div>
+                  <span className={`guest-item-progress-badge ${isCancelled ? "cancelled" : ""}`}>
+                    {isCancelled ? "Cancelled" : current[1]}
+                  </span>
+                </div>
+                {isCancelled ? (
+                  <div className="guest-tracking-cancelled">
+                    <AlertCircle size={16} />
+                    <span>This item was cancelled by the waiter.</span>
+                  </div>
+                ) : (
+                  <div className="guest-item-progress-track">
+                    {itemStages.map(([key, label, timestampKey], stageIndex) => {
+                      const completed = item.status === "SERVED" || stageIndex < index;
+                      const active = stageIndex === index;
+                      return (
+                        <div
+                          key={key}
+                          className={`guest-item-progress-stage ${completed ? "completed" : ""} ${active ? "active" : ""}`}
+                        >
+                          <span className="guest-item-progress-dot">{completed ? "✓" : stageIndex + 1}</span>
+                          <span>{label}</span>
+                          {timestampKey && item[timestampKey] && (
+                            <small>{formatTimelineDate(item[timestampKey])}</small>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // Legacy fallback for orders created before item progress was deployed.
     const currentIndex = order.status === "SERVED" ? timelineSteps.length - 1
       : order.status === "READY" ? 3
         : order.status === "PICKED_UP" ? 4
           : order.status === "PREPARING" ? 2
             : order.waiterConfirmedAt ? 2 : 1;
-
-    const isCancelled = order.status === "CANCELLED";
-
     return (
       <div className="guest-tracking-timeline">
-        {isCancelled ? (
-          <div className="guest-tracking-cancelled">
-            <AlertCircle size={18} />
-            <div>
-              <strong>Order cancelled</strong>
-              <span>
-                {formatTimelineDate(order.cancelledAt) ||
-                  "This order has been cancelled."}
-              </span>
-            </div>
-          </div>
-        ) : (
-          timelineSteps.map((step, index) => {
-            const completed = order.status === "SERVED" || index < currentIndex;
-            const active = index === currentIndex && order.status !== "SERVED";
-            const Icon = completed
-              ? CheckCircle2
-              : active && step.status !== "WAITER_CONFIRMED"
-                ? step.icon
-                : Clock;
-            const timestamp = order[step.timestampKey];
-
-            return (
-              <div
-                key={step.status}
-                className={`guest-tracking-step ${
-                  completed ? "completed" : ""
-                } ${active ? "active" : ""}`}
-              >
-                <div className="guest-tracking-step-icon">
-                  <Icon size={17} />
-                </div>
-
-                <div className="guest-tracking-step-content">
-                  <strong>{step.label}</strong>
-                  <span>{step.status === "WAITER_CONFIRMED" && !order.waiterConfirmedAt
-                    ? "Your waiter will confirm the order and table."
-                    : step.description}</span>
-
-                  {timestamp && (
-                    <small>{formatTimelineDate(timestamp)}</small>
-                  )}
-                </div>
+        {order.status === "CANCELLED" ? (
+          <div className="guest-tracking-cancelled"><AlertCircle size={18} /><span>Order cancelled</span></div>
+        ) : timelineSteps.map((step, index) => {
+          const completed = order.status === "SERVED" || index < currentIndex;
+          const active = index === currentIndex && order.status !== "SERVED";
+          const Icon = completed ? CheckCircle2 : active ? step.icon : Clock;
+          return (
+            <div key={step.status} className={`guest-tracking-step ${completed ? "completed" : ""} ${active ? "active" : ""}`}>
+              <div className="guest-tracking-step-icon"><Icon size={17} /></div>
+              <div className="guest-tracking-step-content">
+                <strong>{step.label}</strong>
+                <span>{step.status === "WAITER_CONFIRMED" && !order.waiterConfirmedAt ? "Your waiter will confirm the order and table." : step.description}</span>
+                {order[step.timestampKey] && <small>{formatTimelineDate(order[step.timestampKey])}</small>}
               </div>
-            );
-          })
-        )}
+            </div>
+          );
+        })}
       </div>
     );
   };
@@ -1263,7 +1292,8 @@ function GuestMenu() {
               </div>
             )}
 
-            {Array.isArray(order.items) && order.items.length > 0 && (
+            {Array.isArray(order.items) && order.items.length > 0 &&
+              !order.items.every((item) => item.status) && (
               <div className="guest-tracking-items">
                 {order.items.map((item, index) => (
                   <div

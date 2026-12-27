@@ -388,6 +388,12 @@ export const emitGuestOrderUpdate = (order) => {
     pickedUpAt: order.pickedUpAt,
     servedAt: order.servedAt,
     cancelledAt: order.cancelledAt,
+    ...(Array.isArray(order.items) && { items: order.items.map((item) => ({
+      id: item.id, itemName: item.itemName, variantName: item.variantName,
+      quantity: item.quantity, course: item.course, categoryName: item.categoryName, status: item.status,
+      preparingAt: item.preparingAt, readyAt: item.readyAt,
+      pickedUpAt: item.pickedUpAt, servedAt: item.servedAt, cancelledAt: item.cancelledAt,
+    })) }),
   };
 
   const namespace = io.of("/guest");

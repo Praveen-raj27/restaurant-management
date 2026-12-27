@@ -55,6 +55,15 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum OrderItemStatus {
+  WAITING
+  PREPARING
+  READY
+  PICKED_UP
+  SERVED
+  CANCELLED
+}
+
 enum TableSessionStatus {
   OPEN
   CLOSED
@@ -306,6 +315,7 @@ model MenuItem {
   imageUrl    String?
 
   foodType FoodType @default(VEG)
+  course   String @default("OTHER") @db.VarChar(80)
 
   price           Decimal?          @db.Decimal(10, 2)
   variants        MenuItemVariant[]
@@ -447,6 +457,14 @@ model OrderItem {
   itemName    String
   variantName String?
   foodType    FoodType
+  course      String @default("OTHER") @db.VarChar(80)
+  categoryName String?
+  status      OrderItemStatus @default(WAITING)
+  preparingAt DateTime?
+  readyAt     DateTime?
+  pickedUpAt  DateTime?
+  servedAt    DateTime?
+  pickedUpByMembershipId String? @db.Uuid
 
   quantity   Int
   unitPrice  Decimal @db.Decimal(10, 2)
@@ -468,6 +486,7 @@ model OrderItem {
   billItem BillItem?
 
   @@index([orderId])
+  @@index([orderId, status])
   @@index([menuItemId])
   @@index([variantId])
   @@index([cancelledByMembershipId])

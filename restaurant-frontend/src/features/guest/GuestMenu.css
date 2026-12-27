@@ -3008,3 +3008,116 @@
     border-radius: 20px;
   }
 }
+
+.guest-item-progress-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.guest-item-progress {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border, #ebe8e1);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.guest-item-progress-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guest-item-progress-heading > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.guest-item-progress-heading strong {
+  color: var(--color-text, #292925);
+}
+
+.guest-item-progress-heading > div > span {
+  color: var(--color-text-muted, #85837b);
+  font-size: 0.88rem;
+}
+
+.guest-item-progress-badge {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #f5efe6;
+  color: #93683e;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.guest-item-progress-badge.cancelled {
+  background: #fae9e7;
+  color: #b3443c;
+}
+
+.guest-item-progress-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 18px;
+}
+
+.guest-item-progress-stage {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  color: #aaa79f;
+  text-align: center;
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.guest-item-progress-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #e4e1da;
+  border-radius: 50%;
+  background: #f8f7f4;
+  font-size: 0.7rem;
+}
+
+.guest-item-progress-stage.completed {
+  color: #8d6338;
+}
+
+.guest-item-progress-stage.completed .guest-item-progress-dot,
+.guest-item-progress-stage.active .guest-item-progress-dot {
+  border-color: #ad7e4c;
+  background: #ad7e4c;
+  color: white;
+}
+
+.guest-item-progress-stage.active {
+  color: #302e29;
+  font-weight: 650;
+}
+
+.guest-item-progress-stage small {
+  color: #918d85;
+  font-size: 0.63rem;
+}
+
+@media (max-width: 520px) {
+  .guest-item-progress {
+    padding: 13px;
+  }
+  .guest-item-progress-track {
+    gap: 2px;
+  }
+  .guest-item-progress-stage {
+    font-size: 0.6rem;
+  }
+}
