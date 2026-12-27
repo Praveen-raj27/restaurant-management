@@ -1,6 +1,10 @@
 
 import prisma from "../../config/prisma.js";
 
+// Only unapproved imports awaiting review can be deleted.
+export const deleteMenuImport = ({ importId, restaurantId }) =>
+  prisma.menuImport.deleteMany({ where: { id: importId, restaurantId, status: "REVIEW_REQUIRED" } });
+
 export const createMenuImport = async ({
   restaurantId,
   uploadedById,

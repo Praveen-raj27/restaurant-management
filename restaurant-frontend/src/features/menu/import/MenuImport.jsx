@@ -9,6 +9,7 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -52,6 +53,14 @@ function MenuImport() {
   const [pagination, setPagination] = useState(emptyPagination);
 
   const [reviewingId, setReviewingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deleteDialogRef = useRef(null);
+
+  useEffect(() => {
+    if (deleteTarget && !deleteDialogRef.current?.open) deleteDialogRef.current?.showModal();
+  }, [deleteTarget]);
 
   // Review editor state
   const [selectedImport, setSelectedImport] = useState(null);
@@ -81,6 +90,24 @@ function MenuImport() {
       setLoading(false);
     }
   }, [page, statusFilter]);
+
+  const handleDeleteImport = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await menuImportService.deleteImport(deleteTarget.id);
+      setDeleteTarget(null);
+      setSuccess("Menu import record deleted.");
+      setError("");
+      if (imports.length === 1 && page > 1) setPage(page - 1);
+      else await fetchImports();
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || "Unable to delete the menu import.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     fetchImports();
@@ -763,6 +790,15 @@ function MenuImport() {
                             Review
                           </button>
                         )}
+                        {item.status === "REVIEW_REQUIRED" && <button
+                          type="button"
+                          className="import-action-button delete import-delete-icon"
+                          onClick={() => { setDeleteError(""); setDeleteTarget(item); }}
+                          aria-label={`Delete import ${item.originalFileName}`}
+                          title="Delete import"
+                        >
+                          <Trash2 size={15} />
+                        </button>}
 
                         {item.status === "FAILED" && (
                           <span className="import-row-error">
@@ -842,6 +878,28 @@ function MenuImport() {
           </div>
         )}
       </div>
+
+      {deleteTarget && (
+        <dialog
+          ref={deleteDialogRef}
+          className="import-delete-dialog"
+          aria-labelledby="import-delete-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <h2 id="import-delete-title">Delete menu import?</h2>
+          <p>Delete <strong>{deleteTarget.originalFileName}</strong> from import history? This cannot be undone. Any menu items already approved will remain in your menu.</p>
+          {deleteError && <p className="import-row-error" role="alert">{deleteError}</p>}
+          <div className="import-delete-actions">
+            <button type="button" className="secondary-button" disabled={deleting}
+              onClick={() => setDeleteTarget(null)} autoFocus>Cancel</button>
+            <button type="button" className="delete-confirm-button" disabled={deleting}
+              onClick={handleDeleteImport}>{deleting ? "Deleting..." : "Delete record"}</button>
+          </div>
+        </dialog>
+      )}
 
       {/* MENU REVIEW EDITOR */}
 

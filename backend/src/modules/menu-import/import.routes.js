@@ -18,6 +18,7 @@ import {
     reviewMenuImport,
     approveMenuImport,
     listMenuImports,
+    removeMenuImport,
 } from "./import.controller.js";
 
 const router = Router();
@@ -62,5 +63,7 @@ router.get(
     authorize("menu.view"),
     listMenuImports
 );
+
+router.delete("/:id", authenticate, authorize("menu.manage"), removeMenuImport);
 
 export default router;

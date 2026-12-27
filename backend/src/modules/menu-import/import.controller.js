@@ -5,9 +5,34 @@ import {
   saveMenuImportReview,
   approveMenuImportService,
   listMenuImportsService,
+  deleteMenuImport,
 } from "./import.service.js";
 
 import { wakeMenuImportWorker } from "./import.worker.js";
+import { validate as isValidUUID } from "uuid";
+import prisma from "../../config/prisma.js";
+
+export const removeMenuImport = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!isValidUUID(id)) {
+      return res.status(400).json({ success: false, message: "Invalid menu import ID" });
+    }
+    const result = await deleteMenuImport({ importId: id, restaurantId: req.user.restaurantId });
+    if (!result.count) {
+      const existing = await prisma.menuImport.findFirst({
+        where: { id, restaurantId: req.user.restaurantId }, select: { id: true },
+      });
+      if (existing) {
+        return res.status(409).json({ success: false, message: "Only imports awaiting review can be deleted" });
+      }
+      return res.status(404).json({ success: false, message: "Menu import not found" });
+    }
+    return res.status(200).json({ success: true, message: "Menu import record deleted" });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // Upload menu and start OCR processing.
 export const uploadMenu = async (req, res, next) => {

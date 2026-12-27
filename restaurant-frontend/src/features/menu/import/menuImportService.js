@@ -31,6 +31,11 @@ uploadMenu: async (file) => {
     return response.data;
   },
 
+  deleteImport: async (id) => {
+    const response = await api.delete(`/menu/imports/${id}`);
+    return response.data;
+  },
+
   reviewImport: async (id, pages) => {
     const response = await api.patch(`/menu/imports/${id}/review`, {
       pages,
