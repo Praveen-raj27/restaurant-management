@@ -98,7 +98,7 @@ function MenuImport() {
     if (hasProcessingImport) {
       pollingRef.current = setInterval(() => {
         fetchImports();
-      }, 2500);
+      }, 5000);
     }
 
     return () => {
@@ -766,7 +766,15 @@ function MenuImport() {
 
                         {item.status === "FAILED" && (
                           <span className="import-row-error">
-                            OCR failed. Please upload the menu again.
+                            {item.errorMessage === "MENU_PDF_TOO_MANY_PAGES"
+                              ? "This PDF has too many pages. Split it into smaller files and upload again."
+                              : item.errorMessage === "MENU_OCR_TIMEOUT"
+                                ? "Processing took too long. Try a smaller or clearer file."
+                                : item.errorMessage === "MENU_NO_ITEMS_DETECTED"
+                                  ? "No menu items were detected. Try a clearer menu with item names and prices."
+                                : item.errorMessage === "MENU_SOURCE_UNAVAILABLE"
+                                  ? "This older upload could not be recovered. Please upload it again."
+                                  : "OCR failed. Please upload the menu again."}
                           </span>
                         )}
 

@@ -17,6 +17,7 @@ export const createMenuImport = async ({
       originalFileName: file.originalname,
       mimeType: file.detectedMimeType,
       fileSize: file.size,
+      sourceFile: file.buffer,
       status: "UPLOADED",
     },
     select: {

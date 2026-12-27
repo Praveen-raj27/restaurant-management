@@ -36,6 +36,14 @@ RUN python3 -m venv /opt/ocr-venv \
 COPY src ./src
 COPY ocr-service ./ocr-service
 
+ENV OMP_NUM_THREADS=2 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=2
+
+# Fail the build if the bundled inference models are missing.
+RUN test -s ocr-service/models/PP-OCRv5_mobile_det/inference.pdiparams \
+    && test -s ocr-service/models/PP-OCRv5_mobile_rec/inference.pdiparams
+
 ENV NODE_ENV=production
 ENV PYTHON_EXECUTABLE=/opt/ocr-venv/bin/python
 

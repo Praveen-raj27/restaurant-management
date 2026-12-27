@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
@@ -8,7 +9,7 @@ const __dirname = path.dirname(__filename);
 
 const backendRoot = path.resolve(__dirname, "../../..");
 
-const pythonPath = path.join(
+const pythonPath = process.env.PYTHON_EXECUTABLE || path.join(
   backendRoot,
   "ocr-service",
   ".venv",
@@ -135,11 +136,9 @@ export const groupLinesIntoColumns = (lines) => {
   });
 };
 
-const menuNameNormalizerPath = path.join(
-  backendRoot,
-  "ocr-service",
-  "normalize_menu_name.py",
-);
+const vocabulary = [...new Set(Object.values(JSON.parse(readFileSync(
+  path.join(backendRoot, "ocr-service", "food_vocabulary.json"), "utf8",
+))).flat())].sort((a, b) => b.length - a.length || a.localeCompare(b));
 // Normalize text without guessing missing word boundaries.
 export const normalizeMenuText = (value) => {
   if (!value || typeof value !== "string") {
@@ -161,24 +160,24 @@ function normalizeMenuNameWithVocabulary(value) {
     };
   }
 
-  try {
-    const result = execFileSync(pythonPath, [menuNameNormalizerPath], {
-      input: JSON.stringify(value),
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024,
-      timeout: 10000,
-    });
-
-    return JSON.parse(result);
-  } catch (error) {
-    console.error("Menu name normalization failed:", error.message);
-
-    return {
-      originalName: value,
-      suggestedName: normalizeMenuText(value),
-      needsReview: true,
-    };
+  const original = value.trim();
+  if (/\s/.test(original)) return { originalName: original, suggestedName: original, needsReview: false };
+  let remaining = original.toUpperCase();
+  const parts = [];
+  let uncertain = false;
+  if (!/^[A-Z]+$/.test(remaining)) {
+    parts.push(remaining);
+    uncertain = true;
+  } else {
+    while (remaining) {
+      const term = vocabulary.find((entry) => remaining.startsWith(entry));
+      if (!term) { parts.push(remaining); uncertain = true; break; }
+      parts.push(term);
+      remaining = remaining.slice(term.length);
+    }
   }
+  const suggestedName = parts.join(" ");
+  return { originalName: original, suggestedName, needsReview: uncertain || suggestedName !== original.toUpperCase() };
 }
 
 export function normalizeDescriptionWithWordninja(value) {
@@ -624,9 +623,7 @@ export const buildStructuredMenu = (column) => {
       currency: item.price.currencySymbol,
       originalPrice: item.price.originalText,
 
-      description: normalizeDescriptionWithWordninja(
-        item.description
-      ),
+      description: normalizeMenuText(item.description),
       originalDescription: item.description,
 
       matchingConfidence: item.confidence,

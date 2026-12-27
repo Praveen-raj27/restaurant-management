@@ -2,3 +2,5 @@
 paddleocr==3.2.0
 paddlepaddle==3.2.0
 pypdfium2==5.15.2
+
+wordninja==2.0.0

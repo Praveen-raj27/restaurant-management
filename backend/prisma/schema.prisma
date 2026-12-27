@@ -356,6 +356,10 @@ model MenuImport {
   originalFileName String
   mimeType         String
   fileSize         Int
+  sourceFile       Bytes?
+  processingLeaseId String? @db.Uuid
+  processingLeaseUntil DateTime?
+  processingAttempts Int @default(0)
 
   status MenuImportStatus @default(UPLOADED)
 
@@ -369,6 +373,7 @@ model MenuImport {
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@index([restaurantId, status])
+  @@index([status, processingLeaseUntil])
   @@index([uploadedById])
   @@index([createdAt])
 }

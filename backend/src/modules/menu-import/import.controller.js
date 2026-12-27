@@ -7,7 +7,7 @@ import {
   listMenuImportsService,
 } from "./import.service.js";
 
-import { processMenuImport } from "./import.processor.js";
+import { wakeMenuImportWorker } from "./import.worker.js";
 
 // Upload menu and start OCR processing.
 export const uploadMenu = async (req, res, next) => {
@@ -18,17 +18,7 @@ export const uploadMenu = async (req, res, next) => {
       file: req.file,
     });
 
-    processMenuImport({
-      importId: menuImport.id,
-      restaurantId: req.user.restaurantId,
-      fileBuffer: req.file.buffer,
-      mimeType: req.file.detectedMimeType,
-    }).catch((error) => {
-      console.error("Background menu processing error:", {
-        importId: menuImport.id,
-        message: error.message,
-      });
-    });
+    wakeMenuImportWorker();
 
     return res.status(201).json({
       success: true,
