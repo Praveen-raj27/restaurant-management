@@ -2002,6 +2002,7 @@
   border-radius: 10px;
   background: #fff2f2;
   color: #b83242;
+  margin-top: 15px;
 }
 
 .guest-tracking-cancelled div {
@@ -2141,6 +2142,7 @@
 
 .guest-tracking-card-latest .guest-tracking-cancelled {
   padding: 17px;
+  margin-top: 15px;
 }
 
 .guest-tracking-card-compact {
@@ -3119,5 +3121,73 @@
   }
   .guest-item-progress-stage {
     font-size: 0.6rem;
+  }
+}
+
+/* Animate the dish timeline connector as each item advances. */
+.guest-item-progress-track {
+  position: relative;
+  isolation: isolate;
+}
+
+.guest-item-progress-track::before,
+.guest-item-progress-track::after {
+  position: absolute;
+  z-index: -1;
+  top: 11px;
+  left: 10%;
+  height: 2px;
+  border-radius: 2px;
+  content: "";
+}
+
+.guest-item-progress-track::before {
+  right: 10%;
+  background: #e8e4dc;
+}
+
+.guest-item-progress-track::after {
+  width: var(--progress, 0%);
+  background: linear-gradient(90deg, #ad7e4c 0%, #c79d6e 48%, #ad7e4c 100%);
+  background-size: 200% 100%;
+  transition: width 650ms cubic-bezier(.22, .75, .25, 1);
+  animation: guest-tracking-line-flow 2.4s linear infinite;
+}
+
+.guest-item-progress-track.is-complete::after {
+  animation-duration: 5s;
+}
+
+@keyframes guest-tracking-line-flow {
+  to { background-position: -200% 0; }
+}
+
+.guest-item-progress-stage {
+  position: relative;
+  z-index: 1;
+}
+
+.guest-tracking-history-status {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f5efe6;
+  color: #89633e;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.guest-tracking-history .guest-tracking-card-compact {
+  padding: 16px;
+}
+
+.guest-tracking-history .guest-tracking-card-compact .guest-item-progress-list {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest-item-progress-track::after {
+    animation: none;
+    transition: none;
   }
 }

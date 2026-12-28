@@ -1004,7 +1004,7 @@
 }
 
 .waiter-item-progress-button {
-  border-color: #e6d4bd;
+  border: 1px solid #ad7e4c;
   background: #f7f0e7;
   color: #805a35;
 }

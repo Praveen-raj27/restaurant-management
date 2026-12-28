@@ -1045,7 +1045,10 @@ function GuestMenu() {
                     <span>This item was cancelled by the waiter.</span>
                   </div>
                 ) : (
-                  <div className="guest-item-progress-track">
+                  <div
+                    className={`guest-item-progress-track ${item.status === "SERVED" ? "is-complete" : ""}`}
+                    style={{ "--progress": `${Math.max(0, index) * 20}%` }}
+                  >
                     {itemStages.map(([key, label, timestampKey], stageIndex) => {
                       const completed = item.status === "SERVED" || stageIndex < index;
                       const active = stageIndex === index;
@@ -1195,7 +1198,7 @@ function GuestMenu() {
     });
   };
 
-  const renderTrackingCard = (entry, { compact = false } = {}) => {
+  const renderTrackingCard = (entry, { compact = false, history = false } = {}) => {
     const order = entry.order || {};
     const isRefreshing = refreshingOrderId === entry.orderId;
     const isExpanded = expandedPreviousOrders.has(entry.orderId);
@@ -1217,7 +1220,11 @@ function GuestMenu() {
             </h3>
           </div>
 
-          {compact ? (
+          {history ? (
+            <span className="guest-tracking-history-status">
+              {order.status === "CANCELLED" ? "Cancelled" : "Completed"}
+            </span>
+          ) : compact ? (
             <button
               type="button"
               className="guest-tracking-expand-button"
@@ -1247,9 +1254,9 @@ function GuestMenu() {
           )}
         </div>
 
-        {(!compact || isExpanded) && (
+        {(!compact || isExpanded || history) && (
           <>
-            {compact && (
+            {compact && !history && (
               <button
                 type="button"
                 className="app-refresh-button guest-tracking-compact-refresh"
@@ -1639,7 +1646,7 @@ function GuestMenu() {
                 {showCompletedOrders && (
                   <div className="guest-tracking-previous-list guest-tracking-history-list">
                     {completedTrackedOrders.map((entry) =>
-                      renderTrackingCard(entry, { compact: true }),
+                      renderTrackingCard(entry, { compact: true, history: true }),
                     )}
                   </div>
                 )}
