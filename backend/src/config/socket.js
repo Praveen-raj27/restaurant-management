@@ -59,6 +59,7 @@ const authenticateSocket = async (socket, next) => {
 
     const canAccessRealtimeUpdates =
       isOwner ||
+      permissions.includes("employees.view") ||
       permissions.includes("kitchen.view") ||
       permissions.includes("waiters.orders.view") ||
       permissions.includes("billing.view") ||
@@ -343,6 +344,16 @@ export const getIO = () => {
   }
 
   return io;
+};
+
+export const emitEmployeeEmailVerified = ({ userId, emailVerifiedAt, restaurantIds }) => {
+  if (!io || !userId || !Array.isArray(restaurantIds)) return;
+
+  const payload = { userId, emailVerifiedAt };
+  for (const restaurantId of new Set(restaurantIds)) {
+    if (!restaurantId) continue;
+    io.to(`restaurant:${restaurantId}`).emit("employee:email:verified", payload);
+  }
 };
 
 export const emitRestaurantTableUpdated = ({ restaurantId, tableId, action }) => {

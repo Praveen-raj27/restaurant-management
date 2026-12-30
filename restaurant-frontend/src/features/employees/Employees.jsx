@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import {
   Search,
@@ -13,6 +14,7 @@ import {
 
 import employeeService from './employeeService';
 import EmployeeForm from './EmployeeForm';
+import { getRestaurantSocket } from '../../services/socket';
 
 import './Employees.css';
 
@@ -25,6 +27,7 @@ const roles = [
 ];
 
 function Employees() {
+  const accessToken = useSelector((state) => state.auth.accessToken);
   const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
@@ -88,6 +91,25 @@ function Employees() {
       cancelled = true;
     };
   }, [page, search, role]);
+
+  useEffect(() => {
+    if (!accessToken) return undefined;
+
+    const socket = getRestaurantSocket(accessToken);
+    if (!socket) return undefined;
+
+    const handleEmailVerified = ({ userId, emailVerifiedAt }) => {
+      if (!userId || !emailVerifiedAt) return;
+      setEmployees((current) => current.map((employee) =>
+        employee.user.id === userId
+          ? { ...employee, user: { ...employee.user, emailVerifiedAt } }
+          : employee
+      ));
+    };
+
+    socket.on('employee:email:verified', handleEmailVerified);
+    return () => socket.off('employee:email:verified', handleEmailVerified);
+  }, [accessToken]);
 
   // Friendly role label
   const getRoleLabel = (roleName) => {

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import prisma from "../../config/prisma.js";
+import { emitEmployeeEmailVerified } from "../../config/socket.js";
 
 const VERIFICATION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
@@ -96,6 +97,25 @@ export async function requestEmailVerification(email) {
 export async function verifyUserEmail(token) {
   const tokenHash = hashToken(token);
   const now = new Date();
+  const pendingUser = await prisma.user.findFirst({
+    where: {
+      emailVerificationTokenHash: tokenHash,
+      emailVerificationExpiresAt: { gt: now },
+      emailVerifiedAt: null,
+    },
+    select: {
+      id: true,
+      memberships: {
+        where: {
+          status: "ACTIVE",
+          restaurant: { status: "ACTIVE" },
+        },
+        select: { restaurantId: true },
+      },
+    },
+  });
+  if (!pendingUser) return false;
+
   const result = await prisma.user.updateMany({
     where: {
       emailVerificationTokenHash: tokenHash,
@@ -109,5 +129,13 @@ export async function verifyUserEmail(token) {
     },
   });
 
-  return result.count === 1;
+  if (result.count !== 1) return false;
+
+  emitEmployeeEmailVerified({
+    userId: pendingUser.id,
+    emailVerifiedAt: now,
+    restaurantIds: pendingUser.memberships.map(({ restaurantId }) => restaurantId),
+  });
+
+  return true;
 }
