@@ -27,9 +27,12 @@
   font-weight: 750;
 }
 
-.verify-email-brand svg {
-  width: 42px;
-  height: 42px;
+.verify-email-brand img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  object-fit: contain;
 }
 
 .verify-email-icon {
@@ -98,6 +101,24 @@
   line-height: 1.35;
   text-align: center;
   white-space: normal;
+  border: 0;
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-copper, #ad7e4c);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.verify-email-resend-form .login-button:hover:not(:disabled),
+.verify-email-primary:hover {
+  background: #ad7548;
+}
+
+.verify-email-resend-form .login-button:disabled {
+  opacity: 0.7;
+  cursor: wait;
 }
 
 .verify-email-back-link {
@@ -114,6 +135,12 @@
 
   .verify-email-card {
     padding: 22px 20px;
+  }
+
+  .verify-email-brand img {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
   }
 }
 
