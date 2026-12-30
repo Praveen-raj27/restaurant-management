@@ -31,6 +31,8 @@ function Register() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -73,6 +75,7 @@ function Register() {
         email: response.data?.user?.email || formData.email.trim(),
         restaurantName:
           response.data?.restaurant?.name || formData.restaurantName.trim(),
+        verificationEmailSent: response.data?.verificationEmailSent === true,
       });
     } catch (error) {
       const validationErrors = error.response?.data?.errors;
@@ -84,6 +87,20 @@ function Register() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!registrationSuccess?.email) return;
+    setResendingVerification(true);
+    setVerificationMessage("");
+    try {
+      const response = await authService.resendVerification(registrationSuccess.email);
+      setVerificationMessage(response.message || "If this email needs verification, a new link will be sent shortly.");
+    } catch (requestError) {
+      setVerificationMessage(requestError.response?.data?.message || "Unable to request a new verification email.");
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -145,14 +162,25 @@ function Register() {
               <h2>Restaurant registered successfully</h2>
 
               <p className="login-subtitle">
-                {registrationSuccess?.restaurantName} is ready. Sign in with
-                your new account to continue to your dashboard.
+                {registrationSuccess?.verificationEmailSent
+                  ? `We sent a verification link to ${registrationSuccess.email}. Confirm your email before signing in.`
+                  : `Your restaurant, ${registrationSuccess?.restaurantName}, is registered. We could not send the verification email yet.`}
               </p>
 
               <div className="registration-success-account">
                 <span>Sign in email</span>
                 <strong>{registrationSuccess?.email}</strong>
               </div>
+
+              <button
+                type="button"
+                className="registration-resend-button"
+                onClick={handleResendVerification}
+                disabled={resendingVerification}
+              >
+                {resendingVerification ? "Sending..." : "Resend verification email"}
+              </button>
+              {verificationMessage && <p className="registration-verification-message" role="status">{verificationMessage}</p>}
 
               <Link
                 to="/login"

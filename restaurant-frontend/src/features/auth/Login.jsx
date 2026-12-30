@@ -20,11 +20,16 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
 
   const handleLogin = async (event) => {
     event.preventDefault();
 
     setError("");
+    setNeedsVerification(false);
+    setVerificationMessage("");
     setLoading(true);
 
     try {
@@ -51,12 +56,28 @@ function Login() {
         replace: true,
       });
     } catch (error) {
+      if (error.response?.data?.code === "EMAIL_NOT_VERIFIED") {
+        setNeedsVerification(true);
+      }
       setError(
         error.response?.data?.message ||
           "Unable to sign in. Please try again.",
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResendingVerification(true);
+    setVerificationMessage("");
+    try {
+      const response = await authService.resendVerification(email.trim());
+      setVerificationMessage(response.message || "If this email needs verification, a new link will be sent shortly.");
+    } catch (requestError) {
+      setVerificationMessage(requestError.response?.data?.message || "Unable to request a new verification email.");
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -164,6 +185,19 @@ function Login() {
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
+
+          {needsVerification && (
+            <div className="login-verification-resend">
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={resendingVerification || !email.trim()}
+              >
+                {resendingVerification ? "Sending..." : "Resend verification email"}
+              </button>
+              {verificationMessage && <p role="status">{verificationMessage}</p>}
+            </div>
+          )}
 
           <p className="login-register">
             Don't have an account?

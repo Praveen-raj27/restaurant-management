@@ -38,6 +38,7 @@ function Employees() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   const [showForm, setShowForm] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -102,7 +103,13 @@ function Employees() {
       setSubmitting(true);
       setFormError('');
 
-      await employeeService.createEmployee(employeeData);
+      const result = await employeeService.createEmployee(employeeData);
+
+      setNotice(
+        result.data?.verificationEmailSent
+          ? `Verification email sent to ${employeeData.email}.`
+          : `Employee created, but we could not send a verification email to ${employeeData.email}. Check email delivery settings and resend it later.`
+      );
 
       setShowForm(false);
       setPage(1);
@@ -132,10 +139,18 @@ function Employees() {
       setSubmitting(true);
       setEditError('');
 
-      await employeeService.updateEmployee(
+      const result = await employeeService.updateEmployee(
         selectedEmployee.id,
         employeeData
       );
+
+      if (result.data?.verificationEmailSent !== undefined) {
+        setNotice(
+          result.data.verificationEmailSent
+            ? `A verification link was sent to ${employeeData.email}. The employee must verify the new address before signing in.`
+            : `The email address was changed, but we could not send a verification link to ${employeeData.email}. Check email delivery settings and resend it later.`
+        );
+      }
 
       setSelectedEmployee(null);
 
@@ -255,6 +270,13 @@ function Employees() {
         </select>
       </div>
 
+      {notice && (
+        <div className="employees-notice" role="status">
+          {notice}
+          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss notification">×</button>
+        </div>
+      )}
+
       {/* Employee Table */}
       <div className="employees-card">
         <div className="employees-card-header">
@@ -306,6 +328,9 @@ function Employees() {
                         <div>
                           <strong>{employee.user.name}</strong>
                           <span>{employee.user.email}</span>
+                          {!employee.user.emailVerifiedAt && (
+                            <span className="employee-email-pending">Email not verified</span>
+                          )}
                         </div>
                       </div>
                     </td>

@@ -12,6 +12,16 @@ const authService = {
     return response.data;
   },
 
+  verifyEmail: async (token) => {
+    const response = await api.post('/auth/verify-email', { token });
+    return response.data;
+  },
+
+  resendVerification: async (email) => {
+    const response = await api.post('/auth/verification/resend', { email });
+    return response.data;
+  },
+
   refresh: async () => {
     const response = await api.post('/auth/refresh');
     return response.data;

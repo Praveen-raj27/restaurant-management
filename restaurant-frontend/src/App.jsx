@@ -15,6 +15,7 @@ import AppLayout from "./components/layout/AppLayout";
 
 const Login = lazy(() => import("./features/auth/Login"));
 const Register = lazy(() => import("./features/auth/Register"));
+const VerifyEmail = lazy(() => import("./features/auth/VerifyEmail"));
 const Dashboard = lazy(() => import("./features/dashboard/Dashboard"));
 const Employees = lazy(() => import("./features/employees/Employees"));
 const Tables = lazy(() => import("./features/tables/Tables"));
@@ -139,6 +140,7 @@ function App() {
       {/* Public routes */}
       <Route path="/login" element={renderPage(Login)} />
       <Route path="/register" element={renderPage(Register)} />
+      <Route path="/verify-email" element={renderPage(VerifyEmail)} />
       <Route path="/menu" element={renderPage(GuestMenu)} />
 
       {/* Authentication protection */}

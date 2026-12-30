@@ -116,3 +116,28 @@ export const validateLogin = (req, res, next) => {
   req.body = result.data;
   next();
 };
+
+export const verifyEmailSchema = z.object({
+  token: z.string().trim().min(32).max(256),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address").max(255)
+    .transform((value) => value.toLowerCase()),
+});
+
+export const validateBody = (schema) => (req, res, next) => {
+  const result = schema.safeParse(req.body);
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: result.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+  req.validatedBody = result.data;
+  next();
+};

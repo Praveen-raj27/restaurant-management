@@ -1,0 +1,99 @@
+.verify-email-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background: #f7f6f2;
+}
+
+.verify-email-card {
+  width: min(100%, 460px);
+  padding: 34px;
+  border: 1px solid #e8e4db;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 42px rgba(57, 48, 36, .08);
+}
+
+.verify-email-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 36px;
+  color: #292925;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.verify-email-brand svg {
+  width: 42px;
+  height: 42px;
+}
+
+.verify-email-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  margin-bottom: 22px;
+  border-radius: 18px;
+  background: #f6efe5;
+  color: #ad7e4c;
+}
+
+.verify-email-icon.is-verified {
+  background: #eaf5ee;
+  color: #348452;
+}
+
+.verify-email-card h1 {
+  margin: 10px 0;
+  color: #292925;
+  font-size: clamp(25px, 5vw, 32px);
+}
+
+.verify-email-message {
+  color: #79786f;
+  line-height: 1.6;
+}
+
+.verify-email-resend-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.verify-email-resend-form label {
+  color: #363630;
+  font-weight: 650;
+}
+
+.verify-email-resend-form input {
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1px solid #dedbd3;
+  border-radius: 9px;
+  font: inherit;
+}
+
+.verify-email-resend-form .login-button,
+.verify-email-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 8px;
+  text-decoration: none;
+}
+
+.verify-email-back-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: #89633e;
+}
+
+@media (max-width: 480px) {
+  .verify-email-card {
+    padding: 24px;
+  }
+}

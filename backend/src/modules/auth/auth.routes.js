@@ -1,12 +1,21 @@
 import { Router } from "express";
-import { register, login, refresh, logout } from "./auth.controller.js";
-import { validateRegister, validateLogin } from "./auth.validation.js";
+import rateLimit from "express-rate-limit";
+import { register, login, refresh, logout, verifyEmail, resendVerification } from "./auth.controller.js";
+import { validateRegister, validateLogin, validateBody, verifyEmailSchema, resendVerificationSchema } from "./auth.validation.js";
 import { authenticate, authorize } from "../../middlewares/auth.middleware.js";
 
 const router = Router();
+const verificationResendLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 router.post("/register", validateRegister, register);
 router.post("/login", validateLogin, login);
+router.post("/verify-email", validateBody(verifyEmailSchema), verifyEmail);
+router.post("/verification/resend", verificationResendLimit, validateBody(resendVerificationSchema), resendVerification);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 router.get("/me", authenticate, (req, res) => {

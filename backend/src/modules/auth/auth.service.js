@@ -3,6 +3,7 @@ import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { PASSWORD_HASH_ROUNDS } from "../../config/password.js";
+import { issueEmailVerification } from "./email-verification.service.js";
 import { getIO } from "../../config/socket.js";
 import {
   generateAccessToken,
@@ -105,7 +106,7 @@ export const registerOwner = async ({
   // 1. Hash password before storing it
   const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
-  return prisma.$transaction(async (tx) => {
+  const registration = await prisma.$transaction(async (tx) => {
     // 3. Create user
     const user = await tx.user.create({
       data: {
@@ -228,6 +229,13 @@ export const registerOwner = async ({
       },
     };
   });
+
+  const verificationEmailSent = await issueEmailVerification({
+    userId: registration.user.id,
+    email: registration.user.email,
+    name: registration.user.name,
+  });
+  return { ...registration, verificationEmailSent };
 };
 
 
@@ -248,6 +256,7 @@ export const loginUser = async ({ email, password }) => {
       id: true,
       name: true,
       email: true,
+      emailVerifiedAt: true,
       passwordHash: true,
       isActive: true,
       memberships: {
@@ -292,6 +301,10 @@ export const loginUser = async ({ email, password }) => {
 
   if (!isPasswordValid) {
     throw new Error("INVALID_CREDENTIALS");
+  }
+
+  if (!user.emailVerifiedAt) {
+    throw new Error("EMAIL_NOT_VERIFIED");
   }
 
   // 4. Check active restaurant memberships
@@ -514,7 +527,7 @@ export const refreshUserSession = async (rawRefreshToken) => {
         },
       });
 
-      if (!user || !user.isActive || user.memberships.length === 0) {
+      if (!user || !user.isActive || user.memberships.length === 0 || !user.emailVerifiedAt) {
         return { error: "INVALID_REFRESH_TOKEN" };
       }
 

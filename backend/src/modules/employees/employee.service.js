@@ -2,6 +2,7 @@
 import bcrypt from "bcrypt";
 import prisma from "../../config/prisma.js";
 import { PASSWORD_HASH_ROUNDS } from "../../config/password.js";
+import { issueEmailVerification } from "../auth/email-verification.service.js";
 
 export const createEmployee = async ({
   name,
@@ -72,7 +73,12 @@ export const createEmployee = async ({
       };
     });
 
-    return employee;
+    const verificationEmailSent = await issueEmailVerification({
+      userId: employee.id,
+      email: employee.email,
+      name: employee.name,
+    });
+    return { ...employee, verificationEmailSent };
   } catch (error) {
     if (error.code === "P2002") {
       throw new Error("EMAIL_ALREADY_EXISTS");
@@ -143,6 +149,7 @@ export const getEmployees = async ({
             id: true,
             name: true,
             email: true,
+            emailVerifiedAt: true,
             phone: true,
           },
         },
@@ -228,6 +235,12 @@ export const updateEmployee = async ({
   if (updates.email !== undefined) {
     userUpdates.email = updates.email;
   }
+  const emailChanged = updates.email !== undefined && updates.email !== membership.user.email;
+  if (emailChanged) {
+    userUpdates.emailVerifiedAt = null;
+    userUpdates.emailVerificationTokenHash = null;
+    userUpdates.emailVerificationExpiresAt = null;
+  }
 
   if (updates.phone !== undefined) {
     userUpdates.phone = updates.phone;
@@ -269,6 +282,13 @@ export const updateEmployee = async ({
         });
       }
 
+      if (emailChanged) {
+        await tx.refreshToken.updateMany({
+          where: { userId: membership.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+
       const updatedMembership =
         Object.keys(membershipUpdates).length > 0
           ? await tx.restaurantMembership.update({
@@ -297,6 +317,15 @@ export const updateEmployee = async ({
         },
       };
     });
+
+    if (emailChanged) {
+      const verificationEmailSent = await issueEmailVerification({
+        userId: membership.userId,
+        email: updatedEmployee.user.email,
+        name: updatedEmployee.user.name,
+      });
+      return { ...updatedEmployee, verificationEmailSent };
+    }
 
     return updatedEmployee;
   } catch (error) {

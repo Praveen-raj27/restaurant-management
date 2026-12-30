@@ -7,6 +7,10 @@ import {
   logoutUser,
   refreshUserSession,
 } from "./auth.service.js";
+import {
+  requestEmailVerification,
+  verifyUserEmail,
+} from "./email-verification.service.js";
 
 // Shared refresh-token cookie configuration
 const refreshTokenCookieOptions = {
@@ -41,6 +45,7 @@ export const register = async (req, res, next) => {
         user: result.user,
         restaurant: result.restaurant,
         membership: result.membership,
+        verificationEmailSent: result.verificationEmailSent,
       },
     });
   } catch (error) {
@@ -54,6 +59,33 @@ export const register = async (req, res, next) => {
       });
     }
 
+    next(error);
+  }
+};
+
+export const verifyEmail = async (req, res, next) => {
+  try {
+    const verified = await verifyUserEmail(req.validatedBody.token);
+    if (!verified) {
+      return res.status(400).json({
+        success: false,
+        message: "This verification link is invalid or expired. Request a new one.",
+      });
+    }
+    return res.status(200).json({ success: true, message: "Email verified. You can sign in now." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerification = async (req, res, next) => {
+  try {
+    await requestEmailVerification(req.validatedBody.email);
+    return res.status(200).json({
+      success: true,
+      message: "If this email needs verification, a new link will be sent shortly.",
+    });
+  } catch (error) {
     next(error);
   }
 };
@@ -86,6 +118,14 @@ export const login = async (req, res, next) => {
       },
     });
   } catch (error) {
+    if (error.message === "EMAIL_NOT_VERIFIED") {
+      return res.status(403).json({
+        success: false,
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Verify your email address before signing in.",
+      });
+    }
+
     if (
       error.message === "INVALID_CREDENTIALS" ||
       error.message === "NO_ACTIVE_MEMBERSHIP"

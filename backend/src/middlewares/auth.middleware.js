@@ -32,6 +32,7 @@ export const authenticate = async (req, res, next) => {
         status: "ACTIVE",
         user: {
           isActive: true,
+          emailVerifiedAt: { not: null },
         },
         restaurant: {
           status: "ACTIVE",
@@ -55,7 +56,7 @@ export const authenticate = async (req, res, next) => {
     if (!membership) {
       return res.status(401).json({
         success: false,
-        message: "Your account or restaurant membership is inactive",
+        message: "Your account is inactive, its email is unverified, or the restaurant membership is inactive",
       });
     }
 

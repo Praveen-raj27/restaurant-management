@@ -164,6 +164,17 @@
   box-shadow: 0 0 0 3px rgba(197, 139, 90, 0.12);
 }
 
+.login-error {
+  margin-top: -8px;
+  padding: 11px 13px;
+  border: 1px solid rgba(177, 64, 55, 0.2);
+  border-radius: var(--radius-md);
+  background: #fff4f2;
+  color: #a63b34;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .password-input-wrapper {
   position: relative;
 }
@@ -245,4 +256,30 @@
   .login-mobile-brand {
     display: flex;
   }
+}
+
+.login-verification-resend {
+  margin-top: 12px;
+}
+
+.login-verification-resend button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #805a35;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-verification-resend button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.login-verification-resend p {
+  margin: 8px 0 0;
+  color: var(--text-secondary, #737b84);
+  font-size: 13px;
+  line-height: 1.5;
 }
