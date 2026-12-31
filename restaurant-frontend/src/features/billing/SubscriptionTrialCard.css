@@ -1,0 +1,54 @@
+.subscription-card {
+  margin: 0 0 26px;
+  padding: 22px;
+  border: 1px solid #e8dfd3;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fffdfa 0%, #f8f3eb 100%);
+  box-shadow: 0 8px 24px rgba(66, 49, 30, 0.05);
+}
+
+.subscription-card-loading { display: flex; align-items: center; gap: 9px; color: #77746e; }
+.subscription-spinner { animation: subscription-spin 1s linear infinite; }
+@keyframes subscription-spin { to { transform: rotate(360deg); } }
+.subscription-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.subscription-eyebrow { color: #9b6f43; font-size: 11px; font-weight: 750; letter-spacing: 0.12em; }
+.subscription-card-heading h2 { margin: 7px 0 5px; color: #292925; font-size: 21px; letter-spacing: -0.35px; }
+.subscription-card-heading p { margin: 0; color: #77746e; font-size: 13px; line-height: 1.5; }
+.subscription-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 999px; background: #eaf5ed; color: #277346; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.subscription-card-body { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.1fr); gap: 25px; margin-top: 20px; }
+.subscription-plan-panel, .subscription-included { padding: 17px; border: 1px solid rgba(173, 126, 76, 0.16); border-radius: 14px; background: rgba(255, 255, 255, 0.76); }
+.subscription-period-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; border: 0; }
+.subscription-period-choice legend { grid-column: 1 / -1; margin-bottom: 8px; color: #55514b; font-size: 12px; font-weight: 700; }
+.subscription-period-choice label { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 10px; border: 1px solid #e8e2d9; border-radius: 10px; cursor: pointer; }
+.subscription-period-choice label.selected { border-color: #ad7e4c; background: #fcf7f0; }
+.subscription-period-choice input { flex: 0 0 auto; margin: 2px 0 0; accent-color: #ad7e4c; }
+.subscription-period-choice label span { display: grid; gap: 3px; }
+.subscription-period-choice label strong { color: #292925; font-size: 12px; }
+.subscription-period-choice label small { color: #77746e; font-size: 11px; line-height: 1.35; }
+.subscription-setup-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -3px 0 14px; color: #77746e; font-size: 11px; }
+.subscription-setup-links a { color: #805a35; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.subscription-price-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.subscription-price-line strong { color: #895f37; font-size: 23px; }
+.subscription-price-line span, .subscription-setup-fee { color: #77746e; font-size: 12px; }
+.subscription-setup-fee { margin: 9px 0 14px; }
+.subscription-setup-fee strong { color: #49453f; }
+.subscription-start-button, .subscription-contact-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 16px; border: 1px solid #ad7e4c; border-radius: 10px; background: #ad7e4c; color: #fff; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.subscription-start-button:disabled { opacity: 0.65; cursor: wait; }
+.subscription-contact-button { background: #fff; color: #805a35; }
+.subscription-included h3 { margin: 0 0 13px; color: #292925; font-size: 14px; }
+.subscription-included ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.subscription-included li { display: flex; align-items: flex-start; gap: 8px; color: #5f5b54; font-size: 12px; line-height: 1.4; }
+.subscription-included li svg { flex: 0 0 auto; color: #398257; }
+.subscription-card-footnote { margin: 14px 0 0; color: #858078; font-size: 11px; line-height: 1.5; }
+.subscription-card-error { margin: 12px 0 0; color: #b42318; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .subscription-card { padding: 17px; }
+  .subscription-card-heading { flex-direction: column; }
+  .subscription-card-body { grid-template-columns: 1fr; gap: 12px; }
+}
+
+@media (max-width: 420px) {
+  .subscription-period-choice { grid-template-columns: 1fr; }
+  .subscription-card-heading h2 { font-size: 18px; }
+}

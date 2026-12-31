@@ -14,6 +14,20 @@ enum RestaurantStatus {
   INACTIVE
 }
 
+enum SubscriptionStatus {
+  LEGACY
+  NOT_STARTED
+  TRIALING
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum SubscriptionInterval {
+  MONTHLY
+  YEARLY
+}
+
 enum MembershipStatus {
   ACTIVE
   INVITED
@@ -114,17 +128,17 @@ enum PaymentStatus {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String
-  email        String   @unique
-  phone        String?
-  passwordHash String
-  isActive     Boolean  @default(true)
-  emailVerifiedAt DateTime?
-  emailVerificationTokenHash String? @unique
+  id                         String    @id @default(uuid()) @db.Uuid
+  name                       String
+  email                      String    @unique
+  phone                      String?
+  passwordHash               String
+  isActive                   Boolean   @default(true)
+  emailVerifiedAt            DateTime?
+  emailVerificationTokenHash String?   @unique
   emailVerificationExpiresAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
 
   memberships    RestaurantMembership[]
   refreshTokens  RefreshToken[]
@@ -168,6 +182,20 @@ model Restaurant {
   billRequests BillRequest[]
   payments     Payment[]
   waiterCalls  WaiterCall[]
+  subscription RestaurantSubscription?
+}
+
+model RestaurantSubscription {
+  id              String               @id @default(uuid()) @db.Uuid
+  restaurantId    String               @unique @db.Uuid
+  status          SubscriptionStatus   @default(NOT_STARTED)
+  billingInterval SubscriptionInterval @default(MONTHLY)
+  trialStartedAt  DateTime?
+  trialEndsAt     DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 }
 
 model Role {
@@ -220,19 +248,19 @@ model RestaurantMembership {
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   role       Role       @relation(fields: [roleId], references: [id])
 
-  assignedSessions TableSession[] @relation("SessionAssignedWaiter")
-  assignedOrders   Order[]        @relation("OrderAssignedWaiter")
-  pickedUpOrders   Order[]        @relation("OrderPickedUpBy")
-  servedOrders     Order[]        @relation("OrderServedBy")
-  cancelledOrderItems OrderItem[] @relation("OrderItemCancelledBy")
+  assignedSessions    TableSession[] @relation("SessionAssignedWaiter")
+  assignedOrders      Order[]        @relation("OrderAssignedWaiter")
+  pickedUpOrders      Order[]        @relation("OrderPickedUpBy")
+  servedOrders        Order[]        @relation("OrderServedBy")
+  cancelledOrderItems OrderItem[]    @relation("OrderItemCancelledBy")
 
   // Billing relationships
-  billRequestsCreated BillRequest[] @relation("BillRequestCreatedBy")
-  billRequestsHandled BillRequest[] @relation("BillRequestHandledBy")
-  billsCreated        Bill[]        @relation("BillCreatedBy")
-  paymentsVerified    Payment[]     @relation("PaymentVerifiedBy")
-  waiterCallsAssigned WaiterCall[]  @relation("WaiterCallAssignedTo")
-  waiterCallsHandled  WaiterCall[]  @relation("WaiterCallHandledBy")
+  billRequestsCreated BillRequest[]      @relation("BillRequestCreatedBy")
+  billRequestsHandled BillRequest[]      @relation("BillRequestHandledBy")
+  billsCreated        Bill[]             @relation("BillCreatedBy")
+  paymentsVerified    Payment[]          @relation("PaymentVerifiedBy")
+  waiterCallsAssigned WaiterCall[]       @relation("WaiterCallAssignedTo")
+  waiterCallsHandled  WaiterCall[]       @relation("WaiterCallHandledBy")
   pushSubscriptions   PushSubscription[]
 
   @@unique([userId, restaurantId])
@@ -241,9 +269,9 @@ model RestaurantMembership {
 }
 
 model PushSubscription {
-  id           String @id @default(uuid()) @db.Uuid
-  membershipId String @db.Uuid
-  endpoint     String @unique
+  id           String   @id @default(uuid()) @db.Uuid
+  membershipId String   @db.Uuid
+  endpoint     String   @unique
   p256dh       String
   auth         String
   createdAt    DateTime @default(now())
@@ -318,7 +346,7 @@ model MenuItem {
   imageUrl    String?
 
   foodType FoodType @default(VEG)
-  course   String @default("OTHER") @db.VarChar(80)
+  course   String   @default("OTHER") @db.VarChar(80)
 
   price           Decimal?          @db.Decimal(10, 2)
   variants        MenuItemVariant[]
@@ -366,13 +394,13 @@ model MenuImport {
   restaurantId String @db.Uuid
   uploadedById String @db.Uuid
 
-  originalFileName String
-  mimeType         String
-  fileSize         Int
-  sourceFile       Bytes?
-  processingLeaseId String? @db.Uuid
+  originalFileName     String
+  mimeType             String
+  fileSize             Int
+  sourceFile           Bytes?
+  processingLeaseId    String?   @db.Uuid
   processingLeaseUntil DateTime?
-  processingAttempts Int @default(0)
+  processingAttempts   Int       @default(0)
 
   status MenuImportStatus @default(UPLOADED)
 
@@ -409,13 +437,13 @@ model Order {
   currency String  @default("INR")
   notes    String?
 
-  placedAt    DateTime  @default(now())
+  placedAt          DateTime  @default(now())
   waiterConfirmedAt DateTime?
-  preparingAt DateTime?
-  readyAt     DateTime?
-  pickedUpAt  DateTime?
-  servedAt    DateTime?
-  cancelledAt DateTime?
+  preparingAt       DateTime?
+  readyAt           DateTime?
+  pickedUpAt        DateTime?
+  servedAt          DateTime?
+  cancelledAt       DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -457,32 +485,32 @@ model OrderItem {
   variantId  String? @db.Uuid
 
   // Historical snapshots
-  itemName    String
-  variantName String?
-  foodType    FoodType
-  course      String @default("OTHER") @db.VarChar(80)
-  categoryName String?
-  status      OrderItemStatus @default(WAITING)
-  preparingAt DateTime?
-  readyAt     DateTime?
-  pickedUpAt  DateTime?
-  servedAt    DateTime?
-  pickedUpByMembershipId String? @db.Uuid
+  itemName               String
+  variantName            String?
+  foodType               FoodType
+  course                 String          @default("OTHER") @db.VarChar(80)
+  categoryName           String?
+  status                 OrderItemStatus @default(WAITING)
+  preparingAt            DateTime?
+  readyAt                DateTime?
+  pickedUpAt             DateTime?
+  servedAt               DateTime?
+  pickedUpByMembershipId String?         @db.Uuid
 
-  quantity   Int
-  unitPrice  Decimal @db.Decimal(10, 2)
-  totalPrice Decimal @db.Decimal(10, 2)
-  cancelledAt DateTime?
-  cancelledByMembershipId String? @db.Uuid
+  quantity                Int
+  unitPrice               Decimal   @db.Decimal(10, 2)
+  totalPrice              Decimal   @db.Decimal(10, 2)
+  cancelledAt             DateTime?
+  cancelledByMembershipId String?   @db.Uuid
 
   notes String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  order    Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  menuItem MenuItem?        @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
-  variant  MenuItemVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  order                 Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem              MenuItem?             @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  variant               MenuItemVariant?      @relation(fields: [variantId], references: [id], onDelete: SetNull)
   cancelledByMembership RestaurantMembership? @relation("OrderItemCancelledBy", fields: [cancelledByMembershipId], references: [id], onDelete: SetNull)
 
   // Historical bill item relationship
@@ -536,17 +564,17 @@ model TableSession {
 }
 
 model WaiterCall {
-  id                    String          @id @default(uuid()) @db.Uuid
-  restaurantId          String          @db.Uuid
-  sessionId             String          @db.Uuid
-  waiterMembershipId    String          @db.Uuid
-  activeSessionId       String?         @unique @db.Uuid
-  handledByMembershipId String?         @db.Uuid
+  id                    String           @id @default(uuid()) @db.Uuid
+  restaurantId          String           @db.Uuid
+  sessionId             String           @db.Uuid
+  waiterMembershipId    String           @db.Uuid
+  activeSessionId       String?          @unique @db.Uuid
+  handledByMembershipId String?          @db.Uuid
   status                WaiterCallStatus @default(PENDING)
-  requestedAt           DateTime        @default(now())
+  requestedAt           DateTime         @default(now())
   handledAt             DateTime?
-  createdAt             DateTime        @default(now())
-  updatedAt             DateTime        @updatedAt
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   restaurant Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   session    TableSession          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -566,7 +594,7 @@ model BillRequest {
   requestedByMembershipId String? @db.Uuid
   handledByMembershipId   String? @db.Uuid
 
-  status BillRequestStatus @default(PENDING)
+  status                 BillRequestStatus @default(PENDING)
   requestedPaymentMethod PaymentMethod?
 
   requestedAt DateTime  @default(now())
@@ -608,7 +636,7 @@ model Bill {
 
   currency String @default("INR")
 
-  status BillStatus @default(AWAITING_PAYMENT)
+  status                BillStatus     @default(AWAITING_PAYMENT)
   selectedPaymentMethod PaymentMethod?
 
   createdByMembershipId String @db.Uuid

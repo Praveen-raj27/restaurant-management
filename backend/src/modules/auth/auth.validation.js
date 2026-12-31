@@ -40,6 +40,7 @@ export const registerSchema = z
       .default(""),
 
     upiEnabled: z.boolean().optional().default(false),
+    billingInterval: z.enum(["MONTHLY", "YEARLY"]).optional().default("MONTHLY"),
   })
   .superRefine((data, ctx) => {
     const hasUpiId = data.upiId.length > 0;

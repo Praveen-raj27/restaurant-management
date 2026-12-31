@@ -23,6 +23,7 @@ function Register() {
     upiId: "",
     upiPayeeName: "",
     upiEnabled: false,
+    billingInterval: "MONTHLY",
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -69,12 +70,14 @@ function Register() {
         upiId: formData.upiId.trim(),
         upiPayeeName: formData.upiPayeeName.trim(),
         upiEnabled: formData.upiEnabled,
+        billingInterval: formData.billingInterval,
       });
 
       setRegistrationSuccess({
         email: response.data?.user?.email || formData.email.trim(),
         restaurantName:
           response.data?.restaurant?.name || formData.restaurantName.trim(),
+        billingInterval: formData.billingInterval,
         verificationEmailSent: response.data?.verificationEmailSent === true,
       });
     } catch (error) {
@@ -163,13 +166,19 @@ function Register() {
 
               <p className="login-subtitle">
                 {registrationSuccess?.verificationEmailSent
-                  ? `We sent a verification link to ${registrationSuccess.email}. Confirm your email before signing in.`
-                  : `Your restaurant, ${registrationSuccess?.restaurantName}, is registered. We could not send the verification email yet.`}
+                  ? `We sent a verification link to ${registrationSuccess.email}. Confirm your email, sign in, finish your restaurant setup, then start your 30-day trial from the owner dashboard.`
+                  : `Your restaurant, ${registrationSuccess?.restaurantName}, is registered. We could not send the verification email yet. Resend the link before signing in.`}
               </p>
 
               <div className="registration-success-account">
                 <span>Sign in email</span>
                 <strong>{registrationSuccess?.email}</strong>
+              </div>
+
+              <div className="registration-success-next-steps">
+                <strong>Your selected plan</strong>
+                <span>{registrationSuccess?.billingInterval === "YEARLY" ? "₹9,999 / year" : "₹899 / month"}</span>
+                <p>After verifying your email, sign in and start your 30-day trial when your restaurant setup is ready.</p>
               </div>
 
               <button
@@ -200,7 +209,7 @@ function Register() {
 
           <p className="login-subtitle">
             Register your restaurant and start managing
-            your operations with Restora.
+            your operations with Restora. Verify your email before signing in.
           </p>
 
           <form
@@ -412,6 +421,31 @@ function Register() {
               You can configure UPI now or enable it later.
               Both UPI ID and payee name are required to enable payments.
             </p>
+
+            <fieldset className="register-plan-choice">
+              <legend>Choose your billing period</legend>
+              <label className={formData.billingInterval === "MONTHLY" ? "selected" : ""}>
+                <input
+                  type="radio"
+                  name="billingInterval"
+                  value="MONTHLY"
+                  checked={formData.billingInterval === "MONTHLY"}
+                  onChange={handleChange}
+                />
+                <span><strong>Monthly</strong><small>₹899 / month</small></span>
+              </label>
+              <label className={formData.billingInterval === "YEARLY" ? "selected" : ""}>
+                <input
+                  type="radio"
+                  name="billingInterval"
+                  value="YEARLY"
+                  checked={formData.billingInterval === "YEARLY"}
+                  onChange={handleChange}
+                />
+                <span><strong>Yearly</strong><small>₹9,999 / year · Save ₹789</small></span>
+              </label>
+              <p>30 days free. The trial starts when you start it from your owner dashboard after email verification. One-time setup fee: ₹9,999, arranged separately.</p>
+            </fieldset>
 
             {error && (
               <div className="login-error" role="alert">

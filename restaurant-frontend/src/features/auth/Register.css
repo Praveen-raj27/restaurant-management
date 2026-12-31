@@ -3,6 +3,20 @@
   min-height: 100vh;
 }
 
+/* Keep the brand column tied to the viewport instead of stretching it to the
+   full height of the long registration form. */
+.register-page .login-brand-panel {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex-shrink: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+
 .register-form-container {
   max-width: 460px;
   padding-top: 32px;
@@ -84,6 +98,85 @@
   width: 100%;
   margin-top: 22px;
   text-decoration: none;
+}
+
+.register-plan-choice {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.register-plan-choice legend {
+  margin-bottom: 10px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.register-plan-choice label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border, #e7e2d9);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.register-plan-choice label.selected {
+  border-color: #ad7e4c;
+  background: #fbf7f1;
+}
+
+.register-plan-choice input {
+  accent-color: #ad7e4c;
+}
+
+.register-plan-choice label span {
+  display: grid;
+  gap: 3px;
+}
+
+.register-plan-choice label strong {
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.register-plan-choice label small,
+.register-plan-choice > p {
+  color: var(--color-text-secondary, #737b84);
+  font-size: 12px;
+}
+
+.register-plan-choice > p {
+  margin: 1px 0 0;
+  line-height: 1.5;
+}
+
+.registration-success-next-steps {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fbf7f1;
+}
+
+.registration-success-next-steps strong,
+.registration-success-next-steps span {
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.registration-success-next-steps p {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 @media (max-width: 768px) {

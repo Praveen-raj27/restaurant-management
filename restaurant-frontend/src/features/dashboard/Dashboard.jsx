@@ -21,6 +21,7 @@ import tableService from "../tables/tableService";
 import employeeService from "../employees/employeeService";
 import orderService from "../orders/orderService";
 import billingService from "../billing/billingService";
+import SubscriptionTrialCard from "../billing/SubscriptionTrialCard";
 
 import "./Dashboard.css";
 
@@ -454,6 +455,7 @@ function Dashboard() {
       <div className="dashboard-tab-content">
         {activeTab === "overview" && (
           <>
+            {role === "OWNER" && <SubscriptionTrialCard />}
             {stats.length > 0 ? (
               <div className="stats-grid">
                 {stats.map((stat) => (

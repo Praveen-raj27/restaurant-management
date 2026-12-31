@@ -102,6 +102,7 @@ export const registerOwner = async ({
   upiId,
   upiPayeeName,
   upiEnabled,
+  billingInterval = "MONTHLY",
 }) => {
   // 1. Hash password before storing it
   const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
@@ -135,6 +136,13 @@ export const registerOwner = async ({
         upiEnabled: Boolean(
           upiEnabled && upiId && upiPayeeName
         ),
+      },
+    });
+
+    await tx.restaurantSubscription.create({
+      data: {
+        restaurantId: restaurant.id,
+        billingInterval,
       },
     });
 

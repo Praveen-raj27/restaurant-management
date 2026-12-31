@@ -19,6 +19,7 @@ import waiterRoutes from "./modules/waiters/waiter.routes.js";
 import billRequestRoutes from "./modules/billing/bill-request.routes.js";
 import restaurantRoutes from "./modules/restaurant/restaurant.routes.js";
 import pushRoutes from "./modules/push/push.routes.js";
+import subscriptionRoutes from "./modules/subscription/subscription.routes.js";
 
 const app = express();
 
@@ -74,5 +75,6 @@ app.use("/api/v1/waiters", waiterRoutes);
 app.use("/api/v1/billing", billRequestRoutes);
 app.use("/api/v1/restaurant", restaurantRoutes);
 app.use("/api/v1/push", pushRoutes);
+app.use("/api/v1/subscription", subscriptionRoutes);
 
 export default app;
