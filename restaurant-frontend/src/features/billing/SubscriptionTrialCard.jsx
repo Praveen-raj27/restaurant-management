@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Clock3, LoaderCircle } from "lucide-react";
+import { Check, Clock3 } from "lucide-react";
 import subscriptionService from "./subscriptionService";
 import "./SubscriptionTrialCard.css";
 
@@ -55,13 +55,13 @@ export default function SubscriptionTrialCard() {
     }
   };
 
-  if (loading) {
-    return <section className="subscription-card subscription-card-loading" aria-label="Loading subscription details"><LoaderCircle size={18} className="subscription-spinner" /> Loading plan…</section>;
-  }
+  if (loading) return null;
 
   if (!subscription) {
     return <section className="subscription-card"><h2>Subscription details unavailable</h2><p className="subscription-card-error" role="alert">{error || "Reload the page to try again."}</p></section>;
   }
+
+  if (subscription.status === "LEGACY") return null;
 
   const price = billingInterval === "YEARLY" ? "₹9,999 / year" : "₹899 / month";
   const status = subscription?.status;
