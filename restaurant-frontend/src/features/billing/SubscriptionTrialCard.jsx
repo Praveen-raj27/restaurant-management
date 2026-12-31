@@ -11,12 +11,16 @@ const INCLUDED = [
   "Email support",
 ];
 
-const formatDate = (value) => new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-}).format(new Date(value));
+const formatDate = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "date unavailable";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+};
 
 export default function SubscriptionTrialCard() {
   const [subscription, setSubscription] = useState(null);

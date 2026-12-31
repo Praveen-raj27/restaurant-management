@@ -12,6 +12,8 @@ const serializeSubscription = (subscription) => ({
   billingInterval: subscription.billingInterval,
   trialStartedAt: subscription.trialStartedAt,
   trialEndsAt: subscription.trialEndsAt,
+  currentPeriodStartedAt: subscription.currentPeriodStartedAt,
+  currentPeriodEndsAt: subscription.currentPeriodEndsAt,
   trialDays: TRIAL_DAYS,
   price: prices[subscription.billingInterval],
   setupFee: { amount: 9999, currency: "INR", billing: "one-time, arranged separately" },
