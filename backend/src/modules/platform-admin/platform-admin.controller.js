@@ -44,6 +44,9 @@ export async function activateSubscription(req, res, next) {
     if (error.message === "SUBSCRIPTION_ALREADY_ACTIVE") {
       return res.status(409).json({ success: false, message: "This subscription is already active." });
     }
+    if (error.message === "LEGACY_SUBSCRIPTION") {
+      return res.status(409).json({ success: false, message: "Subscription activation is unavailable for legacy accounts." });
+    }
     return next(error);
   }
 }

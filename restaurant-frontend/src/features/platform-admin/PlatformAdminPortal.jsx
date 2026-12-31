@@ -150,6 +150,7 @@ export default function PlatformAdminPortal() {
           {restaurants.map((restaurant) => {
             const subscription = restaurant.subscription;
             const active = subscription.status === "ACTIVE";
+            const legacy = subscription.status === "LEGACY";
             return (
               <article className="platform-admin-restaurant" key={restaurant.id}>
                 <div className="platform-admin-restaurant-top">
@@ -168,6 +169,11 @@ export default function PlatformAdminPortal() {
                 </div>
                 {active ? (
                   <p className="platform-admin-active-note">Active until {dateLabel(subscription.currentPeriodEndsAt)} · Activated by {subscription.activatedByEmail || "admin"}</p>
+                ) : legacy ? (
+                  <div className="platform-admin-activate">
+                    <button type="button" className="platform-admin-legacy-disabled" disabled aria-describedby={`legacy-subscription-note-${restaurant.id}`}>Legacy account</button>
+                    <p id={`legacy-subscription-note-${restaurant.id}`} className="platform-admin-legacy-note">Subscription activation is unavailable for legacy accounts.</p>
+                  </div>
                 ) : (
                   <div className="platform-admin-activate">
                     {pendingActivationId === restaurant.id ? (

@@ -84,12 +84,9 @@ export async function activateRestaurantSubscription({ restaurantId, adminEmail,
     where: { restaurantId },
   });
   if (!existing) {
-    existing = await prisma.restaurantSubscription.upsert({
-      where: { restaurantId },
-      create: { restaurantId, status: "LEGACY" },
-      update: {},
-    });
+    throw new Error("LEGACY_SUBSCRIPTION");
   }
+  if (existing.status === "LEGACY") throw new Error("LEGACY_SUBSCRIPTION");
 
   const now = new Date();
   if (existing.status === "ACTIVE" && existing.currentPeriodEndsAt > now) {
