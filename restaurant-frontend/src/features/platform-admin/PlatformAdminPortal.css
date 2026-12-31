@@ -28,6 +28,7 @@
 .platform-admin-details span { color: #8b877e; font-size: 11px; }
 .platform-admin-details strong { color: #45413b; font-size: 12px; overflow-wrap: anywhere; }
 .platform-admin-activate { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; }
+.platform-admin-activate > button { justify-self: start; width: auto; min-width: 210px; }
 .platform-admin-activate > label { grid-column: 1 / -1; color: #514d46; font-size: 12px; font-weight: 650; }
 .platform-admin-activate > input, .platform-admin-login-card input { width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 12px; border: 1px solid #ded9d0; border-radius: 9px; background: white; color: #292925; font: inherit; font-size: 13px; }
 .platform-admin-activate-actions { display: flex; gap: 8px; }
