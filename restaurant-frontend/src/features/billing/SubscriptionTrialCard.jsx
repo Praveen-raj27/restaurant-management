@@ -66,6 +66,7 @@ export default function SubscriptionTrialCard() {
   const price = billingInterval === "YEARLY" ? "₹9,999 / year" : "₹899 / month";
   const status = subscription?.status;
   const trialEndsAt = subscription?.trialEndsAt;
+  const expiredAt = subscription?.currentPeriodEndsAt || trialEndsAt;
   const remainingDays = trialEndsAt
     ? Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
     : 0;
@@ -82,7 +83,7 @@ export default function SubscriptionTrialCard() {
             {status === "TRIALING"
               ? `${remainingDays} ${remainingDays === 1 ? "day" : "days"} remaining · Trial ends ${formatDate(trialEndsAt)}`
               : status === "EXPIRED"
-                ? "Contact Restora to activate or renew your selected subscription."
+                ? `${subscription.currentPeriodEndsAt ? "Subscription" : "Trial"} ended${expiredAt ? ` on ${formatDate(expiredAt)}` : ""}. Contact Restora to activate or renew.`
                 : status === "ACTIVE"
                   ? `Paid plan active until ${formatDate(subscription.currentPeriodEndsAt)}.`
                 : status === "LEGACY"
@@ -135,7 +136,15 @@ export default function SubscriptionTrialCard() {
       </div>
 
       {error && <p className="subscription-card-error" role="alert">{error}</p>}
-      <p className="subscription-card-footnote">{status === "ACTIVE" ? "For renewals, contact Restora before the paid period ends." : "The trial begins only when you press the button. We’ll show the end date here. Paid billing is arranged with Restora before the trial ends."}</p>
+      <p className="subscription-card-footnote">
+        {status === "ACTIVE"
+          ? "For renewals, contact Restora before the paid period ends."
+          : status === "EXPIRED"
+            ? "Your restaurant setup is read-only until Restora activates your subscription."
+            : status === "TRIALING"
+              ? `Your trial ends ${formatDate(trialEndsAt)}. Paid billing is arranged with Restora before the trial ends.`
+              : "The trial begins only when you press the button. Paid billing is arranged with Restora before the trial ends."}
+      </p>
     </section>
   );
 }
