@@ -17,6 +17,7 @@ import {
   validateUpdateFloorRows,
 } from "./table.validation.js";
 import { authenticate, authorize } from "../../middlewares/auth.middleware.js";
+import { requireCurrentSubscription } from "../../middlewares/subscription.middleware.js";
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.patch(
   "/layout/rows",
   authenticate,
   authorize("tables.manage"),
+  requireCurrentSubscription,
   validateUpdateFloorRows,
   updateFloorRows,
 );
@@ -33,6 +35,7 @@ router.post(
   "/",
   authenticate,
   authorize("tables.manage"),
+  requireCurrentSubscription,
   validateCreateTable,
   createTable,
 );
@@ -52,6 +55,7 @@ router.patch(
   "/:id/status",
   authenticate,
   authorize("tables.status.update"),
+  requireCurrentSubscription,
   validateUpdateTableStatus,
   updateTableStatus,
 );
@@ -61,18 +65,20 @@ router.patch(
   "/:id",
   authenticate,
   authorize("tables.manage"),
+  requireCurrentSubscription,
   validateUpdateTable,
   editTable,
 );
 
 // Soft delete (deactivate) a table
-router.delete("/:id", authenticate, authorize("tables.manage"), removeTable);
+router.delete("/:id", authenticate, authorize("tables.manage"), requireCurrentSubscription, removeTable);
 
 // Regenerate table QR token
 router.post(
   "/:id/qr/regenerate",
   authenticate,
   authorize("tables.manage"),
+  requireCurrentSubscription,
   regenerateTableQr,
 );
 

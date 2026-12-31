@@ -5,6 +5,7 @@ import {
     authenticate,
     authorize
 } from "../../middlewares/auth.middleware.js";
+import { requireCurrentSubscription } from "../../middlewares/subscription.middleware.js";
 
 import {
     uploadMenuFile,
@@ -28,6 +29,7 @@ router.post(
     "/upload",
     authenticate,
     authorize("menu.manage"),
+    requireCurrentSubscription,
     uploadMenuFile,
     validateUploadedMenuFile,
     uploadMenu
@@ -46,6 +48,7 @@ router.patch(
     "/:id/review",
     authenticate,
     authorize("menu.manage"),
+    requireCurrentSubscription,
     validateMenuReview,
     reviewMenuImport
 );
@@ -54,6 +57,7 @@ router.post(
     "/:id/approve",
     authenticate,
     authorize("menu.manage"),
+    requireCurrentSubscription,
     approveMenuImport
 );
 
@@ -64,6 +68,6 @@ router.get(
     listMenuImports
 );
 
-router.delete("/:id", authenticate, authorize("menu.manage"), removeMenuImport);
+router.delete("/:id", authenticate, authorize("menu.manage"), requireCurrentSubscription, removeMenuImport);
 
 export default router;

@@ -15,6 +15,7 @@ import {
   authenticate,
   authorizeOwner,
 } from "../../middlewares/auth.middleware.js";
+import { requireCurrentSubscription } from "../../middlewares/subscription.middleware.js";
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.patch(
   "/settings/upi",
   authenticate,
   authorizeOwner,
+  requireCurrentSubscription,
   validateUpdateUpi,
   updateRestaurantUpi
 );
@@ -40,6 +42,7 @@ router.patch(
   "/settings/language",
   authenticate,
   authorizeOwner,
+  requireCurrentSubscription,
   validateUpdateNativeLanguage,
   updateRestaurantNativeLanguage
 );

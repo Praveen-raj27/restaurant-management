@@ -15,6 +15,8 @@ import {
 
 import itemService from "./itemService";
 import categoryService from "../categories/categoryService";
+import useManagementSubscription from "../../billing/useManagementSubscription";
+import ManagementSubscriptionNotice from "../../billing/ManagementSubscriptionNotice";
 import "./Items.css";
 
 const initialFormData = {
@@ -31,6 +33,7 @@ const initialFormData = {
 };
 
 function Items() {
+  const { canManage, isBlocked, message: subscriptionMessage } = useManagementSubscription();
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
 
@@ -402,11 +405,14 @@ function Items() {
         <div>
           <h1>Menu Items</h1>
           <p>Manage your restaurant dishes, prices and availability.</p>
+          <ManagementSubscriptionNotice blocked={isBlocked} message={subscriptionMessage} />
         </div>
 
         <button
           type="button"
           className="primary-button"
+          disabled={!canManage}
+          title={!canManage ? subscriptionMessage : undefined}
           onClick={openCreateForm}
         >
           <Plus size={17} />
@@ -581,7 +587,7 @@ function Items() {
                             className={`item-availability-toggle ${item.isAvailable ? "available" : "unavailable"}`}
                             aria-checked={item.isAvailable}
                             aria-label={`${item.name} is ${item.isAvailable ? "available" : "unavailable"}; click to ${item.isAvailable ? "mark unavailable" : "mark available"}`}
-                            disabled={availabilityUpdatingIds.has(item.id)}
+                            disabled={!canManage || availabilityUpdatingIds.has(item.id)}
                             onClick={() => handleAvailabilityToggle(item)}
                           >
                             <span className="item-availability-toggle-thumb" />
@@ -605,6 +611,7 @@ function Items() {
                           <button
                             type="button"
                             className="item-action-button"
+                            disabled={!canManage}
                             title="Edit menu item"
                             aria-label={`Edit ${item.name}`}
                             onClick={() => openEditForm(item)}
@@ -615,6 +622,7 @@ function Items() {
                           <button
                             type="button"
                             className="item-action-button delete"
+                            disabled={!canManage}
                             title={
                               item.isActive
                                 ? "Deactivate menu item"

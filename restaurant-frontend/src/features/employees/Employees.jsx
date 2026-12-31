@@ -14,6 +14,8 @@ import {
 
 import employeeService from './employeeService';
 import EmployeeForm from './EmployeeForm';
+import useManagementSubscription from '../billing/useManagementSubscription';
+import ManagementSubscriptionNotice from '../billing/ManagementSubscriptionNotice';
 import { getRestaurantSocket } from '../../services/socket';
 
 import './Employees.css';
@@ -27,6 +29,7 @@ const roles = [
 ];
 
 function Employees() {
+  const { canManage: subscriptionAllowsManagement, isBlocked, message: subscriptionMessage } = useManagementSubscription();
   const accessToken = useSelector((state) => state.auth.accessToken);
   const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState('');
@@ -245,11 +248,14 @@ function Employees() {
         <div>
           <h1>Employees</h1>
           <p>Manage your restaurant team and their roles.</p>
+          <ManagementSubscriptionNotice blocked={isBlocked} message={subscriptionMessage} />
         </div>
 
         <button
           className="primary-button"
           type="button"
+          disabled={!subscriptionAllowsManagement}
+          title={!subscriptionAllowsManagement ? subscriptionMessage : undefined}
           onClick={() => {
             setFormError('');
             setShowForm(true);
@@ -378,6 +384,7 @@ function Employees() {
                         <button
                           type="button"
                           className="employee-action-button"
+                          disabled={!subscriptionAllowsManagement}
                           title="Edit employee"
                           aria-label={`Edit ${employee.user.name}`}
                           onClick={() => {
@@ -391,6 +398,7 @@ function Employees() {
                         <button
                           type="button"
                           className="employee-action-button delete"
+                          disabled={!subscriptionAllowsManagement}
                           title="Remove employee"
                           aria-label={`Remove ${employee.user.name}`}
                           onClick={() => {

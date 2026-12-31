@@ -10,9 +10,12 @@ import {
 } from "lucide-react";
 
 import categoryService from "./categoryService";
+import useManagementSubscription from "../../billing/useManagementSubscription";
+import ManagementSubscriptionNotice from "../../billing/ManagementSubscriptionNotice";
 import "./Categories.css";
 
 function Categories() {
+  const { canManage, isBlocked, message: subscriptionMessage } = useManagementSubscription();
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -182,11 +185,14 @@ function Categories() {
         <div>
           <h1>Menu Categories</h1>
           <p>Organize your restaurant menu into categories.</p>
+          <ManagementSubscriptionNotice blocked={isBlocked} message={subscriptionMessage} />
         </div>
 
         <button
           type="button"
           className="primary-button"
+          disabled={!canManage}
+          title={!canManage ? subscriptionMessage : undefined}
           onClick={openCreateForm}
         >
           <Plus size={17} />
@@ -293,6 +299,7 @@ function Categories() {
                         <button
                           type="button"
                           className="category-action-button"
+                          disabled={!canManage}
                           title="Edit category"
                           aria-label={`Edit ${category.name}`}
                           onClick={() => openEditForm(category)}
@@ -303,6 +310,7 @@ function Categories() {
                         <button
                           type="button"
                           className="category-action-button delete"
+                          disabled={!canManage}
                           title={
                             category.isActive
                               ? "Deactivate category"

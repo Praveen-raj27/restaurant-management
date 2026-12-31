@@ -4,8 +4,7 @@ import { getMine, startTrial } from "./subscription.controller.js";
 
 const router = Router();
 
-router.use(authenticate, authorizeOwner);
-router.get("/me", getMine);
-router.post("/trial/start", startTrial);
+router.get("/me", authenticate, getMine);
+router.post("/trial/start", authenticate, authorizeOwner, startTrial);
 
 export default router;

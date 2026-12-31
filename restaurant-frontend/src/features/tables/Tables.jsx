@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 
 import tableService from "./tableService";
+import useManagementSubscription from "../billing/useManagementSubscription";
+import ManagementSubscriptionNotice from "../billing/ManagementSubscriptionNotice";
 import { getRestaurantSocket } from "../../services/socket";
 import TableForm from "./TableForm";
 
@@ -82,7 +84,8 @@ function SessionElapsed({ openedAt, stoppedAt = null }) {
 function Tables() {
   const role = useSelector((state) => state.auth.membership?.role?.name);
   const accessToken = useSelector((state) => state.auth.accessToken);
-  const canManage = ["OWNER", "MANAGER"].includes(role);
+  const { canManage: subscriptionAllowsManagement, isBlocked, message: subscriptionMessage } = useManagementSubscription();
+  const canManage = ["OWNER", "MANAGER"].includes(role) && subscriptionAllowsManagement;
 
   const [tables, setTables] = useState([]);
   const [floorRows, setFloorRows] = useState(4);
@@ -763,10 +766,11 @@ function Tables() {
         <div>
           <h1>Table Management</h1>
           <p>Manage restaurant tables and their availability.</p>
+          <ManagementSubscriptionNotice blocked={isBlocked} message={subscriptionMessage} />
         </div>
 
-        {canManage && (
-          <button className="primary-button" onClick={openCreateForm}>
+        {["OWNER", "MANAGER"].includes(role) && (
+          <button className="primary-button" onClick={openCreateForm} disabled={!subscriptionAllowsManagement} title={!subscriptionAllowsManagement ? subscriptionMessage : undefined}>
             <Plus size={18} />
             Add Table
           </button>
@@ -848,8 +852,11 @@ function Tables() {
               : "Add your first restaurant table to get started."}
           </p>
 
-          {canManage && !search && !statusFilter && (
-            <button className="primary-button" onClick={openCreateForm}>
+          {[
+            "OWNER",
+            "MANAGER",
+          ].includes(role) && !search && !statusFilter && (
+            <button className="primary-button" onClick={openCreateForm} disabled={!subscriptionAllowsManagement} title={!subscriptionAllowsManagement ? subscriptionMessage : undefined}>
               <Plus size={18} />
               Add Table
             </button>

@@ -1,0 +1,14 @@
+.management-subscription-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: #8a5b31;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.management-subscription-notice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}

@@ -6,6 +6,7 @@ import {
   authenticate,
   authorize,
 } from "../../middlewares/auth.middleware.js";
+import { requireCurrentSubscription } from "../../middlewares/subscription.middleware.js";
 
 const router = Router();
 
@@ -13,6 +14,7 @@ router.post(
   "/",
   authenticate,
   authorize("employees.manage"),
+  requireCurrentSubscription,
   validateCreateEmployee,
   addEmployee
 );
@@ -29,6 +31,7 @@ router.patch(
   "/:id",
   authenticate,
   authorize("employees.manage"),
+  requireCurrentSubscription,
   validateUpdateEmployee,
   editEmployee
 );
@@ -37,6 +40,7 @@ router.delete(
   "/:id",
   authenticate,
   authorize("employees.manage"),
+  requireCurrentSubscription,
   deleteEmployee
 );
 
