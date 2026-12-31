@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, LogOut, RefreshCw, ShieldCheck, X } from "lucide-react";
 import platformAdminService from "./platformAdminService";
 import "./PlatformAdminPortal.css";
 
@@ -85,6 +85,12 @@ export default function PlatformAdminPortal() {
     if (admin?.accessToken) loadRestaurants(admin.accessToken);
   }, [admin, loadRestaurants]);
 
+  useEffect(() => {
+    if (!successMessage) return undefined;
+    const timeoutId = window.setTimeout(() => setSuccessMessage(""), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [successMessage]);
+
   const handleLogin = (result) => {
     sessionStorage.setItem(TOKEN_KEY, result.accessToken);
     sessionStorage.setItem("restora-platform-admin-email", result.email);
@@ -143,7 +149,15 @@ export default function PlatformAdminPortal() {
       </section>
 
       {pageError && <p className="platform-admin-error platform-admin-notice" role="alert">{pageError}</p>}
-      {successMessage && <p className="platform-admin-success" role="status"><CheckCircle2 size={17} />{successMessage}</p>}
+      {successMessage && (
+        <div className="platform-admin-success" role="status">
+          <CheckCircle2 size={17} aria-hidden="true" />
+          <span>{successMessage}</span>
+          <button type="button" className="platform-admin-success-dismiss" onClick={() => setSuccessMessage("")} aria-label="Dismiss success message">
+            <X size={17} />
+          </button>
+        </div>
+      )}
 
       {loading ? <div className="platform-admin-empty">Loading restaurants…</div> : restaurants.length === 0 ? <div className="platform-admin-empty">No restaurant accounts yet.</div> : (
         <section className="platform-admin-list" aria-label="Restaurant subscription list">

@@ -38,6 +38,10 @@
 .platform-admin-error, .platform-admin-success { display: flex; align-items: center; gap: 8px; max-width: 1240px; margin: 0 auto 12px; padding: 11px 13px; border-radius: 10px; font-size: 13px; }
 .platform-admin-error { background: #fff0ed; color: #a33930; }
 .platform-admin-success { background: #eaf5ed; color: #267347; }
+.platform-admin-success > span { flex: 1; }
+.platform-admin-success-dismiss { display: inline-grid; flex: 0 0 auto; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; }
+.platform-admin-success-dismiss:hover { background: rgba(39, 115, 71, .1); }
+.platform-admin-success-dismiss:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .platform-admin-empty { max-width: 1240px; margin: 0 auto; padding: 24px; border: 1px solid #e7e2d9; border-radius: 15px; background: white; color: #77746e; text-align: center; }
 .platform-admin-login-page { display: grid; place-items: center; padding: 24px; }
 .platform-admin-login-card { display: grid; gap: 11px; width: min(100%, 390px); padding: 28px; border: 1px solid #e7e2d9; border-radius: 18px; background: white; box-shadow: 0 16px 48px rgba(40, 35, 29, .07); }
