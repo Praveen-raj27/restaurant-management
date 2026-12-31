@@ -42,6 +42,16 @@ export async function getRestaurantSubscription(restaurantId) {
       data: { status: "EXPIRED" },
     });
   }
+  if (
+    subscription.status === "ACTIVE" &&
+    subscription.currentPeriodEndsAt &&
+    subscription.currentPeriodEndsAt <= new Date()
+  ) {
+    subscription = await prisma.restaurantSubscription.update({
+      where: { id: subscription.id },
+      data: { status: "EXPIRED" },
+    });
+  }
 
   return serializeSubscription(subscription);
 }

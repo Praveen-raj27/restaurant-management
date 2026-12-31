@@ -18,6 +18,8 @@ const api = axios.create({
 // Identify public API requests.
 const isPublicRequest = (url = "") =>
   /(?:^|\/)public(?:\/|$)/.test(url);
+const isPlatformAdminRequest = (url = "") =>
+  /(?:^|\/)platform-admin(?:\/|$)/.test(url);
 
 // Attach staff access token only to non-public requests.
 // Never overwrite an explicitly supplied Authorization header.
@@ -30,6 +32,7 @@ api.interceptors.request.use((config) => {
 
   if (
     !isPublicRequest(config.url) &&
+    !isPlatformAdminRequest(config.url) &&
     !hasAuthorization &&
     accessToken
   ) {
@@ -86,6 +89,7 @@ api.interceptors.response.use(
       !originalRequest ||
       originalRequest._retry ||
       isPublicRequest(originalRequest.url) ||
+      isPlatformAdminRequest(originalRequest.url) ||
       /\/auth\/(login|register|refresh|logout)(\?|$)/.test(
         originalRequest.url || ""
       )

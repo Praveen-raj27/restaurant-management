@@ -14,6 +14,9 @@ const configuredOrigins = (process.env.FRONTEND_URL || "")
   .split(",")
   .map((value) => value.trim())
   .filter(Boolean);
+if (process.env.PLATFORM_ADMIN_FRONTEND_URL?.trim()) {
+  configuredOrigins.push(process.env.PLATFORM_ADMIN_FRONTEND_URL.trim());
+}
 
 const origins = new Set(["http://localhost:5173", "http://192.168.1.24:5173"]);
 for (const value of configuredOrigins) {

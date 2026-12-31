@@ -30,6 +30,9 @@ const Cashier = lazy(() => import("./features/billing/Cashier"));
 const RestaurantSettings = lazy(() =>
   import("./features/restaurant/RestaurantSettings"),
 );
+const PlatformAdminPortal = lazy(() =>
+  import("./features/platform-admin/PlatformAdminPortal"),
+);
 
 const renderPage = (Page) => (
   <Suspense
@@ -63,7 +66,7 @@ const DASHBOARD_ROLES = [
 
 const CASHIER_ROLES = ["OWNER", "MANAGER", "CASHIER"];
 
-function App() {
+function RestaurantApp() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const accessToken = useSelector((state) => state.auth.accessToken);
@@ -197,6 +200,14 @@ function App() {
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
+}
+
+function App() {
+  if (window.location.hostname === "admin.restora.co.in") {
+    return renderPage(PlatformAdminPortal);
+  }
+
+  return <RestaurantApp />;
 }
 
 export default App;

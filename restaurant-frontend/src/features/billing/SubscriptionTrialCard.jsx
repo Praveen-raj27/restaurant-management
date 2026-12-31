@@ -76,13 +76,15 @@ export default function SubscriptionTrialCard() {
         <div>
           <span className="subscription-eyebrow">RESTORA COMPLETE PLAN</span>
           <h2 id="subscription-card-title">
-            {status === "TRIALING" ? "Your free trial is active" : status === "EXPIRED" ? "Your free trial has ended" : status === "LEGACY" ? "Review your RESTORA plan" : "Set up your 30-day free trial"}
+            {status === "TRIALING" ? "Your free trial is active" : status === "ACTIVE" ? "Your RESTORA subscription is active" : status === "EXPIRED" ? "Your trial or subscription has ended" : status === "LEGACY" ? "Review your RESTORA plan" : "Set up your 30-day free trial"}
           </h2>
           <p>
             {status === "TRIALING"
               ? `${remainingDays} ${remainingDays === 1 ? "day" : "days"} remaining · Trial ends ${formatDate(trialEndsAt)}`
               : status === "EXPIRED"
-                ? "Contact Restora to activate your selected subscription."
+                ? "Contact Restora to activate or renew your selected subscription."
+                : status === "ACTIVE"
+                  ? `Paid plan active until ${formatDate(subscription.currentPeriodEndsAt)}.`
                 : status === "LEGACY"
                   ? "This workspace existed before the trial program. Contact Restora to confirm its subscription status."
                 : "Finish adding your menu, tables and staff, then start the trial when you’re ready."}
@@ -116,7 +118,7 @@ export default function SubscriptionTrialCard() {
           )}
           <div className="subscription-price-line">
             <strong>{price}</strong>
-            <span>{status === "TRIALING" ? "Selected after trial" : "No subscription charge during the 30-day trial"}</span>
+            <span>{status === "TRIALING" ? "Selected after trial" : status === "ACTIVE" ? "Current paid plan" : "No subscription charge during the 30-day trial"}</span>
           </div>
           <p className="subscription-setup-fee">One-time setup: <strong>₹9,999</strong> · arranged separately</p>
           {status === "NOT_STARTED" && <button className="subscription-start-button" type="button" onClick={handleStartTrial} disabled={starting}>{starting ? "Starting trial…" : "Start 30-day free trial"}</button>}
@@ -133,7 +135,7 @@ export default function SubscriptionTrialCard() {
       </div>
 
       {error && <p className="subscription-card-error" role="alert">{error}</p>}
-      <p className="subscription-card-footnote">The trial begins only when you press the button. We’ll show the end date here. Paid billing is arranged with Restora before the trial ends.</p>
+      <p className="subscription-card-footnote">{status === "ACTIVE" ? "For renewals, contact Restora before the paid period ends." : "The trial begins only when you press the button. We’ll show the end date here. Paid billing is arranged with Restora before the trial ends."}</p>
     </section>
   );
 }

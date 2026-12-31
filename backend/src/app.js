@@ -20,6 +20,7 @@ import billRequestRoutes from "./modules/billing/bill-request.routes.js";
 import restaurantRoutes from "./modules/restaurant/restaurant.routes.js";
 import pushRoutes from "./modules/push/push.routes.js";
 import subscriptionRoutes from "./modules/subscription/subscription.routes.js";
+import platformAdminRoutes from "./modules/platform-admin/platform-admin.routes.js";
 
 const app = express();
 
@@ -31,7 +32,7 @@ app.use(
         return callback(null, true);
       }
 
-      console.error(`API CORS blocked for origin: ${origin}. Check FRONTEND_URL.`);
+      console.error(`API CORS blocked for origin: ${origin}. Check FRONTEND_URL and PLATFORM_ADMIN_FRONTEND_URL.`);
       return callback(new Error(`CORS blocked for origin: ${origin}`));
     },
     exposedHeaders: ["Server-Timing"],
@@ -76,5 +77,6 @@ app.use("/api/v1/billing", billRequestRoutes);
 app.use("/api/v1/restaurant", restaurantRoutes);
 app.use("/api/v1/push", pushRoutes);
 app.use("/api/v1/subscription", subscriptionRoutes);
+app.use("/api/v1/platform-admin", platformAdminRoutes);
 
 export default app;
