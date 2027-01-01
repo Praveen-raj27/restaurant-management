@@ -700,9 +700,26 @@ function Tables() {
           layoutY: position.y,
         })
       )));
+
+      // Keep the saved coordinates in local state before clearing the draft.
+      // Otherwise getFloorPosition falls back to the old table coordinates for
+      // one render, making each table jump back and then forward after refetch.
+      const savedPositions = new Map(entries);
+      const applySavedPosition = (table) => {
+        const position = savedPositions.get(table.id);
+        return position
+          ? { ...table, layoutX: position.x, layoutY: position.y }
+          : table;
+      };
+      setTables((currentTables) => currentTables.map(applySavedPosition));
+      setSelectedTable((currentTable) =>
+        currentTable ? applySavedPosition(currentTable) : currentTable,
+      );
+      // Refresh the authoritative table data while the draft still pins each
+      // moved table in place. Clearing the draft afterward avoids a snap-back.
+      await fetchTables({ silent: true });
       setLayoutDrafts({});
       setLayoutEditMode(false);
-      await fetchTables();
     } catch (err) {
       setActionError(err.response?.data?.message || "Unable to save the table layout. Please try again.");
     } finally {
