@@ -855,7 +855,7 @@ export const cancelWaiterOrderItem = async ({
             id: itemId,
             orderId,
             cancelledAt: null,
-            status: { in: ["WAITING", "PREPARING"] },
+            status: "WAITING",
             billItem: { is: null },
           },
           select: { id: true },
@@ -871,7 +871,7 @@ export const cancelWaiterOrderItem = async ({
             id: item.id,
             orderId,
             cancelledAt: null,
-            status: { in: ["WAITING", "PREPARING"] },
+            status: "WAITING",
             billItem: { is: null },
           },
           data: {

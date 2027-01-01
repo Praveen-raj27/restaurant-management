@@ -837,7 +837,7 @@ function WaiterOrders() {
                   >
                     Cancelled
                   </button>
-                ) : ["PLACED", "PREPARING"].includes(order.status) ? (
+                ) : item.status === "WAITING" ? (
                   <button
                     className="waiter-item-cancel-button"
                     onClick={() => handleOrderAction(order.id, "cancel-item", item.id)}

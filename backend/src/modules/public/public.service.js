@@ -413,7 +413,9 @@ export const placeGuestOrder = async ({
             throw new Error("SESSION_CLOSED");
           }
 
-          // 4. Resolve waiter assignment based on restaurant mode.
+          // 4. Resolve waiter assignment based on restaurant mode. Once a
+          // waiter has confirmed an order in this table session, later guest
+          // orders can go straight to the kitchen under that same waiter.
           let waiterMembershipId = null;
 
           if (
@@ -438,6 +440,33 @@ export const placeGuestOrder = async ({
             });
 
             waiterMembershipId = waiter?.id ?? null;
+          }
+
+          const previouslyConfirmedOrder = await tx.order.findFirst({
+            where: {
+              sessionId: session.id,
+              waiterConfirmedAt: { not: null },
+              waiterMembershipId: { not: null },
+            },
+            orderBy: { placedAt: "desc" },
+            select: { waiterMembershipId: true },
+          });
+
+          if (previouslyConfirmedOrder) {
+            const continuedWaiterMembershipId =
+              session.assignedWaiterMembershipId ||
+              previouslyConfirmedOrder.waiterMembershipId;
+            const continuedWaiter = await tx.restaurantMembership.findFirst({
+              where: {
+                id: continuedWaiterMembershipId,
+                restaurantId: table.restaurantId,
+                status: "ACTIVE",
+                waiterAvailability: { in: ["AVAILABLE", "BUSY"] },
+                role: { is: { name: "WAITER" } },
+              },
+              select: { id: true },
+            });
+            waiterMembershipId = continuedWaiter?.id ?? null;
           }
 
           // 5. Load menu items from this restaurant.
@@ -554,6 +583,10 @@ export const placeGuestOrder = async ({
               waiterMembershipId,
               source: "QR",
               status: "PLACED",
+              waiterConfirmedAt:
+                previouslyConfirmedOrder && waiterMembershipId
+                  ? new Date()
+                  : null,
               idempotencyKey,
               subtotal,
               taxAmount: new Prisma.Decimal(0),

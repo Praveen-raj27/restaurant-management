@@ -122,6 +122,50 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.kitchen-order-card.is-new-arrival {
+  animation: kitchen-new-order-arrival 2.6s ease-out both;
+}
+
+@keyframes kitchen-new-order-arrival {
+  0% {
+    transform: translateY(-12px) scale(0.985);
+    border-color: #d99a43;
+  }
+
+  55% {
+    transform: translateY(0) scale(1);
+    border-color: #d99a43;
+  }
+
+  100% {
+    transform: translateY(0) scale(1);
+    border-color: var(--color-border);
+  }
+}
+
+.kitchen-order-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kitchen-new-order-indicator {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #fff0d8;
+  color: #9a5b12;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-order-card.is-new-arrival {
+    animation: none;
+  }
+}
+
 .kitchen-order-card.order-selected {
   border-color: var(--color-copper);
   box-shadow: 0 0 0 1px rgba(233, 185, 110, 0.2);

@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 
 import {
@@ -53,6 +53,10 @@ function Kitchen() {
   );
 
   const [orders, setOrders] = useState([]);
+  const ordersRef = useRef([]);
+  const newOrderTimeoutsRef = useRef(new Map());
+  const [newOrderIds, setNewOrderIds] = useState(() => new Set());
+  const [priorityNewOrderIds, setPriorityNewOrderIds] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
@@ -85,7 +89,9 @@ function Kitchen() {
 
       const response = await kitchenService.getKitchenOrders();
 
-      setOrders(response.data || []);
+      const nextOrders = response.data || [];
+      ordersRef.current = nextOrders;
+      setOrders(nextOrders);
       setError("");
     } catch (err) {
       setError(
@@ -97,6 +103,15 @@ function Kitchen() {
       setRefreshing(false);
     }
   }, []);
+
+  useEffect(() => () => {
+    newOrderTimeoutsRef.current.forEach((timeoutId) => clearTimeout(timeoutId));
+    newOrderTimeoutsRef.current.clear();
+  }, []);
+
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   // Shared Socket.IO connection.
   useEffect(() => {
@@ -136,17 +151,40 @@ function Kitchen() {
 
       if (!isKitchenOrderVisible(newOrder)) return;
 
-      setOrders((currentOrders) => {
-        const alreadyExists = currentOrders.some(
-          (order) => order.id === newOrder.id
-        );
+      if (ordersRef.current.some((order) => order.id === newOrder.id)) return;
 
-        if (alreadyExists) {
-          return currentOrders;
-        }
+      const tableId = newOrder.table?.id || newOrder.tableId;
+      const tableNumber = newOrder.table?.tableNumber;
+      const sameTableAlreadyHasOrder = ordersRef.current.some((order) =>
+        (tableId && (order.table?.id || order.tableId) === tableId) ||
+        (!tableId && tableNumber != null && order.table?.tableNumber === tableNumber)
+      );
 
-        return [newOrder, ...currentOrders];
-      });
+      // Keep a table's existing tickets ahead of later arrivals. Different
+      // table groups can still be promoted by the priority sort below.
+      ordersRef.current = [...ordersRef.current, newOrder];
+      setOrders(ordersRef.current);
+      setNewOrderIds((current) => new Set(current).add(newOrder.id));
+      if (!sameTableAlreadyHasOrder) {
+        setPriorityNewOrderIds((current) => new Set(current).add(newOrder.id));
+      }
+
+      const previousTimeout = newOrderTimeoutsRef.current.get(newOrder.id);
+      if (previousTimeout) clearTimeout(previousTimeout);
+      const timeoutId = setTimeout(() => {
+        setNewOrderIds((current) => {
+          const next = new Set(current);
+          next.delete(newOrder.id);
+          return next;
+        });
+        setPriorityNewOrderIds((current) => {
+          const next = new Set(current);
+          next.delete(newOrder.id);
+          return next;
+        });
+        newOrderTimeoutsRef.current.delete(newOrder.id);
+      }, 5000);
+      newOrderTimeoutsRef.current.set(newOrder.id, timeoutId);
 
       setError("");
     };
@@ -507,9 +545,13 @@ function Kitchen() {
         )
       );
 
+      const aIsNewTable = a.orders.some((order) => priorityNewOrderIds.has(order.id));
+      const bIsNewTable = b.orders.some((order) => priorityNewOrderIds.has(order.id));
+      if (aIsNewTable !== bIsNewTable) return aIsNewTable ? -1 : 1;
+
       return aTime - bTime;
     });
-  }, [orders]);
+  }, [orders, priorityNewOrderIds]);
 
   const placedCount = orders.filter(
     (order) => order.status === "PLACED"
@@ -549,6 +591,7 @@ function Kitchen() {
     const isSelectable = bulkEligibleIds.has(order.id);
 
     const isSelected = selection.ids.has(order.id);
+    const isNewOrder = newOrderIds.has(order.id);
 
     const selectionDisabled =
       bulkUpdating ||
@@ -562,7 +605,7 @@ function Kitchen() {
       <article
         className={`kitchen-order-card status-${order.status.toLowerCase()} ${
           isSelected ? "order-selected" : ""
-        }`}
+        } ${isNewOrder ? "is-new-arrival" : ""}`}
         key={order.id}
       >
         {isSelectable && (
@@ -583,9 +626,10 @@ function Kitchen() {
 
         <div className="kitchen-order-header">
           <div>
-            <span className="kitchen-order-label">
-              ORDER
-            </span>
+            <div className="kitchen-order-label-row">
+              <span className="kitchen-order-label">ORDER</span>
+              {isNewOrder && <span className="kitchen-new-order-indicator">NEW</span>}
+            </div>
 
             <h3>
               #{order.id.slice(0, 8).toUpperCase()}
@@ -923,12 +967,6 @@ function Kitchen() {
 
                     <div className="kitchen-session-right">
                       <div className="kitchen-session-counts">
-                        {groupPlacedCount > 0 && (
-                          <span className="session-count count-placed">
-                            {groupPlacedCount} New
-                          </span>
-                        )}
-
                         {groupPreparingCount > 0 && (
                           <span className="session-count count-preparing">
                             {groupPreparingCount} Preparing
