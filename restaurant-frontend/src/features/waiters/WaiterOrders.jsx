@@ -772,9 +772,7 @@ function WaiterOrders() {
               ORDER
             </span>
 
-            <h3>
-              #{order.id.slice(0, 8).toUpperCase()}
-            </h3>
+            <h3>#{order.id.slice(0, 8).toUpperCase()}</h3>
           </div>
 
           <span
