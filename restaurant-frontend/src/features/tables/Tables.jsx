@@ -126,6 +126,8 @@ function Tables() {
 
   const [qrResult, setQrResult] = useState(null);
   const [copyMessage, setCopyMessage] = useState("");
+  const [nfcMessage, setNfcMessage] = useState("");
+  const [writingNfc, setWritingNfc] = useState(false);
 
   // Prevent overlapping table API requests.
   const isFetchingRef = useRef(false);
@@ -289,7 +291,17 @@ function Tables() {
       if (editingTable) {
         await tableService.updateTable(editingTable.id, payload);
       } else {
-        await tableService.createTable(payload);
+        const response = await tableService.createTable(payload);
+        const createdTable = response.data;
+        const token = createdTable?.qrToken;
+        setQrResult({
+          tableName: createdTable?.name || payload.name || `Table ${createdTable?.tableNumber}`,
+          token,
+          url: token
+            ? `${(import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, "")}/menu?token=${encodeURIComponent(token)}`
+            : "",
+          wasRegenerated: false,
+        });
       }
 
       setShowForm(false);
@@ -368,6 +380,7 @@ function Tables() {
     setActionError("");
     setQrResult(null);
     setCopyMessage("");
+    setNfcMessage("");
 
     try {
       const response = await tableService.regenerateTableQr(table.id);
@@ -375,6 +388,8 @@ function Tables() {
       setQrResult({
         tableName: table.name || `Table ${table.tableNumber}`,
         token: response.data?.qrToken,
+        url: `${(import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, "")}/menu?token=${encodeURIComponent(response.data?.qrToken || "")}`,
+        wasRegenerated: true,
       });
     } catch (err) {
       setActionError(
@@ -385,12 +400,12 @@ function Tables() {
     }
   };
 
-  const handleCopyQrToken = async () => {
-    if (!qrResult?.token) return;
+  const handleCopyGuestMenuUrl = async () => {
+    if (!qrResult?.url) return;
 
     const copyWithFallback = () => {
       const textArea = document.createElement("textarea");
-      textArea.value = qrResult.token;
+      textArea.value = qrResult.url;
       textArea.style.position = "fixed";
       textArea.style.left = "-9999px";
       textArea.style.top = "0";
@@ -411,7 +426,7 @@ function Tables() {
       let copied = false;
       if (navigator.clipboard && window.isSecureContext) {
         try {
-          await navigator.clipboard.writeText(qrResult.token);
+          await navigator.clipboard.writeText(qrResult.url);
           copied = true;
         } catch {
           // Fall through to the selection-based copy for denied clipboard access.
@@ -419,13 +434,35 @@ function Tables() {
       }
       if (!copied) copyWithFallback();
 
-      setCopyMessage("QR token copied successfully!");
+      setCopyMessage("Guest menu URL copied. Write this URL to an NFC tag.");
     } catch (err) {
       console.error("Clipboard error:", err);
 
       setCopyMessage(
-        "Unable to copy. Please select and copy the token manually.",
+        "Unable to copy. Please select and copy the guest menu URL manually.",
       );
+    }
+  };
+
+  const handleWriteNfcTag = async () => {
+    if (!qrResult?.url) return;
+    if (!window.isSecureContext || !("NDEFReader" in window)) {
+      setNfcMessage("NFC writing is unavailable in this browser. Copy the guest menu URL and write it with an NFC writer app.");
+      return;
+    }
+
+    setWritingNfc(true);
+    setNfcMessage("Hold an NFC tag near your device…");
+    try {
+      const reader = new window.NDEFReader();
+      await reader.write({ records: [{ recordType: "url", data: qrResult.url }] });
+      setNfcMessage("NFC tag written. Tapping it opens the same guest menu as the QR code.");
+    } catch (error) {
+      setNfcMessage(error.name === "NotAllowedError"
+        ? "NFC access was denied. Allow NFC access and try again."
+        : "Could not write the NFC tag. Keep the tag near your device and try again, or copy the URL to use an NFC writer app.");
+    } finally {
+      setWritingNfc(false);
     }
   };
 
@@ -1195,7 +1232,7 @@ function Tables() {
               <strong>Important</strong>
               <p>
                 The previous QR code will immediately stop working. Any printed
-                QR codes must be replaced with the new one.
+                QR codes and NFC tags must be updated with the new URL.
               </p>
             </div>
 
@@ -1260,13 +1297,14 @@ function Tables() {
         <div className="table-modal-overlay">
           <div className="table-confirm-modal">
             <div className="table-modal-header">
-              <h3>QR code regenerated</h3>
+              <h3>{qrResult.wasRegenerated ? "QR and NFC token regenerated" : "QR and NFC link ready"}</h3>
 
               <button
                 className="table-icon-button"
                 onClick={() => {
                   setQrResult(null);
                   setCopyMessage("");
+                  setNfcMessage("");
                 }}
                 aria-label="Close QR result"
               >
@@ -1275,8 +1313,9 @@ function Tables() {
             </div>
 
             <p>
-              The QR token for <strong>{qrResult.tableName}</strong> has been
-              regenerated. The previous QR code is no longer valid.
+              {qrResult.wasRegenerated
+                ? <>The QR and NFC URL for <strong>{qrResult.tableName}</strong> use the same table token. The previous QR code and NFC tag URL are no longer valid.</>
+                : <>The QR and NFC URL for <strong>{qrResult.tableName}</strong> use the same table token. Print the QR code or write this URL to an NFC tag.</>}
             </p>
 
             {qrResult.token ? (
@@ -1292,19 +1331,30 @@ function Tables() {
                   />
                 </div>
 
-                <p>Scan this QR code to open the guest menu.</p>
+                <p>Scan the QR code or tap an NFC tag to open the same guest menu.</p>
 
-                <code>{qrResult.token}</code>
+                <code>{qrResult.url}</code>
 
                 <button
                   className="secondary-button"
-                  onClick={handleCopyQrToken}
+                  onClick={handleCopyGuestMenuUrl}
                 >
-                  Copy token
+                  Copy guest menu URL
+                </button>
+
+                <button
+                  className="secondary-button"
+                  onClick={handleWriteNfcTag}
+                  disabled={writingNfc}
+                >
+                  {writingNfc ? "Waiting for NFC tag…" : "Write to NFC tag"}
                 </button>
 
                 {copyMessage && (
                   <div className="table-copy-message">{copyMessage}</div>
+                )}
+                {nfcMessage && (
+                  <div className="table-copy-message" role="status">{nfcMessage}</div>
                 )}
               </div>
             ) : (
